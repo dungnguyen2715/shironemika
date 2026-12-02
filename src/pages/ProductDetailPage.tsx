@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { ProductVisualPlaceholder, StarOrnament } from '@/components/ArtPlaceholders';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -11,7 +11,8 @@ import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '@/ut
 
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
-  const { products, addToCart, setIsCartOpen, lang, t } = useApp();
+  const navigate = useNavigate();
+  const { products, addToCart, cartCount, setIsCartOpen, lang, t } = useApp();
 
   const product = products.find((p) => p.id === productId);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -53,6 +54,13 @@ export const ProductDetailPage: React.FC = () => {
     setAddedFeedback(true);
     setIsCartOpen(true);
     window.setTimeout(() => setAddedFeedback(false), 1800);
+  };
+
+  const handleBuyNow = () => {
+    if (outOfStock) return;
+    addToCart(product.id, qty);
+    setIsCartOpen(false);
+    navigate('/checkout');
   };
 
   return (
@@ -157,9 +165,9 @@ export const ProductDetailPage: React.FC = () => {
 
             {/* Contrast Acquisition Box */}
             <div className="anime-halftone-contrast mt-8 border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
-              <div className="flex flex-wrap items-end gap-4">
+              <div className="flex flex-wrap items-end gap-3">
                 <div>
-                  <span className="mb-1.5 block text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--accent)]">
+                  <span className="mb-1.5 block text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--text-contrast-accent)]">
                     {t('shop.quantity')}
                   </span>
                   <div className="inline-flex items-center border border-[var(--border-contrast)] bg-[var(--bg-contrast-soft)]">
@@ -187,7 +195,7 @@ export const ProductDetailPage: React.FC = () => {
 
                 <Button
                   type="button"
-                  variant="accent"
+                  variant="contrastOutline"
                   size="lg"
                   disabled={outOfStock}
                   onClick={handleAdd}
@@ -204,6 +212,35 @@ export const ProductDetailPage: React.FC = () => {
                       <span>{outOfStock ? t('shop.outOfStock') : t('shop.addToCart')}</span>
                     </>
                   )}
+                </Button>
+              </div>
+
+              <div className="mt-3 flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="accent"
+                  size="lg"
+                  disabled={outOfStock}
+                  onClick={handleBuyNow}
+                  className="flex-1"
+                >
+                  <span>{t('shop.buyNow')}</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="contrastOutline"
+                  size="lg"
+                  onClick={() => setIsCartOpen(true)}
+                  aria-label={`${t('nav.cart')} (${cartCount})`}
+                  title={t('cart.title')}
+                  className="shrink-0 gap-1.5 px-3.5"
+                >
+                  <ShoppingBag className="h-4 w-4" strokeWidth={1.8} />
+                  <span className="inline-flex min-w-[18px] items-center justify-center bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--accent-ink)]">
+                    {cartCount}
+                  </span>
                 </Button>
               </div>
             </div>
