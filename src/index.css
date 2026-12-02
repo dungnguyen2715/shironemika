@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+:root {
+  --brand-snow-ice: #F0F5FF;
+  --brand-midnight-navy: #202A56;
+  --brand-deep-nebula: #35234F;
+  --brand-golden-star: #F7E4A4;
+
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  /* Starlight Mode (Light — Default) */
+  color-scheme: light;
+  --bg-page: #F0F5FF;
+  --bg-surface: color-mix(in srgb, #F0F5FF 88%, #202A56 12%);
+  --bg-elevated: color-mix(in srgb, #F0F5FF 95%, #FFFFFF 5%);
+  --bg-subtle: rgba(32, 42, 86, 0.045);
+  --bg-contrast: #202A56;
+  --text-contrast: #F0F5FF;
+
+  --text-main: #202A56;
+  --text-muted: rgba(32, 42, 86, 0.72);
+  --text-soft: rgba(32, 42, 86, 0.52);
+
+  --accent: #F7E4A4;
+  --accent-ink: #202A56;
+  --accent-surface: rgba(247, 228, 164, 0.42);
+  --accent-border: rgba(32, 42, 86, 0.22);
+
+  --border-hairline: rgba(32, 42, 86, 0.16);
+  --border-strong: rgba(32, 42, 86, 0.42);
+  --backdrop-color: rgba(32, 42, 86, 0.45);
+  --star-glow: rgba(247, 228, 164, 0.55);
+}
+
+:root[data-theme="dark"],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  /* Galaxy Mode (Dark) */
+  --bg-page: #35234F;
+  --bg-surface: color-mix(in srgb, #35234F 86%, #F0F5FF 14%);
+  --bg-elevated: color-mix(in srgb, #35234F 92%, #F0F5FF 8%);
+  --bg-subtle: rgba(240, 245, 255, 0.06);
+  --bg-contrast: #F0F5FF;
+  --text-contrast: #35234F;
+
+  --text-main: #F0F5FF;
+  --text-muted: rgba(240, 245, 255, 0.78);
+  --text-soft: rgba(240, 245, 255, 0.56);
+
+  --accent: #F7E4A4;
+  --accent-ink: #35234F;
+  --accent-surface: rgba(247, 228, 164, 0.18);
+  --accent-border: rgba(247, 228, 164, 0.52);
+
+  --border-hairline: rgba(240, 245, 255, 0.18);
+  --border-strong: rgba(240, 245, 255, 0.44);
+  --backdrop-color: rgba(20, 12, 34, 0.68);
+  --star-glow: rgba(247, 228, 164, 0.45);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    transition: background-color 280ms ease, color 280ms ease;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+/* Native <dialog> scroll containment & backdrop styling */
+dialog:modal {
+  overscroll-behavior: contain;
+  color: var(--text-main);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-strong);
+  padding: 0;
+}
+
+dialog::backdrop {
+  background-color: var(--backdrop-color);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Form validation after user interaction */
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--border-strong);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.field-error-msg {
+  display: none;
+  font-size: 0.78rem;
+  color: var(--text-main);
+  background-color: var(--accent-surface);
+  border-left: 2px solid var(--accent);
+  padding: 0.25rem 0.5rem;
+  margin-top: 0.35rem;
+}
+
+input:user-invalid + .field-error-msg,
+select:user-invalid + .field-error-msg,
+textarea:user-invalid + .field-error-msg {
+  display: block;
+}
+
+/* Visually hidden helper */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Subtle editorial texture & starlight ornaments */
+.editorial-grid-bg {
+  background-image:
+    radial-gradient(circle at 15% 15%, var(--star-glow) 0%, transparent 28%),
+    radial-gradient(circle at 85% 80%, var(--accent-surface) 0%, transparent 32%);
+}
+
+/* Click Sparkle Effect */
+@keyframes mika-sparkle-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+  }
+  55% {
+    opacity: 0.95;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1) rotate(35deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx) * 1.35), calc(-50% + var(--ty) * 1.35)) scale(0.4) rotate(70deg);
+  }
+}
+
+.mika-sparkle-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  animation: mika-sparkle-burst 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  body,
+  * {
+    transition-duration: 0.01ms !important;
+  }
+  .mika-sparkle-particle {
+    display: none !important;
+  }
+}

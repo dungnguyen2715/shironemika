@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output & TypeScript cache
+dist/
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/

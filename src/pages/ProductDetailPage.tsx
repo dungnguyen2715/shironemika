@@ -1,0 +1,252 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { ProductVisualPlaceholder, StarOrnament } from '../components/ArtPlaceholders';
+import { SiteFooter } from '../components/SiteFooter';
+import { SiteHeader } from '../components/SiteHeader';
+import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '../utils/format';
+
+export const ProductDetailPage: React.FC = () => {
+  const { productId } = useParams<{ productId: string }>();
+  const { products, addToCart, setIsCartOpen, lang, t } = useApp();
+
+  const product = products.find((p) => p.id === productId);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [addedFeedback, setAddedFeedback] = useState(false);
+
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setQty(1);
+    setAddedFeedback(false);
+  }, [productId]);
+
+  if (!product) {
+    return (
+      <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
+        <SiteHeader />
+        <main className="mx-auto max-w-4xl px-4 py-20 text-center">
+          <h1 className="font-display text-3xl font-semibold">404 — Product Not Found</h1>
+          <Link
+            to="/shop"
+            className="mt-6 inline-flex items-center gap-2 border border-[var(--border-strong)] px-5 py-2.5 text-xs font-medium tracking-[0.16em] uppercase"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>{t('confirm.backToShop')}</span>
+          </Link>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  const discountPct = getDiscountPercent(product.price, product.discountPrice);
+  const finalPrice = getEffectivePrice(product.price, product.discountPrice);
+  const outOfStock = product.stock <= 0;
+  const related = products.filter((p) => p.id !== product.id).slice(0, 3);
+
+  const handleAdd = () => {
+    if (outOfStock) return;
+    addToCart(product.id, qty);
+    setAddedFeedback(true);
+    setIsCartOpen(true);
+    window.setTimeout(() => setAddedFeedback(false), 1800);
+  };
+
+  return (
+    <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
+      <SiteHeader />
+
+      <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
+        <Link
+          to="/shop"
+          className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.16em] uppercase text-[var(--text-muted)] transition hover:text-[var(--text-main)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
+          <span>{t('confirm.backToShop')}</span>
+        </Link>
+
+        {/* Main Detail Spread */}
+        <section className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Gallery */}
+          <div className="lg:col-span-6">
+            <div className="aspect-square w-full border border-[var(--border-strong)]">
+              <ProductVisualPlaceholder
+                category={product.category}
+                imageCode={product.images[selectedImageIndex] || product.images[0] || product.category}
+                label={pickText(product.name, lang)}
+                className="h-full w-full"
+              />
+            </div>
+
+            {product.images.length > 1 && (
+              <div className="mt-3 grid grid-cols-4 gap-3">
+                {product.images.map((img, idx) => (
+                  <button
+                    key={img}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(idx)}
+                    className={`aspect-square border transition ${
+                      selectedImageIndex === idx
+                        ? 'border-[var(--border-strong)] ring-1 ring-[var(--accent)]'
+                        : 'border-[var(--border-hairline)] opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <ProductVisualPlaceholder
+                      category={product.category}
+                      imageCode={img}
+                      label=""
+                      className="h-full w-full p-2"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Info & Add to Cart */}
+          <div className="flex flex-col justify-between lg:col-span-6">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.2em] uppercase text-[var(--text-muted)]">
+                  <StarOrnament size={11} className="text-[var(--brand-golden-star)]" />
+                  {t(`shop.cat.${product.category}`)}
+                </span>
+                {discountPct && (
+                  <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
+                    -{discountPct}%
+                  </span>
+                )}
+              </div>
+
+              <h1 className="mt-3 font-display text-4xl font-semibold leading-tight sm:text-5xl">
+                {pickText(product.name, lang)}
+              </h1>
+
+              {/* Price */}
+              <div className="mt-5 flex items-baseline gap-3 border-y border-[var(--border-hairline)] py-4">
+                <span className="font-display text-3xl font-semibold text-[var(--text-main)]">
+                  {formatVND(finalPrice)}
+                </span>
+                {discountPct && (
+                  <span className="text-base text-[var(--text-soft)] line-through">
+                    {formatVND(product.price)}
+                  </span>
+                )}
+              </div>
+
+              <p className="mt-5 text-sm leading-loose text-[var(--text-muted)] sm:text-[15px]">
+                {pickText(product.description, lang)}
+              </p>
+
+              {/* Stock & Specs */}
+              <dl className="mt-6 space-y-2.5 border-t border-[var(--border-hairline)] pt-5 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-[var(--text-muted)]">{t('shop.inStock')}</dt>
+                  <dd className="font-semibold">
+                    {outOfStock
+                      ? t('shop.outOfStock')
+                      : t('shop.remaining', { count: product.stock })}
+                  </dd>
+                </div>
+                {product.dimensions && (
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--text-muted)]">{t('shop.dimensions')}</dt>
+                    <dd className="font-medium">{product.dimensions}</dd>
+                  </div>
+                )}
+              </dl>
+
+              <p className="mt-4 text-xs text-[var(--text-muted)]">{t('shop.physicalNote')}</p>
+            </div>
+
+            {/* Quantity + Add Button */}
+            <div className="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5">
+              <div className="flex flex-wrap items-center gap-4">
+                <div>
+                  <span className="mb-1.5 block text-[10px] font-medium tracking-[0.18em] uppercase text-[var(--text-muted)]">
+                    {t('shop.quantity')}
+                  </span>
+                  <div className="inline-flex items-center border border-[var(--border-strong)] bg-[var(--bg-page)]">
+                    <button
+                      type="button"
+                      disabled={outOfStock || qty <= 1}
+                      onClick={() => setQty((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                      className="flex h-10 w-10 items-center justify-center disabled:opacity-40"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="min-w-[2.5rem] text-center text-sm font-semibold">{qty}</span>
+                    <button
+                      type="button"
+                      disabled={outOfStock || qty >= product.stock}
+                      onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
+                      aria-label="Increase quantity"
+                      className="flex h-10 w-10 items-center justify-center disabled:opacity-40"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={outOfStock}
+                  onClick={handleAdd}
+                  className="mt-5 inline-flex flex-1 items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-6 py-3 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--text-contrast)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {addedFeedback ? (
+                    <>
+                      <Check className="h-4 w-4" strokeWidth={1.8} />
+                      <span>{t('shop.addedToCart')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag className="h-4 w-4" strokeWidth={1.6} />
+                      <span>{outOfStock ? t('shop.outOfStock') : t('shop.addToCart')}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Related Products */}
+        <section className="mt-20 border-t border-[var(--border-hairline)] pt-10">
+          <h2 className="font-display text-3xl font-semibold">{t('shop.relatedTitle')}</h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-3">
+            {related.map((item) => (
+              <Link
+                key={item.id}
+                to={`/shop/${item.id}`}
+                className="group border border-[var(--border-hairline)] bg-[var(--bg-elevated)] transition hover:border-[var(--border-strong)]"
+              >
+                <div className="aspect-[4/3] border-b border-[var(--border-hairline)]">
+                  <ProductVisualPlaceholder
+                    category={item.category}
+                    imageCode={item.images[0] || item.category}
+                    label={pickText(item.name, lang)}
+                    className="h-full w-full"
+                  />
+                </div>
+                <div className="p-4">
+                  <h3 className="font-display text-xl font-semibold group-hover:underline">
+                    {pickText(item.name, lang)}
+                  </h3>
+                  <p className="mt-1 text-sm font-medium">
+                    {formatVND(getEffectivePrice(item.price, item.discountPrice))}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+};
