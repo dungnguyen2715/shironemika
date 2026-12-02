@@ -138,9 +138,7 @@ export const Landing3DStage: React.FC<Landing3DStageProps> = ({
     };
   }, [reducedMotion]);
 
-  if (!webglSupported) {
-    return null;
-  }
+  const isLight = theme === 'light';
 
   return (
     <div
@@ -148,19 +146,44 @@ export const Landing3DStage: React.FC<Landing3DStageProps> = ({
       data-landing-3d-stage="true"
       className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
     >
-      <SceneErrorBoundary>
-        <Suspense fallback={null}>
-          <LazyCelestialCanvas
-            theme={theme}
-            lowPower={lowPower}
-            reducedMotion={reducedMotion}
-            paused={!isVisible}
-            pointerRef={pointerRef}
-            scrollRef={scrollRef}
-            chapterRef={chapterRef}
-          />
-        </Suspense>
-      </SceneErrorBoundary>
+      {/* Dreamy Pastel Starlight / Deep Nebula Atmospheric Backdrop Wash */}
+      {isLight ? (
+        <div
+          className="anime-halftone absolute inset-0"
+          style={{
+            backgroundImage: [
+              'radial-gradient(ellipse 68% 58% at 22% 24%, rgba(190, 214, 255, 0.52) 0%, transparent 72%)',
+              'radial-gradient(ellipse 56% 52% at 74% 48%, rgba(247, 228, 164, 0.42) 0%, transparent 70%)',
+              'radial-gradient(ellipse 75% 50% at 50% 92%, rgba(212, 206, 255, 0.48) 0%, transparent 72%)',
+              'linear-gradient(165deg, #E8F0FF 0%, #F4F7FF 48%, #ECE8FF 100%)',
+            ].join(', '),
+          }}
+        />
+      ) : (
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 62% 55% at 72% 48%, rgba(124, 88, 198, 0.24) 0%, transparent 70%)',
+          }}
+        />
+      )}
+
+      {webglSupported && (
+        <SceneErrorBoundary>
+          <Suspense fallback={null}>
+            <LazyCelestialCanvas
+              theme={theme}
+              lowPower={lowPower}
+              reducedMotion={reducedMotion}
+              paused={!isVisible}
+              pointerRef={pointerRef}
+              scrollRef={scrollRef}
+              chapterRef={chapterRef}
+            />
+          </Suspense>
+        </SceneErrorBoundary>
+      )}
     </div>
   );
 };
