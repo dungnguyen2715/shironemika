@@ -1,9 +1,11 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { formatVND, getEffectivePrice, pickText } from '../utils/format';
-import { ProductVisualPlaceholder } from './ArtPlaceholders';
+import { ProductVisualPlaceholder } from '@/components/ArtPlaceholders';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { useApp } from '@/context/AppContext';
+import { formatVND, getEffectivePrice, pickText } from '@/utils/format';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -17,44 +19,7 @@ export const CartDrawer: React.FC = () => {
     lang,
     t,
   } = useApp();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isCartOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isCartOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isCartOpen]);
-
-  // Fallback light-dismiss for Safari
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    let pressedOutside = false;
-    const isOutside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) setIsCartOpen(false);
-      pressedOutside = false;
-    };
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('pointerup', onUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('pointerup', onUp);
-    };
-  }, [setIsCartOpen]);
 
   const handleCheckout = () => {
     setIsCartOpen(false);
@@ -62,30 +27,23 @@ export const CartDrawer: React.FC = () => {
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={() => setIsCartOpen(false)}
-      {...({ closedby: 'any' } as Record<string, string>)}
-      className="mr-0 ml-auto h-[100dvh] max-h-none w-[min(28rem,92vw)] border-y-0 border-r-0 border-l-2 border-[var(--accent)] bg-[var(--bg-page)] p-0 shadow-2xl"
-    >
-      <div className="flex h-full flex-col">
+    <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
+      <SheetContent className="p-0">
         {/* Substantial Contrast Header */}
         <div className="flex items-center justify-between border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] px-6 py-4 text-[var(--text-contrast)]">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.7} />
-            <h1 id={titleId} className="font-display text-2xl font-semibold">
-              {t('cart.title')}
-            </h1>
+            <SheetTitle>{t('cart.title')}</SheetTitle>
           </div>
-          <button
+          <Button
             type="button"
+            variant="contrastOutline"
+            size="icon"
             onClick={() => setIsCartOpen(false)}
             aria-label={t('common.close')}
-            className="inline-flex h-9 w-9 items-center justify-center border border-[var(--border-contrast)] text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
           >
             <X className="h-4 w-4" strokeWidth={1.7} />
-          </button>
+          </Button>
         </div>
 
         {/* Cart Items */}
@@ -97,16 +55,16 @@ export const CartDrawer: React.FC = () => {
                 {t('cart.empty')}
               </p>
               <p className="mt-1.5 text-sm text-[var(--text-muted)]">{t('cart.emptyHint')}</p>
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setIsCartOpen(false);
                   navigate('/shop');
                 }}
-                className="mt-6 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                className="mt-6"
               >
                 {t('cart.continueShopping')}
-              </button>
+              </Button>
             </div>
           ) : (
             <ul className="divide-y divide-[var(--border-hairline)]">
@@ -190,24 +148,21 @@ export const CartDrawer: React.FC = () => {
               {t('cart.shippingNote')}
             </p>
             <div className="mt-4 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={handleCheckout}
-                className="w-full bg-[var(--accent)] py-3 text-xs font-bold tracking-[0.18em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
-              >
+              <Button type="button" variant="accent" onClick={handleCheckout} className="w-full">
                 {t('cart.checkout')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="contrastOutline"
                 onClick={() => setIsCartOpen(false)}
-                className="w-full border border-[var(--border-contrast)] py-2.5 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--bg-contrast-soft)]"
+                className="w-full"
               >
                 {t('cart.continueShopping')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </div>
-    </dialog>
+      </SheetContent>
+    </Sheet>
   );
 };

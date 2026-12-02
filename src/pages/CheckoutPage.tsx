@@ -1,13 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, CheckCircle2, Copy, QrCode, Truck } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { vietnamLocations } from '../data/mockLocations';
-import type { Order } from '../types';
-import { StarOrnament } from '../components/ArtPlaceholders';
-import { SiteFooter } from '../components/SiteFooter';
-import { SiteHeader } from '../components/SiteHeader';
-import { formatVND, getEffectivePrice, pickText } from '../utils/format';
+import { StarOrnament } from '@/components/ArtPlaceholders';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useApp } from '@/context/AppContext';
+import { vietnamLocations } from '@/data/mockLocations';
+import type { Order } from '@/types';
+import { formatVND, getEffectivePrice, pickText } from '@/utils/format';
 
 type CheckoutStep = 'form' | 'payment' | 'confirmed';
 
@@ -70,6 +84,7 @@ export const CheckoutPage: React.FC = () => {
   const [province, setProvince] = useState(vietnamLocations[0].name);
   const [ward, setWard] = useState(vietnamLocations[0].wards[0]);
   const [addressDetail, setAddressDetail] = useState('');
+  const [deliveryMethod, setDeliveryMethod] = useState<'standard'>('standard');
   const [formError, setFormError] = useState('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
@@ -136,13 +151,12 @@ export const CheckoutPage: React.FC = () => {
         <main className="mx-auto max-w-3xl px-4 py-20 text-center">
           <h1 className="font-display text-4xl font-semibold">{t('cart.empty')}</h1>
           <p className="mt-2 text-sm text-[var(--text-muted)]">{t('cart.emptyHint')}</p>
-          <Link
-            to="/shop"
-            className="mt-6 inline-flex items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-6 py-3 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>{t('confirm.backToShop')}</span>
-          </Link>
+          <Button asChild className="mt-6">
+            <Link to="/shop">
+              <ArrowLeft className="h-4 w-4" />
+              <span>{t('confirm.backToShop')}</span>
+            </Link>
+          </Button>
         </main>
         <SiteFooter />
       </div>
@@ -166,21 +180,15 @@ export const CheckoutPage: React.FC = () => {
               { id: 'form', label: t('checkout.step1') },
               { id: 'payment', label: t('checkout.step2') },
               { id: 'confirmed', label: t('checkout.step3') },
-            ].map((s) => {
-              const active = step === s.id;
-              return (
-                <span
-                  key={s.id}
-                  className={`border px-3.5 py-1.5 font-semibold ${
-                    active
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'border-[var(--border-contrast)] text-[var(--text-contrast-muted)]'
-                  }`}
-                >
-                  {s.label}
-                </span>
-              );
-            })}
+            ].map((s) => (
+              <Badge
+                key={s.id}
+                variant={step === s.id ? 'accent' : 'contrastOutline'}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                {s.label}
+              </Badge>
+            ))}
           </div>
         </div>
       </section>
@@ -207,10 +215,10 @@ export const CheckoutPage: React.FC = () => {
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="chk-name" className="mb-1.5 block text-xs font-semibold tracking-[0.12em] uppercase">
+                  <Label htmlFor="chk-name" className="mb-1.5">
                     {t('checkout.fullName')} *
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="chk-name"
                     name="fullname"
                     type="text"
@@ -219,16 +227,15 @@ export const CheckoutPage: React.FC = () => {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder={t('checkout.fullNamePlaceholder')}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm focus:outline-none"
                   />
                   <div className="field-error-msg">{t('checkout.errRequired')}</div>
                 </div>
 
                 <div>
-                  <label htmlFor="chk-phone" className="mb-1.5 block text-xs font-semibold tracking-[0.12em] uppercase">
+                  <Label htmlFor="chk-phone" className="mb-1.5">
                     {t('checkout.phone')} *
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="chk-phone"
                     name="phone"
                     type="tel"
@@ -237,20 +244,19 @@ export const CheckoutPage: React.FC = () => {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={t('checkout.phonePlaceholder')}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm focus:outline-none"
                   />
                   <div className="field-error-msg">{t('checkout.errPhone')}</div>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="chk-email" className="mb-1 block text-xs font-semibold tracking-[0.12em] uppercase">
+                <Label htmlFor="chk-email" className="mb-1">
                   {t('checkout.email')} *
-                </label>
+                </Label>
                 <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
                   Format: you@example.com
                 </span>
-                <input
+                <Input
                   id="chk-email"
                   name="email"
                   type="email"
@@ -259,60 +265,53 @@ export const CheckoutPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('checkout.emailPlaceholder')}
-                  className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm focus:outline-none"
                 />
                 <div className="field-error-msg">{t('checkout.errEmail')}</div>
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="chk-province" className="mb-1.5 block text-xs font-semibold tracking-[0.12em] uppercase">
+                  <Label htmlFor="chk-province" className="mb-1.5">
                     {t('checkout.province')} *
-                  </label>
-                  <select
-                    id="chk-province"
-                    name="province"
-                    required
-                    autoComplete="address-level1"
-                    value={province}
-                    onChange={(e) => handleProvinceChange(e.target.value)}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm focus:outline-none"
-                  >
-                    {vietnamLocations.map((loc) => (
-                      <option key={loc.name} value={loc.name}>
-                        {loc.name}
-                      </option>
-                    ))}
-                  </select>
+                  </Label>
+                  <Select value={province} onValueChange={handleProvinceChange}>
+                    <SelectTrigger id="chk-province">
+                      <SelectValue placeholder={t('checkout.selectProvince')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {vietnamLocations.map((loc) => (
+                        <SelectItem key={loc.name} value={loc.name}>
+                          {loc.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
-                  <label htmlFor="chk-ward" className="mb-1.5 block text-xs font-semibold tracking-[0.12em] uppercase">
+                  <Label htmlFor="chk-ward" className="mb-1.5">
                     {t('checkout.ward')} *
-                  </label>
-                  <select
-                    id="chk-ward"
-                    name="ward"
-                    required
-                    autoComplete="address-level2"
-                    value={ward}
-                    onChange={(e) => setWard(e.target.value)}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm focus:outline-none"
-                  >
-                    {currentWards.map((w) => (
-                      <option key={w} value={w}>
-                        {w}
-                      </option>
-                    ))}
-                  </select>
+                  </Label>
+                  <Select value={ward} onValueChange={setWard}>
+                    <SelectTrigger id="chk-ward">
+                      <SelectValue placeholder={t('checkout.selectWard')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {currentWards.map((w) => (
+                        <SelectItem key={w} value={w}>
+                          {w}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="chk-address" className="mb-1.5 block text-xs font-semibold tracking-[0.12em] uppercase">
+                <Label htmlFor="chk-address" className="mb-1.5">
                   {t('checkout.address')} *
-                </label>
-                <textarea
+                </Label>
+                <Textarea
                   id="chk-address"
                   name="address"
                   required
@@ -321,7 +320,6 @@ export const CheckoutPage: React.FC = () => {
                   value={addressDetail}
                   onChange={(e) => setAddressDetail(e.target.value)}
                   placeholder={t('checkout.addressPlaceholder')}
-                  className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm focus:outline-none"
                 />
                 <div className="field-error-msg">{t('checkout.errRequired')}</div>
               </div>
@@ -330,15 +328,21 @@ export const CheckoutPage: React.FC = () => {
                 <h2 className="text-xs font-semibold tracking-[0.14em] uppercase">
                   {t('checkout.deliveryMethod')}
                 </h2>
-                <div className="flex items-start gap-3 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-4">
-                  <Truck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />
-                  <div>
-                    <p className="text-sm font-semibold">{t('checkout.deliveryStandard')}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                      {t('checkout.deliveryStandardDesc')}
-                    </p>
-                  </div>
-                </div>
+                <RadioGroup
+                  value={deliveryMethod}
+                  onValueChange={(v) => setDeliveryMethod(v as 'standard')}
+                >
+                  <label className="flex cursor-pointer items-start gap-3 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-4">
+                    <RadioGroupItem value="standard" id="del-std" className="mt-1" />
+                    <Truck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />
+                    <div>
+                      <p className="text-sm font-semibold">{t('checkout.deliveryStandard')}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                        {t('checkout.deliveryStandardDesc')}
+                      </p>
+                    </div>
+                  </label>
+                </RadioGroup>
 
                 <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] p-4">
                   <p className="text-xs font-semibold tracking-[0.12em] uppercase">
@@ -350,59 +354,62 @@ export const CheckoutPage: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg-contrast)] py-3.5 text-xs font-bold tracking-[0.18em] uppercase text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-              >
+              <Button type="submit" size="lg" className="w-full text-[var(--accent)]">
                 {t('checkout.proceedPayment')}
-              </button>
+              </Button>
             </form>
 
-            {/* Substantial Contrast Order Summary Column */}
+            {/* Substantial Contrast Order Summary Card */}
             <aside className="lg:col-span-5">
-              <div className="anime-halftone-contrast sticky top-24 border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
-                <h2 className="font-display text-2xl font-semibold text-[var(--accent)]">
-                  {t('checkout.orderSummary')}
-                </h2>
-                <ul className="mt-4 divide-y divide-[var(--border-contrast)]">
-                  {cart.map((ci) => {
-                    const p = products.find((item) => item.id === ci.productId);
-                    if (!p) return null;
-                    const unit = getEffectivePrice(p.price, p.discountPrice);
-                    return (
-                      <li key={ci.productId} className="flex justify-between gap-3 py-3 text-sm">
-                        <div>
-                          <p className="font-medium">{pickText(p.name, lang)}</p>
-                          <p className="text-xs text-[var(--text-contrast-muted)]">
-                            × {ci.quantity}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-semibold">{formatVND(unit * ci.quantity)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="mt-4 border-t-2 border-[var(--accent)] pt-4">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
-                      {t('cart.subtotal')}
-                    </span>
-                    <span className="font-display text-3xl font-semibold">
-                      {formatVND(cartSubtotal)}
-                    </span>
+              <Card tone="contrast" className="sticky top-24">
+                <CardHeader>
+                  <CardTitle className="text-[var(--accent)]">
+                    {t('checkout.orderSummary')}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="divide-y divide-[var(--border-contrast)]">
+                    {cart.map((ci) => {
+                      const p = products.find((item) => item.id === ci.productId);
+                      if (!p) return null;
+                      const unit = getEffectivePrice(p.price, p.discountPrice);
+                      return (
+                        <li key={ci.productId} className="flex justify-between gap-3 py-3 text-sm">
+                          <div>
+                            <p className="font-medium">{pickText(p.name, lang)}</p>
+                            <p className="text-xs text-[var(--text-contrast-muted)]">
+                              × {ci.quantity}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-semibold">
+                            {formatVND(unit * ci.quantity)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="mt-4 border-t-2 border-[var(--accent)] pt-4">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-xs font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
+                        {t('cart.subtotal')}
+                      </span>
+                      <span className="font-display text-3xl font-semibold">
+                        {formatVND(cartSubtotal)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-[var(--text-contrast-muted)]">
+                      {t('cart.shippingNote')}
+                    </p>
                   </div>
-                  <p className="mt-2 text-xs text-[var(--text-contrast-muted)]">
-                    {t('cart.shippingNote')}
-                  </p>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </aside>
           </div>
         )}
 
-        {/* STEP 2: QR Code Bank Transfer in Contrast Monolith */}
+        {/* STEP 2: QR Code Bank Transfer */}
         {step === 'payment' && (
-          <section className="anime-halftone-contrast mx-auto max-w-3xl border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)] sm:p-10">
+          <Card tone="contrast" className="mx-auto max-w-3xl p-6 sm:p-10">
             <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--accent)]">
               <QrCode className="h-4 w-4" strokeWidth={1.7} />
               <span>BANK TRANSFER VIA QR</span>
@@ -441,10 +448,12 @@ export const CheckoutPage: React.FC = () => {
                       <span className="font-semibold">{row.value}</span>
                     </div>
                     {row.copyable && (
-                      <button
+                      <Button
                         type="button"
+                        variant="contrastOutline"
+                        size="sm"
                         onClick={() => copyValue(row.key, row.value)}
-                        className="inline-flex items-center gap-1 border border-[var(--border-contrast)] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                        className="h-7 px-2.5 text-[10px]"
                       >
                         {copiedField === row.key ? (
                           <Check className="h-3 w-3" />
@@ -452,7 +461,7 @@ export const CheckoutPage: React.FC = () => {
                           <Copy className="h-3 w-3" />
                         )}
                         <span>{copiedField === row.key ? t('common.copied') : 'Copy'}</span>
-                      </button>
+                      </Button>
                     )}
                   </div>
                 ))}
@@ -464,27 +473,30 @@ export const CheckoutPage: React.FC = () => {
             </p>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button
+              <Button
                 type="button"
+                variant="accent"
+                size="lg"
                 onClick={handleConfirmPayment}
-                className="flex-1 bg-[var(--accent)] px-6 py-3.5 text-xs font-bold tracking-[0.18em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
+                className="flex-1"
               >
                 {t('payment.confirmBtn')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="contrastOutline"
+                size="lg"
                 onClick={() => setStep('form')}
-                className="border border-[var(--border-contrast)] px-5 py-3.5 text-xs font-semibold tracking-[0.14em] uppercase hover:bg-[var(--bg-contrast-soft)]"
               >
                 {t('payment.backToEdit')}
-              </button>
+              </Button>
             </div>
-          </section>
+          </Card>
         )}
 
         {/* STEP 3: Order Confirmation */}
         {step === 'confirmed' && confirmedOrder && (
-          <section className="mx-auto max-w-3xl border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-10">
+          <Card className="mx-auto max-w-3xl border-2 p-6 sm:p-10">
             <div className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--text-muted)]">
               <CheckCircle2 className="h-4 w-4 text-[var(--text-main)]" strokeWidth={1.8} />
               <span>{t('confirm.eyebrow')}</span>
@@ -492,9 +504,9 @@ export const CheckoutPage: React.FC = () => {
 
             <h1 className="mt-3 font-display text-4xl font-semibold">{t('confirm.title')}</h1>
 
-            <div className="mt-5 inline-block bg-[var(--bg-contrast)] px-4 py-2 text-xs font-bold tracking-[0.16em] uppercase text-[var(--accent)]">
+            <Badge variant="contrast" className="mt-5 px-4 py-2 text-xs">
               {t('confirm.orderNumber')}: {confirmedOrder.orderNumber}
-            </div>
+            </Badge>
 
             <p className="mt-4 text-sm leading-relaxed text-[var(--text-muted)]">
               {t('confirm.desc')}
@@ -528,20 +540,14 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to="/shop"
-                className="border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-6 py-3 text-xs font-bold tracking-[0.16em] uppercase text-[var(--text-contrast)]"
-              >
-                {t('confirm.backToShop')}
-              </Link>
-              <Link
-                to="/account"
-                className="border border-[var(--border-strong)] px-6 py-3 text-xs font-semibold tracking-[0.16em] uppercase hover:bg-[var(--accent-surface)]"
-              >
-                {t('confirm.viewAccount')}
-              </Link>
+              <Button asChild size="lg">
+                <Link to="/shop">{t('confirm.backToShop')}</Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link to="/account">{t('confirm.viewAccount')}</Link>
+              </Button>
             </div>
-          </section>
+          </Card>
         )}
       </main>
 

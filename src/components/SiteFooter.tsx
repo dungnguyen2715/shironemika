@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
-import { StarOrnament } from './ArtPlaceholders';
+import { StarOrnament } from '@/components/ArtPlaceholders';
+import { Separator } from '@/components/ui/separator';
+import { useApp } from '@/context/AppContext';
 
 export const SiteFooter: React.FC = () => {
   const { t, siteContent } = useApp();
@@ -9,7 +10,7 @@ export const SiteFooter: React.FC = () => {
   return (
     <footer className="anime-halftone-contrast mt-20 border-t-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-8 border-b border-[var(--border-contrast)] pb-8 md:grid-cols-12 md:items-end">
+        <div className="grid gap-8 pb-8 md:grid-cols-12 md:items-end">
           <div className="md:col-span-6">
             <div className="flex items-center gap-2.5 text-[var(--accent)]">
               <StarOrnament size={14} />
@@ -57,6 +58,8 @@ export const SiteFooter: React.FC = () => {
             </a>
           </nav>
         </div>
+
+        <Separator className="bg-[var(--border-contrast)]" />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[var(--text-contrast-muted)]">
           <p>{t('footer.rights')}</p>

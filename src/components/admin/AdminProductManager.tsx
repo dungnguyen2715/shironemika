@@ -1,9 +1,40 @@
 import React, { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
-import type { Product, ProductCategory } from '../../types';
-import { formatVND, pickText } from '../../utils/format';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '@/components/ModalDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { useApp } from '@/context/AppContext';
+import type { Product, ProductCategory } from '@/types';
+import { formatVND, pickText } from '@/utils/format';
 
 export const AdminProductManager: React.FC = () => {
   const { products, saveProduct, deleteProduct, lang, t } = useApp();
@@ -31,105 +62,104 @@ export const AdminProductManager: React.FC = () => {
             ? `Tổng ${products.length} sản phẩm vật lý trong cửa hàng`
             : `${products.length} physical products in catalog`}
         </p>
-        <button
-          type="button"
-          onClick={openNewProduct}
-          className="inline-flex items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-4 py-2 text-xs font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]"
-        >
+        <Button type="button" onClick={openNewProduct}>
           <Plus className="h-3.5 w-3.5" />
           <span>{t('common.add')}</span>
-        </button>
+        </Button>
       </div>
 
-      {/* Responsive Table / Cards */}
-      <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-        <table className="w-full min-w-[700px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]">
-              <th className="px-4 py-3">{lang === 'vi' ? 'Sản phẩm' : 'Product'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Danh mục' : 'Category'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Giá gốc' : 'Price'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Giảm giá' : 'Discount'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Tồn kho' : 'Stock'}</th>
-              <th className="px-4 py-3 text-right">{lang === 'vi' ? 'Thao tác' : 'Actions'}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-hairline)]">
-            {products.map((prod) => {
-              const statusLabel =
-                prod.stock <= 0
-                  ? t('shop.outOfStock')
-                  : prod.stock <= 5
-                    ? t('shop.lowStock')
-                    : t('shop.inStock');
-              return (
-                <tr key={prod.id} className="hover:bg-[var(--bg-subtle)]">
-                  <td className="px-4 py-3.5 font-medium">{pickText(prod.name, lang)}</td>
-                  <td className="px-4 py-3.5 text-xs uppercase text-[var(--text-muted)]">
-                    {t(`shop.cat.${prod.category}`)}
-                  </td>
-                  <td className="px-4 py-3.5">{formatVND(prod.price)}</td>
-                  <td className="px-4 py-3.5">
-                    {prod.discountPrice ? (
-                      <span className="bg-[var(--accent)] px-2 py-0.5 text-xs font-semibold text-[var(--accent-ink)]">
-                        {formatVND(prod.discountPrice)}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-[var(--text-soft)]">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          saveProduct({ ...prod, stock: Math.max(0, prod.stock - 1) })
-                        }
-                        className="h-6 w-6 border border-[var(--border-hairline)] text-xs"
-                        aria-label="Decrease stock"
-                      >
-                        -
-                      </button>
-                      <span className="min-w-[2rem] text-center font-semibold">{prod.stock}</span>
-                      <button
-                        type="button"
-                        onClick={() => saveProduct({ ...prod, stock: prod.stock + 1 })}
-                        className="h-6 w-6 border border-[var(--border-hairline)] text-xs"
-                        aria-label="Increase stock"
-                      >
-                        +
-                      </button>
-                      <span className="ml-1 text-[10px] tracking-[0.1em] uppercase text-[var(--text-muted)]">
-                        {statusLabel}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <div className="inline-flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(prod)}
-                        className="inline-flex items-center gap-1 border border-[var(--border-hairline)] px-2.5 py-1 text-xs hover:bg-[var(--accent-surface)]"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        <span>{t('common.edit')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteProduct(prod.id)}
-                        className="inline-flex items-center gap-1 border border-[var(--border-hairline)] px-2.5 py-1 text-xs hover:bg-[var(--accent-surface)]"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        <span>{t('common.delete')}</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <Table className="min-w-[700px]">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>{lang === 'vi' ? 'Sản phẩm' : 'Product'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Danh mục' : 'Category'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Giá gốc' : 'Price'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Giảm giá' : 'Discount'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Tồn kho' : 'Stock'}</TableHead>
+            <TableHead className="text-right">{lang === 'vi' ? 'Thao tác' : 'Actions'}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {products.map((prod) => {
+            const statusLabel =
+              prod.stock <= 0
+                ? t('shop.outOfStock')
+                : prod.stock <= 5
+                  ? t('shop.lowStock')
+                  : t('shop.inStock');
+            return (
+              <TableRow key={prod.id}>
+                <TableCell className="font-medium">{pickText(prod.name, lang)}</TableCell>
+                <TableCell className="text-xs uppercase text-[var(--text-muted)]">
+                  {t(`shop.cat.${prod.category}`)}
+                </TableCell>
+                <TableCell>{formatVND(prod.price)}</TableCell>
+                <TableCell>
+                  {prod.discountPrice ? (
+                    <Badge variant="accent">{formatVND(prod.discountPrice)}</Badge>
+                  ) : (
+                    <span className="text-xs text-[var(--text-soft)]">—</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => saveProduct({ ...prod, stock: Math.max(0, prod.stock - 1) })}
+                      className="h-6 w-6 border border-[var(--border-hairline)] text-xs"
+                      aria-label="Decrease stock"
+                    >
+                      -
+                    </button>
+                    <span className="min-w-[2rem] text-center font-semibold">{prod.stock}</span>
+                    <button
+                      type="button"
+                      onClick={() => saveProduct({ ...prod, stock: prod.stock + 1 })}
+                      className="h-6 w-6 border border-[var(--border-hairline)] text-xs"
+                      aria-label="Increase stock"
+                    >
+                      +
+                    </button>
+                    <span className="ml-1 text-[10px] tracking-[0.1em] uppercase text-[var(--text-muted)]">
+                      {statusLabel}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="inline-flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setEditing(prod)}>
+                      <Pencil className="h-3 w-3" />
+                      <span>{t('common.edit')}</span>
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button type="button" variant="outline" size="sm">
+                          <Trash2 className="h-3 w-3" />
+                          <span>{t('common.delete')}</span>
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>{t('common.delete')}</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {pickText(prod.name, lang)}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => deleteProduct(prod.id)}>
+                            {t('common.delete')}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       {/* Add / Edit Product Modal */}
       <ModalDialog
@@ -148,62 +178,61 @@ export const AdminProductManager: React.FC = () => {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs uppercase">Name (VI)</label>
-                <input
-                  type="text"
+                <Label className="mb-1">Name (VI)</Label>
+                <Input
                   required
                   value={editing.name.vi}
                   onChange={(e) =>
                     setEditing({ ...editing, name: { ...editing.name, vi: e.target.value } })
                   }
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs uppercase">Name (EN)</label>
-                <input
-                  type="text"
+                <Label className="mb-1">Name (EN)</Label>
+                <Input
                   required
                   value={editing.name.en}
                   onChange={(e) =>
                     setEditing({ ...editing, name: { ...editing.name, en: e.target.value } })
                   }
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs uppercase">Category</label>
-                <select
+                <Label className="mb-1">Category</Label>
+                <Select
                   value={editing.category}
-                  onChange={(e) =>
-                    setEditing({ ...editing, category: e.target.value as ProductCategory })
+                  onValueChange={(v) =>
+                    setEditing({ ...editing, category: v as ProductCategory })
                   }
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
                 >
-                  <option value="albums">Albums</option>
-                  <option value="standee">Standee</option>
-                  <option value="prints">Prints</option>
-                  <option value="keychains">Keychains</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="albums">Albums</SelectItem>
+                    <SelectItem value="standee">Standee</SelectItem>
+                    <SelectItem value="prints">Prints</SelectItem>
+                    <SelectItem value="keychains">Keychains</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
-                <label className="mb-1 block text-xs uppercase">Price (VND)</label>
-                <input
+                <Label className="mb-1">Price (VND)</Label>
+                <Input
                   type="number"
                   min={0}
                   step={1000}
                   required
                   value={editing.price}
                   onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })}
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs uppercase">Discount (VND)</label>
-                <input
+                <Label className="mb-1">Discount (VND)</Label>
+                <Input
                   type="number"
                   min={0}
                   step={1000}
@@ -215,25 +244,23 @@ export const AdminProductManager: React.FC = () => {
                       discountPrice: e.target.value ? Number(e.target.value) : undefined,
                     })
                   }
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs uppercase">Stock</label>
-                <input
+                <Label className="mb-1">Stock</Label>
+                <Input
                   type="number"
                   min={0}
                   required
                   value={editing.stock}
                   onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })}
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs uppercase">Description (VI)</label>
-              <textarea
+              <Label className="mb-1">Description (VI)</Label>
+              <Textarea
                 rows={2}
                 required
                 value={editing.description.vi}
@@ -243,13 +270,12 @@ export const AdminProductManager: React.FC = () => {
                     description: { ...editing.description, vi: e.target.value },
                   })
                 }
-                className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs uppercase">Description (EN)</label>
-              <textarea
+              <Label className="mb-1">Description (EN)</Label>
+              <Textarea
                 rows={2}
                 required
                 value={editing.description.en}
@@ -259,24 +285,14 @@ export const AdminProductManager: React.FC = () => {
                     description: { ...editing.description, en: e.target.value },
                   })
                 }
-                className="w-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-sm"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="border border-[var(--border-hairline)] px-4 py-2 text-xs uppercase"
-              >
+              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
                 {t('common.cancel')}
-              </button>
-              <button
-                type="submit"
-                className="border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-5 py-2 text-xs font-semibold uppercase text-[var(--text-contrast)]"
-              >
-                {t('common.save')}
-              </button>
+              </Button>
+              <Button type="submit">{t('common.save')}</Button>
             </div>
           </form>
         )}

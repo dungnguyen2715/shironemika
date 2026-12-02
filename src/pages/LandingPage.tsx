@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Play, ShoppingBag, SlidersHorizontal, Tv, UserCheck } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { CharacterPortraitPlaceholder, StarOrnament } from '../components/ArtPlaceholders';
-import { ThemeLangControls } from '../components/ThemeLangControls';
-import { pickText } from '../utils/format';
+import { CharacterPortraitPlaceholder, StarOrnament } from '@/components/ArtPlaceholders';
+import { ThemeLangControls } from '@/components/ThemeLangControls';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { useApp } from '@/context/AppContext';
+import { pickText } from '@/utils/format';
 
 export const LandingPage: React.FC = () => {
   const { siteContent, lang, t, cartCount, setIsCartOpen } = useApp();
@@ -14,7 +16,6 @@ export const LandingPage: React.FC = () => {
       to: '/about',
       num: '01',
       jp: '紹介',
-      eyebrow: t('landing.card.about.eyebrow'),
       title: t('landing.card.about.title'),
       desc: t('landing.card.about.desc'),
       icon: UserCheck,
@@ -23,7 +24,6 @@ export const LandingPage: React.FC = () => {
       to: '/stream',
       num: '02',
       jp: '配信',
-      eyebrow: t('landing.card.stream.eyebrow'),
       title: t('landing.card.stream.title'),
       desc: t('landing.card.stream.desc'),
       icon: Tv,
@@ -32,7 +32,6 @@ export const LandingPage: React.FC = () => {
       to: '/shop',
       num: '03',
       jp: 'グッズ',
-      eyebrow: t('landing.card.shop.eyebrow'),
       title: t('landing.card.shop.title'),
       desc: t('landing.card.shop.desc'),
       icon: ShoppingBag,
@@ -48,9 +47,8 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)] lg:grid lg:h-[100dvh] lg:grid-cols-12 lg:overflow-hidden">
-      {/* LEFT STAGE (~60% Light/Primary Canvas): Character-Centered Composition */}
+      {/* LEFT STAGE (~60% Primary Canvas): Character-Centered Composition */}
       <section className="anime-celestial-bg relative flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-6 lg:col-span-7 lg:min-h-0 lg:px-10 lg:py-6">
-        {/* Top Stage Bar */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-6 w-6 items-center justify-center bg-[var(--bg-contrast)] text-[var(--accent)]">
@@ -68,7 +66,6 @@ export const LandingPage: React.FC = () => {
 
         {/* Center Character Artwork Showcase */}
         <div className="relative z-10 my-5 flex flex-1 items-center justify-center gap-5 lg:my-4 lg:min-h-0">
-          {/* Vertical Japanese Marginalia */}
           <div
             aria-hidden="true"
             className="anime-vertical-text font-jp hidden items-center gap-3 border-r border-[var(--border-hairline)] pr-3 text-xs tracking-[0.35em] text-[var(--text-muted)] sm:flex"
@@ -83,35 +80,39 @@ export const LandingPage: React.FC = () => {
           />
         </div>
 
-        {/* Bottom Stage Coordinate Line */}
         <div className="relative z-10 flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 text-[10px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
           <span>STARLIGHT / GALAXY DESIGN SYSTEM</span>
           <span>OSHI MARK · {siteContent.characterMeta.oshiMark}</span>
         </div>
       </section>
 
-      {/* RIGHT MONOLITH (~30%+ Contrast Surface: Midnight Navy in Light / Snow Ice in Dark) */}
+      {/* RIGHT MONOLITH (~30%+ Contrast Surface) */}
       <aside className="anime-halftone-contrast flex flex-col justify-between border-t-2 border-[var(--accent)] bg-[var(--bg-contrast)] px-5 py-5 text-[var(--text-contrast)] sm:px-8 sm:py-6 lg:col-span-5 lg:min-h-0 lg:border-t-0 lg:border-l-2 lg:px-8 lg:py-6">
-        {/* Top Utility Controls inside Contrast Panel */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-contrast)] pb-3.5">
           <div className="flex items-center gap-2">
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 border border-[var(--border-contrast)] px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast-muted)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+            <Button
+              asChild
+              variant="contrastOutline"
+              size="sm"
+              className="h-8 px-2.5 text-[11px] text-[var(--text-contrast-muted)]"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.6} />
-              <span>{t('nav.admin')}</span>
-            </Link>
+              <Link to="/admin">
+                <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>{t('nav.admin')}</span>
+              </Link>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="accent"
+              size="sm"
               onClick={() => setIsCartOpen(true)}
               aria-label={`${t('nav.cart')} (${cartCount})`}
-              className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-bold tracking-[0.12em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
+              className="h-8 gap-1.5 px-2.5 text-[11px]"
             >
               <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.7} />
               <span>{cartCount}</span>
-            </button>
+            </Button>
           </div>
 
           <ThemeLangControls onContrast />
@@ -133,7 +134,7 @@ export const LandingPage: React.FC = () => {
             </span>
           </div>
 
-          <div className="my-3.5 h-[2px] w-20 bg-[var(--accent)]" />
+          <Separator className="my-3.5 h-[2px] w-20 bg-[var(--accent)]" />
 
           <p className="text-sm leading-relaxed text-[var(--text-contrast-muted)]">
             {pickText(siteContent.heroTagline, lang)}
@@ -142,23 +143,29 @@ export const LandingPage: React.FC = () => {
           {/* Social Links */}
           <div className="mt-5 flex flex-wrap gap-2">
             {socialLinks.map((soc) => (
-              <a
+              <Button
                 key={soc.label}
-                href={soc.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={soc.label}
-                className="group inline-flex items-center gap-1.5 border border-[var(--border-contrast)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)] transition hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                asChild
+                variant="contrastOutline"
+                size="sm"
+                className="group h-8 px-3 text-[11px]"
               >
-                {soc.short === 'YT' && <Play className="h-3 w-3" strokeWidth={1.8} />}
-                <span>{soc.label}</span>
-                <ArrowUpRight className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
+                <a
+                  href={soc.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={soc.label}
+                >
+                  {soc.short === 'YT' && <Play className="h-3 w-3" strokeWidth={1.8} />}
+                  <span>{soc.label}</span>
+                  <ArrowUpRight className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </Button>
             ))}
           </div>
         </div>
 
-        {/* Three Sculptural Navigation Panels */}
+        {/* Three Sculptural Navigation Panels (Custom Anime Art Direction Preserved) */}
         <nav aria-label="Main sections" className="grid gap-2.5">
           {navCards.map((card) => {
             const Icon = card.icon;

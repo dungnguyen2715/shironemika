@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { ProductVisualPlaceholder, StarOrnament } from '../components/ArtPlaceholders';
-import { SiteFooter } from '../components/SiteFooter';
-import { SiteHeader } from '../components/SiteHeader';
-import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '../utils/format';
+import { ProductVisualPlaceholder, StarOrnament } from '@/components/ArtPlaceholders';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useApp } from '@/context/AppContext';
+import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '@/utils/format';
 
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
@@ -28,13 +30,12 @@ export const ProductDetailPage: React.FC = () => {
         <SiteHeader />
         <main className="mx-auto max-w-4xl px-4 py-20 text-center">
           <h1 className="font-display text-3xl font-semibold">404 — Product Not Found</h1>
-          <Link
-            to="/shop"
-            className="mt-6 inline-flex items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>{t('confirm.backToShop')}</span>
-          </Link>
+          <Button asChild className="mt-6">
+            <Link to="/shop">
+              <ArrowLeft className="h-4 w-4" />
+              <span>{t('confirm.backToShop')}</span>
+            </Link>
+          </Button>
         </main>
         <SiteFooter />
       </div>
@@ -59,13 +60,12 @@ export const ProductDetailPage: React.FC = () => {
       <SiteHeader />
 
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
-        <Link
-          to="/shop"
-          className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-muted)] transition hover:text-[var(--text-main)]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
-          <span>{t('confirm.backToShop')}</span>
-        </Link>
+        <Button asChild variant="ghost" size="sm" className="px-0 hover:bg-transparent">
+          <Link to="/shop">
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span>{t('confirm.backToShop')}</span>
+          </Link>
+        </Button>
 
         {/* Main Detail Spread */}
         <section className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
@@ -109,22 +109,17 @@ export const ProductDetailPage: React.FC = () => {
           <div className="flex flex-col justify-between lg:col-span-6">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 bg-[var(--bg-contrast)] px-3 py-1 text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--accent)]">
+                <Badge variant="contrast" className="px-3 py-1">
                   <StarOrnament size={10} />
                   {t(`shop.cat.${product.category}`)}
-                </span>
-                {discountPct && (
-                  <span className="bg-[var(--accent)] px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
-                    -{discountPct}%
-                  </span>
-                )}
+                </Badge>
+                {discountPct && <Badge variant="accent">-{discountPct}%</Badge>}
               </div>
 
               <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">
                 {pickText(product.name, lang)}
               </h1>
 
-              {/* Price */}
               <div className="mt-5 flex items-baseline gap-3 border-y border-[var(--border-strong)] py-4">
                 <span className="font-display text-4xl font-semibold text-[var(--text-main)]">
                   {formatVND(finalPrice)}
@@ -140,7 +135,6 @@ export const ProductDetailPage: React.FC = () => {
                 {pickText(product.description, lang)}
               </p>
 
-              {/* Stock & Specs */}
               <dl className="mt-6 space-y-2.5 border-t border-[var(--border-hairline)] pt-5 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-[var(--text-muted)]">{t('shop.inStock')}</dt>
@@ -191,11 +185,13 @@ export const ProductDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  variant="accent"
+                  size="lg"
                   disabled={outOfStock}
                   onClick={handleAdd}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-xs font-bold tracking-[0.18em] uppercase text-[var(--accent-ink)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="flex-1"
                 >
                   {addedFeedback ? (
                     <>
@@ -208,7 +204,7 @@ export const ProductDetailPage: React.FC = () => {
                       <span>{outOfStock ? t('shop.outOfStock') : t('shop.addToCart')}</span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

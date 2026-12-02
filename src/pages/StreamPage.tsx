@@ -1,12 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, ListVideo, Play, Radio, Search } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { channelInfo, mockVideos } from '../data/mockStream';
-import type { StreamTab, VideoCategory, VideoItem } from '../types';
-import { AnimeCornerReticles, StarOrnament } from '../components/ArtPlaceholders';
-import { SiteFooter } from '../components/SiteFooter';
-import { SiteHeader } from '../components/SiteHeader';
-import { pickText } from '../utils/format';
+import { AnimeCornerReticles, StarOrnament } from '@/components/ArtPlaceholders';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useApp } from '@/context/AppContext';
+import { channelInfo, mockVideos } from '@/data/mockStream';
+import type { StreamTab, VideoCategory, VideoItem } from '@/types';
+import { pickText } from '@/utils/format';
 
 export const StreamPage: React.FC = () => {
   const { lang, t } = useApp();
@@ -62,7 +67,6 @@ export const StreamPage: React.FC = () => {
       rel="noopener noreferrer"
       className="group flex flex-col border border-[var(--border-strong)] bg-[var(--bg-elevated)] transition duration-200 hover:-translate-y-0.5"
     >
-      {/* Thumbnail Placeholder */}
       <div
         className={`relative overflow-hidden border-b border-[var(--border-strong)] ${
           isShort ? 'aspect-[9/14]' : 'aspect-video'
@@ -71,9 +75,7 @@ export const StreamPage: React.FC = () => {
         <AnimeCornerReticles />
 
         <div className="relative z-10 flex items-center justify-between gap-2">
-          <span className="bg-[var(--bg-contrast)] px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent)]">
-            {t(`stream.filter.${video.category}`)}
-          </span>
+          <Badge variant="contrast">{t(`stream.filter.${video.category}`)}</Badge>
           <ExternalLink
             className="h-3.5 w-3.5 opacity-70 transition group-hover:opacity-100"
             strokeWidth={1.7}
@@ -99,7 +101,6 @@ export const StreamPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Metadata */}
       <div className="flex flex-1 flex-col justify-between p-4">
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-main)] group-hover:underline">
           {pickText(video.title, lang)}
@@ -120,28 +121,29 @@ export const StreamPage: React.FC = () => {
     <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
       <SiteHeader />
 
-      {/* A. Full-Width 30% Contrast Channel Header Banner */}
+      {/* A. Channel Header Banner */}
       <section className="anime-halftone-contrast border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              {/* Channel Avatar Frame */}
-              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center border-2 border-[var(--accent)] bg-[var(--bg-contrast-soft)]">
-                <StarOrnament size={30} className="text-[var(--accent)]" />
-                <span className="font-jp absolute right-1.5 bottom-1 text-[9px] tracking-widest text-[var(--text-contrast-muted)]">
-                  配信
-                </span>
-              </div>
+              <Avatar className="relative h-24 w-24">
+                <AvatarFallback className="relative">
+                  <StarOrnament size={30} />
+                  <span className="font-jp absolute right-1.5 bottom-1 text-[9px] tracking-widest text-[var(--text-contrast-muted)]">
+                    配信
+                  </span>
+                </AvatarFallback>
+              </Avatar>
 
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
                     {t('stream.eyebrow')}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] uppercase text-[var(--accent-ink)]">
+                  <Badge variant="accent">
                     <Radio className="h-3 w-3" strokeWidth={1.8} />
                     {t('stream.lastActive')}: {t('stream.lastActiveValue')}
-                  </span>
+                  </Badge>
                 </div>
 
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
@@ -179,16 +181,13 @@ export const StreamPage: React.FC = () => {
             </div>
 
             <div className="shrink-0">
-              <a
-                href={channelInfo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-[var(--accent)] px-5 py-3 text-xs font-bold tracking-[0.16em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
-              >
-                <Play className="h-4 w-4" strokeWidth={1.8} />
-                <span>{t('stream.visitChannel')}</span>
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.7} />
-              </a>
+              <Button asChild variant="accent" size="lg">
+                <a href={channelInfo.url} target="_blank" rel="noopener noreferrer">
+                  <Play className="h-4 w-4" strokeWidth={1.8} />
+                  <span>{t('stream.visitChannel')}</span>
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.7} />
+                </a>
+              </Button>
             </div>
           </div>
 
@@ -201,64 +200,52 @@ export const StreamPage: React.FC = () => {
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
         {/* B. YouTube-Style Navigation Tabs + D. Search & Filtering */}
         <section>
-          <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-strong)] pb-4 lg:flex-row lg:items-center">
-            <div role="tablist" aria-label="YouTube sections" className="flex flex-wrap gap-1.5">
-              {tabs.map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`border px-4 py-2 text-xs font-semibold tracking-[0.14em] uppercase transition ${
-                      active
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--accent)]'
-                        : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
+          <Tabs
+            value={activeTab}
+            onValueChange={(val) => setActiveTab(val as StreamTab)}
+          >
+            <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-strong)] pb-4 lg:flex-row lg:items-center">
+              <TabsList aria-label="YouTube sections">
+                {tabs.map((tab) => (
+                  <TabsTrigger key={tab.id} value={tab.id}>
                     {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
 
-            {/* Search Input */}
-            <div className="relative w-full lg:w-72">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
-                strokeWidth={1.6}
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('stream.searchPlaceholder')}
-                aria-label={t('stream.searchPlaceholder')}
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2 pr-3 pl-9 text-sm text-[var(--text-main)] placeholder:text-[var(--text-soft)] focus:outline-none"
-              />
+              <div className="relative w-full lg:w-72">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  strokeWidth={1.6}
+                />
+                <Input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('stream.searchPlaceholder')}
+                  aria-label={t('stream.searchPlaceholder')}
+                  className="pl-9"
+                />
+              </div>
             </div>
-          </div>
+          </Tabs>
 
           {/* Category Filter Chips */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {categories.map((cat) => {
               const active = categoryFilter === cat.id;
               return (
-                <button
+                <Button
                   key={cat.id}
                   type="button"
+                  size="sm"
+                  variant={active ? 'accent' : 'secondary'}
                   onClick={() => setCategoryFilter(cat.id)}
                   aria-pressed={active}
-                  className={`border px-3 py-1 text-[11px] font-semibold tracking-[0.12em] uppercase transition ${
-                    active
-                      ? 'border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
-                  }`}
+                  className="h-7 px-3 text-[11px]"
                 >
                   {cat.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -291,13 +278,14 @@ export const StreamPage: React.FC = () => {
                   <h2 className="font-display text-3xl font-semibold">
                     {t('stream.section.shorts')}
                   </h2>
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="sm"
                     onClick={() => setActiveTab('shorts')}
-                    className="text-xs font-semibold tracking-[0.14em] uppercase underline"
                   >
                     {t('common.viewAll')}
-                  </button>
+                  </Button>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                   {filteredVideos
@@ -311,13 +299,14 @@ export const StreamPage: React.FC = () => {
                   <h2 className="font-display text-3xl font-semibold">
                     {t('stream.section.playlists')}
                   </h2>
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="sm"
                     onClick={() => setActiveTab('playlists')}
-                    className="text-xs font-semibold tracking-[0.14em] uppercase underline"
                   >
                     {t('common.viewAll')}
-                  </button>
+                  </Button>
                 </div>
                 <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredVideos

@@ -1,9 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
-import type { Order, OrderStatus, PaymentStatus } from '../../types';
-import { formatVND, pickText } from '../../utils/format';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '@/components/ModalDialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useApp } from '@/context/AppContext';
+import type { Order, OrderStatus, PaymentStatus } from '@/types';
+import { formatVND, pickText } from '@/utils/format';
 
 export const AdminOrderManager: React.FC = () => {
   const { orders, updateOrderStatus, lang, t } = useApp();
@@ -32,74 +50,66 @@ export const AdminOrderManager: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
         {statuses.map((st) => (
-          <button
+          <Button
             key={st}
             type="button"
+            size="sm"
+            variant={statusFilter === st ? 'accent' : 'outline'}
             onClick={() => setStatusFilter(st)}
-            className={`border px-3 py-1.5 text-[11px] font-medium tracking-[0.12em] uppercase transition ${
-              statusFilter === st
-                ? 'border-[var(--border-strong)] bg-[var(--accent)] font-semibold text-[var(--accent-ink)]'
-                : 'border-[var(--border-hairline)] text-[var(--text-muted)]'
-            }`}
           >
             {st}
-          </button>
+          </Button>
         ))}
       </div>
 
-      <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-        <table className="w-full min-w-[740px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]">
-              <th className="px-4 py-3">{lang === 'vi' ? 'Mã đơn' : 'Order #'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Khách hàng' : 'Customer'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Tổng tiền' : 'Subtotal'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Thanh toán' : 'Payment'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Trạng thái' : 'Status'}</th>
-              <th className="px-4 py-3 text-right">{lang === 'vi' ? 'Chi tiết' : 'Action'}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-hairline)]">
-            {filteredOrders.map((ord) => (
-              <tr key={ord.id} className="hover:bg-[var(--bg-subtle)]">
-                <td className="px-4 py-3.5 font-semibold">
-                  {ord.orderNumber}
-                  <span className="block text-[11px] font-normal text-[var(--text-muted)]">
-                    {ord.createdAt}
-                  </span>
-                </td>
-                <td className="px-4 py-3.5">
-                  <p className="font-medium">{ord.customerName}</p>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {ord.phone} · {ord.isGuest ? 'Guest' : 'Member'}
-                  </p>
-                </td>
-                <td className="px-4 py-3.5 font-semibold">{formatVND(ord.subtotal)}</td>
-                <td className="px-4 py-3.5">
-                  <span className="border border-[var(--border-hairline)] px-2 py-0.5 text-[11px] uppercase">
-                    {ord.paymentStatus}
-                  </span>
-                </td>
-                <td className="px-4 py-3.5">
-                  <span className="bg-[var(--accent)] px-2 py-0.5 text-[11px] font-semibold uppercase text-[var(--accent-ink)]">
-                    {ord.orderStatus}
-                  </span>
-                </td>
-                <td className="px-4 py-3.5 text-right">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOrderId(ord.id)}
-                    className="inline-flex items-center gap-1 border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium uppercase hover:bg-[var(--accent-surface)]"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    <span>{t('account.viewDetail')}</span>
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table className="min-w-[740px]">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>{lang === 'vi' ? 'Mã đơn' : 'Order #'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Khách hàng' : 'Customer'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Tổng tiền' : 'Subtotal'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Thanh toán' : 'Payment'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Trạng thái' : 'Status'}</TableHead>
+            <TableHead className="text-right">{lang === 'vi' ? 'Chi tiết' : 'Action'}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredOrders.map((ord) => (
+            <TableRow key={ord.id}>
+              <TableCell className="font-semibold">
+                {ord.orderNumber}
+                <span className="block text-[11px] font-normal text-[var(--text-muted)]">
+                  {ord.createdAt}
+                </span>
+              </TableCell>
+              <TableCell>
+                <p className="font-medium">{ord.customerName}</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {ord.phone} · {ord.isGuest ? 'Guest' : 'Member'}
+                </p>
+              </TableCell>
+              <TableCell className="font-semibold">{formatVND(ord.subtotal)}</TableCell>
+              <TableCell>
+                <Badge variant="outline">{ord.paymentStatus}</Badge>
+              </TableCell>
+              <TableCell>
+                <Badge variant="accent">{ord.orderStatus}</Badge>
+              </TableCell>
+              <TableCell className="text-right">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedOrderId(ord.id)}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{t('account.viewDetail')}</span>
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
       {/* Order Detail & Status Management Modal */}
       <ModalDialog
@@ -128,51 +138,58 @@ export const AdminOrderManager: React.FC = () => {
               </div>
             </div>
 
-            {/* Update Controls */}
             <div className="grid gap-4 border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase">
+                <Label className="mb-1.5">
                   {lang === 'vi' ? 'Trạng thái thanh toán' : 'Payment Status'}
-                </label>
-                <select
+                </Label>
+                <Select
                   value={selectedOrder.paymentStatus}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     updateOrderStatus(
                       selectedOrder.id,
                       selectedOrder.orderStatus,
-                      e.target.value as PaymentStatus
+                      v as PaymentStatus
                     )
                   }
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 >
-                  <option value="unpaid">unpaid</option>
-                  <option value="pending_verification">pending_verification</option>
-                  <option value="paid">paid</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unpaid">unpaid</SelectItem>
+                    <SelectItem value="pending_verification">pending_verification</SelectItem>
+                    <SelectItem value="paid">paid</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase">
+                <Label className="mb-1.5">
                   {lang === 'vi' ? 'Trạng thái đơn hàng' : 'Order Status'}
-                </label>
-                <select
+                </Label>
+                <Select
                   value={selectedOrder.orderStatus}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     updateOrderStatus(
                       selectedOrder.id,
-                      e.target.value as OrderStatus,
+                      v as OrderStatus,
                       selectedOrder.paymentStatus
                     )
                   }
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 >
-                  <option value="pending">pending</option>
-                  <option value="confirmed">confirmed</option>
-                  <option value="packing">packing</option>
-                  <option value="shipped">shipped</option>
-                  <option value="completed">completed</option>
-                  <option value="cancelled">cancelled</option>
-                </select>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">pending</SelectItem>
+                    <SelectItem value="confirmed">confirmed</SelectItem>
+                    <SelectItem value="packing">packing</SelectItem>
+                    <SelectItem value="shipped">shipped</SelectItem>
+                    <SelectItem value="completed">completed</SelectItem>
+                    <SelectItem value="cancelled">cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

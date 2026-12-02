@@ -1,7 +1,10 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Clock, Package, ShoppingBag } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
-import { formatVND, pickText } from '../../utils/format';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { useApp } from '@/context/AppContext';
+import { formatVND, pickText } from '@/utils/format';
 
 export const AdminOverview: React.FC<{
   onNavigateTab: (tab: 'content' | 'products' | 'orders' | 'customers') => void;
@@ -34,13 +37,10 @@ export const AdminOverview: React.FC<{
           const Icon = kpi.icon;
           const isHighlight = idx === 3;
           return (
-            <div
+            <Card
               key={kpi.label}
-              className={`border p-5 ${
-                isHighlight
-                  ? 'border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]'
-                  : 'border-[var(--border-strong)] bg-[var(--bg-elevated)]'
-              }`}
+              tone={isHighlight ? 'contrast' : 'default'}
+              className="p-5"
             >
               <div
                 className={`flex items-center justify-between ${
@@ -53,25 +53,21 @@ export const AdminOverview: React.FC<{
                 <Icon className="h-4 w-4" strokeWidth={1.6} />
               </div>
               <p className="mt-3 font-display text-3xl font-semibold">{kpi.value}</p>
-            </div>
+            </Card>
           );
         })}
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Recent Orders */}
-        <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 lg:col-span-7">
+        <Card className="p-6 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
             <h2 className="font-display text-2xl font-semibold">
               {lang === 'vi' ? 'Đơn hàng gần đây' : 'Recent Orders'}
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('orders')}
-              className="text-xs font-medium tracking-[0.12em] uppercase underline"
-            >
+            <Button type="button" variant="link" size="sm" onClick={() => onNavigateTab('orders')}>
               {t('common.viewAll')}
-            </button>
+            </Button>
           </div>
           <div className="mt-3 divide-y divide-[var(--border-hairline)]">
             {orders.slice(0, 5).map((ord) => (
@@ -84,28 +80,22 @@ export const AdminOverview: React.FC<{
                 </div>
                 <div className="text-right">
                   <p className="font-semibold">{formatVND(ord.subtotal)}</p>
-                  <span className="inline-block bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--accent-ink)]">
-                    {ord.orderStatus}
-                  </span>
+                  <Badge variant="accent">{ord.orderStatus}</Badge>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
 
         {/* Low Stock Alert */}
-        <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 lg:col-span-5">
+        <Card className="p-6 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
             <h2 className="font-display text-2xl font-semibold">
               {lang === 'vi' ? 'Cảnh báo tồn kho thấp' : 'Low-Stock Alerts'}
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('products')}
-              className="text-xs font-medium tracking-[0.12em] uppercase underline"
-            >
+            <Button type="button" variant="link" size="sm" onClick={() => onNavigateTab('products')}>
               {t('common.viewAll')}
-            </button>
+            </Button>
           </div>
 
           {lowStockProducts.length === 0 ? (
@@ -122,18 +112,20 @@ export const AdminOverview: React.FC<{
                       {lang === 'vi' ? `Tồn kho: ${prod.stock}` : `Stock: ${prod.stock}`}
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => saveProduct({ ...prod, stock: prod.stock + 10 })}
-                    className="shrink-0 border border-[var(--border-strong)] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                    className="h-7 shrink-0 px-2.5 text-[10px]"
                   >
                     +10 Stock
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );

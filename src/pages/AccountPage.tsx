@@ -1,12 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { LogOut, Package, User } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import type { Order } from '../types';
-import { StarOrnament } from '../components/ArtPlaceholders';
-import { ModalDialog } from '../components/ModalDialog';
-import { SiteFooter } from '../components/SiteFooter';
-import { SiteHeader } from '../components/SiteHeader';
-import { formatVND, pickText } from '../utils/format';
+import { StarOrnament } from '@/components/ArtPlaceholders';
+import { ModalDialog } from '@/components/ModalDialog';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useApp } from '@/context/AppContext';
+import type { Order } from '@/types';
+import { formatVND, pickText } from '@/utils/format';
 
 export const AccountPage: React.FC = () => {
   const {
@@ -75,15 +81,17 @@ export const AccountPage: React.FC = () => {
 
       <main className="mx-auto max-w-5xl px-4 pt-10 pb-16 sm:px-6 lg:px-8">
         {!currentUser ? (
-          <section className="mx-auto max-w-lg border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-8">
-            <button
+          <Card className="mx-auto max-w-lg border-2 p-6 sm:p-8">
+            <Button
               type="button"
+              variant="accent"
+              size="lg"
               onClick={loginMockGoogle}
-              className="flex w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--accent)] px-4 py-3 text-xs font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
+              className="w-full"
             >
               <User className="h-4 w-4" strokeWidth={1.7} />
               <span>{t('account.googleBtn')}</span>
-            </button>
+            </Button>
 
             <div className="my-6 flex items-center gap-3 text-[11px] tracking-[0.18em] uppercase text-[var(--text-muted)]">
               <span className="h-px flex-1 bg-[var(--border-hairline)]" />
@@ -91,36 +99,23 @@ export const AccountPage: React.FC = () => {
               <span className="h-px flex-1 bg-[var(--border-hairline)]" />
             </div>
 
-            <div className="mb-5 grid grid-cols-2 border border-[var(--border-strong)]">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab('login');
-                  setAuthError('');
-                }}
-                className={`py-2.5 text-xs font-semibold tracking-[0.14em] uppercase ${
-                  authTab === 'login'
-                    ? 'bg-[var(--bg-contrast)] text-[var(--accent)]'
-                    : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {t('account.tabLogin')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab('register');
-                  setAuthError('');
-                }}
-                className={`py-2.5 text-xs font-semibold tracking-[0.14em] uppercase ${
-                  authTab === 'register'
-                    ? 'bg-[var(--bg-contrast)] text-[var(--accent)]'
-                    : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {t('account.tabRegister')}
-              </button>
-            </div>
+            <Tabs
+              value={authTab}
+              onValueChange={(v) => {
+                setAuthTab(v as 'login' | 'register');
+                setAuthError('');
+              }}
+              className="mb-5"
+            >
+              <TabsList className="grid w-full grid-cols-2 gap-0 border border-[var(--border-strong)]">
+                <TabsTrigger value="login" className="border-0">
+                  {t('account.tabLogin')}
+                </TabsTrigger>
+                <TabsTrigger value="register" className="border-0">
+                  {t('account.tabRegister')}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
             {authError && (
               <div className="mb-4 border border-[var(--border-strong)] bg-[var(--accent-surface)] px-3 py-2 text-xs font-medium">
@@ -132,74 +127,66 @@ export const AccountPage: React.FC = () => {
               {authTab === 'register' && (
                 <>
                   <div>
-                    <label htmlFor="acc-name" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
+                    <Label htmlFor="acc-name" className="mb-1">
                       {t('checkout.fullName')}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       id="acc-name"
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label htmlFor="acc-phone" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
+                    <Label htmlFor="acc-phone" className="mb-1">
                       {t('checkout.phone')}
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       id="acc-phone"
                       type="tel"
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label htmlFor="acc-email" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
+                <Label htmlFor="acc-email" className="mb-1">
                   {t('checkout.email')}
-                </label>
-                <input
+                </Label>
+                <Input
                   id="acc-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label htmlFor="acc-pass" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
+                <Label htmlFor="acc-pass" className="mb-1">
                   {t('account.password')}
-                </label>
-                <input
+                </Label>
+                <Input
                   id="acc-pass"
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg-contrast)] py-3 text-xs font-bold tracking-[0.16em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-              >
+              <Button type="submit" size="lg" className="w-full">
                 {authTab === 'login' ? t('account.loginBtn') : t('account.registerBtn')}
-              </button>
+              </Button>
             </form>
-          </section>
+          </Card>
         ) : (
           <section className="space-y-8">
-            {/* Profile Banner in Substantial Contrast */}
-            <div className="anime-halftone-contrast flex flex-wrap items-center justify-between gap-4 border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
+            <Card tone="contrast" className="flex flex-wrap items-center justify-between gap-4 p-6">
               <div>
                 <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--accent)]">
                   {t('account.signedInAs')} · {currentUser.provider.toUpperCase()}
@@ -209,17 +196,12 @@ export const AccountPage: React.FC = () => {
                   {currentUser.email} · {currentUser.phone}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={logoutCustomer}
-                className="inline-flex items-center gap-2 border border-[var(--border-contrast)] px-4 py-2 text-xs font-semibold tracking-[0.14em] uppercase hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-              >
+              <Button type="button" variant="contrastOutline" size="sm" onClick={logoutCustomer}>
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{t('account.logout')}</span>
-              </button>
-            </div>
+              </Button>
+            </Card>
 
-            {/* Order History */}
             <div>
               <h2 className="font-display text-3xl font-semibold">{t('account.historyTitle')}</h2>
               {userOrders.length === 0 ? (
@@ -238,12 +220,8 @@ export const AccountPage: React.FC = () => {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold">{ord.orderNumber}</span>
-                            <span className="bg-[var(--bg-contrast)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--accent)]">
-                              {ord.orderStatus}
-                            </span>
-                            <span className="bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
-                              {ord.paymentStatus}
-                            </span>
+                            <Badge variant="contrast">{ord.orderStatus}</Badge>
+                            <Badge variant="accent">{ord.paymentStatus}</Badge>
                           </div>
                           <p className="mt-1 text-xs text-[var(--text-muted)]">{ord.createdAt}</p>
                         </div>
@@ -251,13 +229,13 @@ export const AccountPage: React.FC = () => {
 
                       <div className="flex items-center gap-4">
                         <span className="font-bold">{formatVND(ord.subtotal)}</span>
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
                           onClick={() => setSelectedOrder(ord)}
-                          className="border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
                         >
                           {t('account.viewDetail')}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ))}

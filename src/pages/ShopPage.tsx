@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ShoppingBag } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import type { Product, ProductCategory } from '../types';
-import { ProductVisualPlaceholder, StarOrnament } from '../components/ArtPlaceholders';
-import { SiteFooter } from '../components/SiteFooter';
-import { SiteHeader } from '../components/SiteHeader';
-import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '../utils/format';
+import { ProductVisualPlaceholder, StarOrnament } from '@/components/ArtPlaceholders';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useApp } from '@/context/AppContext';
+import type { Product, ProductCategory } from '@/types';
+import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '@/utils/format';
 
 export const ShopPage: React.FC = () => {
   const { products, addToCart, lang, t } = useApp();
@@ -66,24 +68,20 @@ export const ShopPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Category Filter Bar */}
           <div className="mt-7 flex flex-wrap gap-2 border-t border-[var(--border-contrast)] pt-5">
             {categories.map((cat) => {
               const active = selectedCategory === cat.id;
               return (
-                <button
+                <Button
                   key={cat.id}
                   type="button"
+                  size="sm"
+                  variant={active ? 'accent' : 'contrastOutline'}
                   onClick={() => setSelectedCategory(cat.id)}
                   aria-pressed={active}
-                  className={`border px-4 py-2 text-xs font-semibold tracking-[0.14em] uppercase transition ${
-                    active
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'border-[var(--border-contrast)] text-[var(--text-contrast-muted)] hover:border-[var(--accent)] hover:text-[var(--text-contrast)]'
-                  }`}
                 >
                   {cat.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -91,7 +89,7 @@ export const ShopPage: React.FC = () => {
       </section>
 
       <main className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 lg:px-8">
-        {/* Product Grid */}
+        {/* Custom Editorial Merchandise Grid */}
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filteredProducts.map((product) => {
             const discountPct = getDiscountPercent(product.price, product.discountPrice);
@@ -116,23 +114,12 @@ export const ShopPage: React.FC = () => {
                     className="h-full w-full transition duration-300 group-hover:scale-[1.02]"
                   />
 
-                  {/* Badges */}
                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    {discountPct && (
-                      <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] uppercase text-[var(--accent-ink)]">
-                        -{discountPct}%
-                      </span>
-                    )}
+                    {discountPct && <Badge variant="accent">-{discountPct}%</Badge>}
                     {outOfStock && (
-                      <span className="bg-[var(--bg-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)]">
-                        {t('shop.outOfStock')}
-                      </span>
+                      <Badge variant="contrastLight">{t('shop.outOfStock')}</Badge>
                     )}
-                    {lowStock && (
-                      <span className="bg-[var(--bg-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--accent)]">
-                        {t('shop.lowStock')}
-                      </span>
-                    )}
+                    {lowStock && <Badge variant="contrast">{t('shop.lowStock')}</Badge>}
                   </div>
                 </Link>
 
@@ -154,7 +141,6 @@ export const ShopPage: React.FC = () => {
                     </Link>
                   </div>
 
-                  {/* Contrast Price & Action Strip */}
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
                     <div className="flex items-baseline gap-2">
                       <span className="text-base font-bold text-[var(--text-main)]">
@@ -167,17 +153,12 @@ export const ShopPage: React.FC = () => {
                       )}
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant={added ? 'accent' : 'default'}
                       disabled={outOfStock}
                       onClick={() => handleQuickAdd(product)}
-                      className={`inline-flex items-center gap-1.5 border px-3.5 py-2 text-[11px] font-bold tracking-[0.14em] uppercase transition ${
-                        outOfStock
-                          ? 'cursor-not-allowed border-[var(--border-hairline)] opacity-45'
-                          : added
-                            ? 'border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                            : 'border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--text-contrast)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]'
-                      }`}
                     >
                       {added ? (
                         <>
@@ -190,7 +171,7 @@ export const ShopPage: React.FC = () => {
                           <span>{outOfStock ? t('shop.outOfStock') : t('shop.addToCart')}</span>
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </article>

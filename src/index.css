@@ -12,6 +12,9 @@
   --font-jp: 'Shippori Mincho', 'Cormorant Garamond', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
 
+  /* Editorial Sharp Radius */
+  --radius: 0rem;
+
   /* Starlight Mode (Light Theme — Default): 60% Snow Ice / 30% Midnight Navy / 10% Golden Star */
   color-scheme: light;
   --bg-page: #F0F5FF;
@@ -35,7 +38,7 @@
   --border-strong: rgba(32, 42, 86, 0.52);
 
   /* 10% Accent: Golden Star */
-  --accent: #F7E4A4;
+  --accent-star: #F7E4A4;
   --accent-ink: #202A56;
   --accent-surface: rgba(247, 228, 164, 0.48);
   --accent-border: rgba(32, 42, 86, 0.3);
@@ -45,6 +48,27 @@
   --star-glow: rgba(247, 228, 164, 0.6);
   --halftone-ink: rgba(32, 42, 86, 0.06);
   --halftone-on-contrast: rgba(247, 228, 164, 0.09);
+
+  /* shadcn/ui Semantic Theme Tokens (Starlight Mode) */
+  --background: var(--bg-page);
+  --foreground: var(--text-main);
+  --card: var(--bg-elevated);
+  --card-foreground: var(--text-main);
+  --popover: var(--bg-page);
+  --popover-foreground: var(--text-main);
+  --primary: var(--bg-contrast);
+  --primary-foreground: var(--text-contrast);
+  --secondary: var(--bg-surface);
+  --secondary-foreground: var(--text-main);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--accent-star);
+  --accent-foreground: var(--accent-ink);
+  --destructive: var(--bg-contrast);
+  --destructive-foreground: var(--accent-star);
+  --border: var(--border-strong);
+  --input: var(--border-strong);
+  --ring: var(--accent-star);
 }
 
 :root[data-theme="dark"],
@@ -72,7 +96,7 @@
   --border-strong: rgba(240, 245, 255, 0.52);
 
   /* 10% Accent: Golden Star */
-  --accent: #F7E4A4;
+  --accent-star: #F7E4A4;
   --accent-ink: #35234F;
   --accent-surface: rgba(247, 228, 164, 0.22);
   --accent-border: rgba(247, 228, 164, 0.56);
@@ -82,9 +106,59 @@
   --star-glow: rgba(247, 228, 164, 0.45);
   --halftone-ink: rgba(240, 245, 255, 0.06);
   --halftone-on-contrast: rgba(53, 35, 79, 0.06);
+
+  /* shadcn/ui Semantic Theme Tokens (Galaxy Mode) */
+  --background: var(--bg-page);
+  --foreground: var(--text-main);
+  --card: var(--bg-elevated);
+  --card-foreground: var(--text-main);
+  --popover: var(--bg-page);
+  --popover-foreground: var(--text-main);
+  --primary: var(--bg-contrast);
+  --primary-foreground: var(--text-contrast);
+  --secondary: var(--bg-surface);
+  --secondary-foreground: var(--text-main);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--accent-star);
+  --accent-foreground: var(--accent-ink);
+  --destructive: var(--bg-contrast);
+  --destructive-foreground: var(--text-contrast);
+  --border: var(--border-strong);
+  --input: var(--border-strong);
+  --ring: var(--accent-star);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
 }
 
 @layer base {
+  * {
+    border-color: var(--border-hairline);
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--bg-page);
@@ -114,22 +188,6 @@
     background-color: var(--accent);
     color: var(--accent-ink);
   }
-}
-
-/* Native <dialog> scroll containment & backdrop */
-dialog:modal {
-  overscroll-behavior: contain;
-  color: var(--text-main);
-  background-color: var(--bg-page);
-  border: 1px solid var(--border-strong);
-  padding: 0;
-}
-
-dialog::backdrop {
-  background-color: var(--backdrop-color);
-  backdrop-filter: blur(4px);
-  overflow: hidden;
-  overscroll-behavior: contain;
 }
 
 /* Form validation after user interaction */

@@ -9,19 +9,31 @@ import {
   ShoppingCart,
   Users,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { StarOrnament } from '../components/ArtPlaceholders';
-import { ThemeLangControls } from '../components/ThemeLangControls';
-import { AdminContentManager } from '../components/admin/AdminContentManager';
-import { AdminCustomerManager } from '../components/admin/AdminCustomerManager';
-import { AdminOrderManager } from '../components/admin/AdminOrderManager';
-import { AdminOverview } from '../components/admin/AdminOverview';
-import { AdminProductManager } from '../components/admin/AdminProductManager';
+import { StarOrnament } from '@/components/ArtPlaceholders';
+import { ThemeLangControls } from '@/components/ThemeLangControls';
+import { AdminContentManager } from '@/components/admin/AdminContentManager';
+import { AdminCustomerManager } from '@/components/admin/AdminCustomerManager';
+import { AdminOrderManager } from '@/components/admin/AdminOrderManager';
+import { AdminOverview } from '@/components/admin/AdminOverview';
+import { AdminProductManager } from '@/components/admin/AdminProductManager';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { useApp } from '@/context/AppContext';
 
 type AdminTab = 'overview' | 'content' | 'products' | 'orders' | 'customers';
 
 export const AdminPage: React.FC = () => {
-  const { resetDemoData, t } = useApp();
+  const { resetDemoData, lang, t } = useApp();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
   const navItems: Array<{
@@ -42,13 +54,12 @@ export const AdminPage: React.FC = () => {
       <header className="sticky top-0 z-30 border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 border border-[var(--border-contrast)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
-              <span>{t('nav.home')}</span>
-            </Link>
+            <Button asChild variant="contrastOutline" size="sm">
+              <Link to="/">
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
+                <span>{t('nav.home')}</span>
+              </Link>
+            </Button>
 
             <div className="flex items-center gap-2.5">
               <StarOrnament size={14} className="text-[var(--accent)]" />
@@ -64,14 +75,30 @@ export const AdminPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 border border-[var(--border-contrast)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-              <span className="hidden sm:inline">{t('admin.resetDemo')}</span>
-            </button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="contrastOutline" size="sm">
+                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span className="hidden sm:inline">{t('admin.resetDemo')}</span>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('admin.resetDemo')}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {lang === 'vi'
+                      ? 'Thao tác này sẽ khôi phục toàn bộ nội dung, sản phẩm, đơn hàng và khách hàng về dữ liệu mẫu ban đầu.'
+                      : 'This will restore all CMS content, products, orders, and customers back to initial mock data.'}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={resetDemoData}>
+                    {t('admin.resetDemo')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
 
             <ThemeLangControls onContrast />
           </div>
@@ -95,19 +122,17 @@ export const AdminPage: React.FC = () => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
                 return (
-                  <button
+                  <Button
                     key={item.id}
                     type="button"
+                    variant={active ? 'accent' : 'contrastOutline'}
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-2.5 border px-3.5 py-2.5 text-left text-xs font-semibold tracking-[0.12em] uppercase transition ${
-                      active
-                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                        : 'border-[var(--border-contrast)] bg-[var(--bg-contrast-soft)] text-[var(--text-contrast)] hover:border-[var(--accent)]'
-                    }`}
+                    className="justify-start gap-2.5 bg-[var(--bg-contrast-soft)] data-[active=true]:bg-[var(--accent)]"
+                    data-active={active}
                   >
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
                     <span>{item.label}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </nav>

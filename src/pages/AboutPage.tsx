@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Calendar, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { CharacterPortraitPlaceholder, StarOrnament } from '../components/ArtPlaceholders';
-import { SiteFooter } from '../components/SiteFooter';
-import { SiteHeader } from '../components/SiteHeader';
-import { pickText } from '../utils/format';
+import { CharacterPortraitPlaceholder, StarOrnament } from '@/components/ArtPlaceholders';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useApp } from '@/context/AppContext';
+import { pickText } from '@/utils/format';
 
 export const AboutPage: React.FC = () => {
   const { siteContent, news, achievements, events, lang, t } = useApp();
@@ -38,10 +40,9 @@ export const AboutPage: React.FC = () => {
       <SiteHeader />
 
       <main>
-        {/* A. Character Introduction — Substantial 30% Contrast Dossier + Character Key Visual */}
+        {/* A. Character Introduction */}
         <section className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 lg:px-8 lg:pt-14">
           <div className="grid items-stretch gap-8 lg:grid-cols-12">
-            {/* Left Contrast Dossier Block */}
             <div className="anime-halftone-contrast flex flex-col justify-between border border-[var(--border-strong)] bg-[var(--bg-contrast)] p-7 text-[var(--text-contrast)] sm:p-10 lg:col-span-7">
               <div>
                 <div className="flex items-center justify-between gap-3 border-b border-[var(--border-contrast)] pb-4">
@@ -68,7 +69,6 @@ export const AboutPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Character Metadata Ledger */}
               <dl className="mt-8 border-t-2 border-[var(--accent)] pt-2">
                 {metaRows.map((row) => (
                   <div
@@ -86,7 +86,6 @@ export const AboutPage: React.FC = () => {
               </dl>
             </div>
 
-            {/* Right Character Illustration Visual */}
             <div className="lg:col-span-5">
               <CharacterPortraitPlaceholder
                 variant="about"
@@ -96,7 +95,7 @@ export const AboutPage: React.FC = () => {
           </div>
         </section>
 
-        {/* B. Character Profile (Lore, Goals, Direction) */}
+        {/* B. Character Profile */}
         <section className="anime-celestial-bg border-t border-[var(--border-hairline)] py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between border-b border-[var(--border-strong)] pb-4">
@@ -142,7 +141,7 @@ export const AboutPage: React.FC = () => {
           </div>
         </section>
 
-        {/* C. News Section — Full-Width Contrast Editorial Band */}
+        {/* C. News Section */}
         <section className="anime-halftone-contrast border-y-2 border-[var(--accent)] bg-[var(--bg-contrast)] py-16 text-[var(--text-contrast)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-contrast)] pb-5">
@@ -170,9 +169,7 @@ export const AboutPage: React.FC = () => {
                     <time className="text-xs font-medium tracking-[0.14em] text-[var(--text-contrast-muted)]">
                       {item.date}
                     </time>
-                    <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
-                      {pickText(item.tag, lang)}
-                    </span>
+                    <Badge variant="accent">{pickText(item.tag, lang)}</Badge>
                   </div>
                   <div className="md:col-span-9">
                     <h3 className="font-display text-2xl font-semibold leading-snug">
@@ -188,7 +185,7 @@ export const AboutPage: React.FC = () => {
           </div>
         </section>
 
-        {/* D. Achievements & Milestones — Editorial Timeline */}
+        {/* D. Achievements & Milestones */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between border-b border-[var(--border-strong)] pb-4">
             <div>
@@ -214,9 +211,7 @@ export const AboutPage: React.FC = () => {
                 />
                 <div className="grid overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] sm:grid-cols-12">
                   <div className="p-6 sm:col-span-9">
-                    <span className="inline-block bg-[var(--bg-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]">
-                      {ach.date}
-                    </span>
+                    <Badge variant="contrastLight">{ach.date}</Badge>
                     <h3 className="mt-2 font-display text-2xl font-semibold text-[var(--text-main)]">
                       {pickText(ach.title, lang)}
                     </h3>
@@ -263,12 +258,8 @@ export const AboutPage: React.FC = () => {
                 >
                   <div className="flex flex-col justify-between bg-[var(--bg-contrast)] p-5 text-[var(--text-contrast)] md:col-span-4">
                     <div className="flex flex-wrap gap-2">
-                      <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
-                        {t(`about.events.${evt.category}`)}
-                      </span>
-                      <span className="border border-[var(--border-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]">
-                        {t(`about.events.${evt.status}`)}
-                      </span>
+                      <Badge variant="accent">{t(`about.events.${evt.category}`)}</Badge>
+                      <Badge variant="contrastOutline">{t(`about.events.${evt.status}`)}</Badge>
                     </div>
                     <div className="mt-4 space-y-1.5 text-xs text-[var(--text-contrast-muted)]">
                       <div className="flex items-center gap-2">
@@ -305,7 +296,6 @@ export const AboutPage: React.FC = () => {
         {/* F. Social Links & G. Contact */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12">
-            {/* Social Links */}
             <div className="lg:col-span-6">
               <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
                 <StarOrnament size={12} className="text-[var(--accent)]" />
@@ -337,7 +327,6 @@ export const AboutPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Contact Block in Substantial Contrast Framing */}
             <div className="anime-halftone-contrast flex flex-col justify-between border border-[var(--border-strong)] bg-[var(--bg-contrast)] p-7 text-[var(--text-contrast)] sm:p-9 lg:col-span-6">
               <div>
                 <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
@@ -357,11 +346,7 @@ export const AboutPage: React.FC = () => {
                   <Mail className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.7} />
                   <span>{siteContent.contactEmail}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
-                >
+                <Button type="button" variant="accent" size="sm" onClick={handleCopyEmail}>
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -373,7 +358,7 @@ export const AboutPage: React.FC = () => {
                       <span>{t('about.contact.copyEmail')}</span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

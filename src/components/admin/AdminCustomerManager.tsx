@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
 import { Eye } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
-import type { CustomerAccount } from '../../types';
-import { formatVND } from '../../utils/format';
-import { ModalDialog } from '../ModalDialog';
+import { ModalDialog } from '@/components/ModalDialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useApp } from '@/context/AppContext';
+import type { CustomerAccount } from '@/types';
+import { formatVND } from '@/utils/format';
 
 export const AdminCustomerManager: React.FC = () => {
   const { customers, orders, lang } = useApp();
@@ -17,54 +27,51 @@ export const AdminCustomerManager: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
-        <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]">
-              <th className="px-4 py-3">{lang === 'vi' ? 'Khách hàng' : 'Customer'}</th>
-              <th className="px-4 py-3">Email / Phone</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Loại' : 'Type'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Số đơn' : 'Orders'}</th>
-              <th className="px-4 py-3">{lang === 'vi' ? 'Tổng chi tiêu' : 'Total Spent'}</th>
-              <th className="px-4 py-3 text-right">{lang === 'vi' ? 'Chi tiết' : 'Action'}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-hairline)]">
-            {customers.map((cust) => {
-              const custOrders = getCustomerOrders(cust);
-              const spent = custOrders
-                .filter((o) => o.orderStatus !== 'cancelled')
-                .reduce((acc, o) => acc + o.subtotal, 0);
-              return (
-                <tr key={cust.id} className="hover:bg-[var(--bg-subtle)]">
-                  <td className="px-4 py-3.5 font-semibold">{cust.name}</td>
-                  <td className="px-4 py-3.5 text-xs text-[var(--text-muted)]">
-                    <span className="block">{cust.email}</span>
-                    <span>{cust.phone}</span>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <span className="border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] uppercase">
-                      {cust.provider}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 font-medium">{custOrders.length}</td>
-                  <td className="px-4 py-3.5 font-semibold">{formatVND(spent)}</td>
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCustomer(cust)}
-                      className="inline-flex items-center gap-1 border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium uppercase hover:bg-[var(--accent-surface)]"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>{lang === 'vi' ? 'Xem' : 'View'}</span>
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <Table className="min-w-[680px]">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>{lang === 'vi' ? 'Khách hàng' : 'Customer'}</TableHead>
+            <TableHead>Email / Phone</TableHead>
+            <TableHead>{lang === 'vi' ? 'Loại' : 'Type'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Số đơn' : 'Orders'}</TableHead>
+            <TableHead>{lang === 'vi' ? 'Tổng chi tiêu' : 'Total Spent'}</TableHead>
+            <TableHead className="text-right">{lang === 'vi' ? 'Chi tiết' : 'Action'}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {customers.map((cust) => {
+            const custOrders = getCustomerOrders(cust);
+            const spent = custOrders
+              .filter((o) => o.orderStatus !== 'cancelled')
+              .reduce((acc, o) => acc + o.subtotal, 0);
+            return (
+              <TableRow key={cust.id}>
+                <TableCell className="font-semibold">{cust.name}</TableCell>
+                <TableCell className="text-xs text-[var(--text-muted)]">
+                  <span className="block">{cust.email}</span>
+                  <span>{cust.phone}</span>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline">{cust.provider}</Badge>
+                </TableCell>
+                <TableCell className="font-medium">{custOrders.length}</TableCell>
+                <TableCell className="font-semibold">{formatVND(spent)}</TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedCustomer(cust)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{lang === 'vi' ? 'Xem' : 'View'}</span>
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       <ModalDialog
         open={selectedCustomer !== null}
