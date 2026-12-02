@@ -176,22 +176,22 @@ export const LandingPage: React.FC = () => {
         }}
         className="relative z-10 flex min-h-[calc(100dvh-74px)] flex-col justify-between"
       >
-        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 items-center px-4 py-6 sm:px-8 lg:px-12 lg:py-8">
-          <div className="grid w-full min-w-0 grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-10 lg:gap-14">
-            {/* Interactive Exhibition Arch (morphs with hover & scroll, 3D tilts with mouse) */}
-            <div className="mika-enter hidden min-w-0 justify-center md:col-span-5 md:flex">
+        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 items-center px-4 py-4 sm:px-8 lg:px-10 lg:py-5">
+          <div className="grid w-full min-w-0 grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-8 lg:gap-12">
+            {/* Monumental Character Exhibition Arch — visible on Mobile, Tablet & Desktop */}
+            <div className="mika-enter flex min-w-0 justify-center md:col-span-6">
               <HeroExhibitionArch
                 stages={visualStages}
                 activeIndex={activeStageIndex}
                 onSelectStage={(idx) => setHoverChapter(idx)}
-                className="w-full max-w-[290px] lg:max-w-[335px]"
+                className="w-full max-w-[300px] sm:max-w-[360px] md:max-w-[400px] lg:max-w-[445px] xl:max-w-[485px]"
               />
             </div>
 
-            {/* Monumental Hero Identity + Info */}
+            {/* Hero Identity + Info */}
             <div
               onMouseLeave={() => setHoverChapter(null)}
-              className="mika-enter mika-enter-delay-1 min-w-0 md:col-span-7"
+              className="mika-enter mika-enter-delay-1 min-w-0 md:col-span-6"
             >
               <div className="flex items-center gap-2.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-muted)] sm:text-[11px] sm:tracking-[0.24em]">
                 <span className="inline-block h-[1px] w-6 shrink-0 bg-[var(--border-strong)]" />
@@ -305,15 +305,15 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* BELOW-THE-FOLD INTERACTIVE SCROLL STORY OVER THREE.JS SCENE */}
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-16 sm:px-8 lg:px-12 lg:py-24">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 py-16 sm:px-8 lg:px-10 lg:py-24">
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           {/* Desktop Sticky Dynamic Showcase Arch — Switches Character / Artwork as User Scrolls Chapters */}
-          <div className="hidden lg:sticky lg:top-24 lg:col-span-5 lg:block">
+          <div className="hidden lg:sticky lg:top-20 lg:col-span-6 lg:block">
             <HeroExhibitionArch
               stages={visualStages}
               activeIndex={activeStageIndex}
               onSelectStage={(idx) => setHoverChapter(idx)}
-              className="mx-auto w-full max-w-[360px]"
+              className="mx-auto w-full max-w-[440px] xl:max-w-[475px]"
             />
 
             <div className="mt-4 flex justify-center gap-2">
@@ -337,7 +337,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Interactive Chapters Flowing Over Three.js Canvas */}
-          <div className="space-y-16 lg:col-span-7 lg:space-y-24">
+          <div className="space-y-16 lg:col-span-6 lg:space-y-24">
             {/* CHAPTER 01: ABOUT / LORE */}
             <section
               data-chapter="1"

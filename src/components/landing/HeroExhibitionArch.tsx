@@ -44,16 +44,16 @@ export const HeroExhibitionArch: React.FC<HeroExhibitionArchProps> = ({
       ? stages
       : characterImageSrc
         ? [
-            {
-              id: 'default',
-              code: '00',
-              label: 'SHIRONE MIKA · KEY VISUAL',
-              jpLabel: '星雪の序章',
-              imageSrc: characterImageSrc,
-              imageAlt: characterImageAlt || 'Shirone Mika Key Visual',
-              objectPosition: 'top',
-            },
-          ]
+          {
+            id: 'default',
+            code: '00',
+            label: 'SHIRONE MIKA · KEY VISUAL',
+            jpLabel: '星雪の序章',
+            imageSrc: characterImageSrc,
+            imageAlt: characterImageAlt || 'Shirone Mika Key Visual',
+            objectPosition: 'top',
+          },
+        ]
         : [];
 
   const safeIndex = Math.min(Math.max(activeIndex, 0), Math.max(resolvedStages.length - 1, 0));
@@ -82,7 +82,7 @@ export const HeroExhibitionArch: React.FC<HeroExhibitionArchProps> = ({
       className={`relative flex flex-col items-center [perspective:900px] ${className}`}
     >
       <div
-        className="relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-t-[999px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl transition-transform duration-300 ease-out"
+        className="relative flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-t-[999px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl transition-transform duration-300 ease-out"
         style={{
           transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
         }}
@@ -97,9 +97,8 @@ export const HeroExhibitionArch: React.FC<HeroExhibitionArchProps> = ({
                 src={stage.imageSrc}
                 alt={stage.imageAlt}
                 aria-hidden={!isActive}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-500 ease-out ${
-                  stage.objectPosition === 'center' ? 'object-center' : 'object-top'
-                } ${isActive ? 'scale-100 opacity-100' : 'scale-105 opacity-0'}`}
+                className={`absolute inset-0 h-full w-full object-cover transition-all duration-500 ease-out ${stage.objectPosition === 'center' ? 'object-center' : 'object-top'
+                  } ${isActive ? 'scale-100 opacity-100' : 'scale-105 opacity-0'}`}
               />
             );
           })
@@ -150,11 +149,10 @@ export const HeroExhibitionArch: React.FC<HeroExhibitionArchProps> = ({
                   aria-label={st.label}
                   onMouseEnter={() => onSelectStage(idx)}
                   onClick={() => onSelectStage(idx)}
-                  className={`h-2 cursor-pointer transition-all ${
-                    idx === safeIndex
-                      ? 'w-5 bg-[var(--accent)]'
-                      : 'w-2 bg-[var(--text-contrast-muted)]/45 hover:bg-[var(--text-contrast)]'
-                  }`}
+                  className={`h-2 cursor-pointer transition-all ${idx === safeIndex
+                    ? 'w-5 bg-[var(--accent)]'
+                    : 'w-2 bg-[var(--text-contrast-muted)]/45 hover:bg-[var(--text-contrast)]'
+                    }`}
                 />
               ))}
             </div>
