@@ -398,7 +398,7 @@ const MagicCircleScene: React.FC<SceneProps> = ({
           z: -1.5,
           speed: 0.055,
           parallax: 0.16,
-          opacity: isLight ? 0.88 : 0.94,
+          opacity: isLight ? 0.68 : 0.78,
         },
         {
           tex: createCalligraphyRunesDisc(ink, gold),
@@ -406,7 +406,7 @@ const MagicCircleScene: React.FC<SceneProps> = ({
           z: -2.25,
           speed: -0.085,
           parallax: 0.34,
-          opacity: isLight ? 0.84 : 0.9,
+          opacity: isLight ? 0.62 : 0.72,
         },
         {
           tex: createMandalaDisc(ink, gold),
@@ -414,7 +414,7 @@ const MagicCircleScene: React.FC<SceneProps> = ({
           z: -3.0,
           speed: 0.072,
           parallax: 0.54,
-          opacity: isLight ? 0.82 : 0.88,
+          opacity: isLight ? 0.52 : 0.64,
         },
         {
           tex: createAstrolabeInnerDisc(ink, gold),
@@ -422,7 +422,7 @@ const MagicCircleScene: React.FC<SceneProps> = ({
           z: -3.75,
           speed: -0.105,
           parallax: 0.76,
-          opacity: isLight ? 0.78 : 0.86,
+          opacity: isLight ? 0.46 : 0.58,
         },
         {
           tex: createSolarBurstDisc(gold, softGlow),
@@ -430,7 +430,7 @@ const MagicCircleScene: React.FC<SceneProps> = ({
           z: -4.5,
           speed: 0.038,
           parallax: 0.98,
-          opacity: isLight ? 0.72 : 0.78,
+          opacity: isLight ? 0.55 : 0.62,
         },
       ],
       auraTex: createAuraPulseTexture(),
@@ -493,10 +493,10 @@ const MagicCircleScene: React.FC<SceneProps> = ({
       auraPulseRef.current = Math.max(0, auraPulseRef.current - dt * 1.45);
     }
 
-    // Center Magic Circle rig cleanly behind Mika's Arch (x ≈ -1.65 on desktop, 0 on mobile)
+    // Position Magic Circle rig cleanly behind the Name/Intro column (right side on desktop, lower title on mobile)
     const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
-    const anchorX = isNarrow ? 0 : -1.62;
-    const anchorY = isNarrow ? 0.85 : 0.05;
+    const anchorX = isNarrow ? 0 : 1.72;
+    const anchorY = isNarrow ? -0.78 : 0.06;
 
     if (circleGroupRef.current) {
       circleGroupRef.current.position.x = THREE.MathUtils.lerp(
@@ -568,8 +568,8 @@ const MagicCircleScene: React.FC<SceneProps> = ({
 
   return (
     <group>
-      {/* Multi-Layered Z-Stacked Magic Circle Discs behind Character Arch */}
-      <group ref={circleGroupRef} position={[-1.62, 0.05, 0]}>
+      {/* Multi-Layered Z-Stacked Magic Circle Discs behind Name & Intro Column */}
+      <group ref={circleGroupRef} position={[1.72, 0.06, 0]}>
         {discs.map((spec, idx) => (
           <mesh
             key={`magic-disc-${idx}`}
