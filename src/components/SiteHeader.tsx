@@ -22,61 +22,69 @@ export const SiteHeader: React.FC = () => {
     { to: '/shop', label: t('nav.shop'), jp: 'グッズ' },
   ];
 
+  // Unified high-contrast underline styling consistent in both Starlight & Galaxy
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `group relative flex items-center gap-1.5 py-2 text-xs font-semibold tracking-[0.18em] uppercase transition ${
+    `group relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-2 text-xs font-semibold tracking-[0.16em] uppercase transition ${
       isActive
-        ? 'text-[var(--accent)] after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[2px] after:bg-[var(--accent)]'
-        : 'text-[var(--text-contrast-muted)] hover:text-[var(--text-contrast)]'
+        ? 'text-[var(--text-main)] after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[2px] after:bg-[var(--accent)]'
+        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        {/* Wordmark */}
-        <Link to="/" className="group inline-flex items-center gap-3 text-[var(--text-contrast)]">
-          <span className="flex h-8 w-8 items-center justify-center border border-[var(--border-contrast)] bg-[var(--accent)] text-[var(--accent-ink)]">
+    <header className="sticky top-0 z-40 border-b-2 border-[var(--accent)] bg-[var(--bg-page)]/95 text-[var(--text-main)] backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        {/* Wordmark — Always Single Line */}
+        <Link
+          to="/"
+          className="group inline-flex shrink-0 items-center gap-3 whitespace-nowrap text-[var(--text-main)]"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-ink)]">
             <StarOrnament
               size={14}
               className="transition-transform duration-300 group-hover:rotate-45"
             />
           </span>
-          <div className="leading-none">
-            <span className="font-display block text-xl font-semibold tracking-wide sm:text-2xl">
+          <div className="flex items-baseline gap-2.5 leading-none">
+            <span className="font-display text-xl font-semibold tracking-wide sm:text-2xl">
               Shirone Mika
             </span>
-            <span className="font-jp block text-[10px] tracking-[0.24em] text-[var(--text-contrast-muted)]">
+            <span className="font-jp hidden text-[10px] tracking-[0.22em] text-[var(--text-muted)] xl:inline">
               白音ミカ
             </span>
           </div>
         </Link>
 
-        {/* Desktop Nav */}
-        <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
+        {/* Desktop Nav — Strictly Single Horizontal Row */}
+        <nav aria-label="Primary" className="hidden flex-nowrap items-center gap-6 lg:gap-8 md:flex">
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to} className={linkClass}>
               <span>{item.label}</span>
-              <span className="font-jp text-[10px] opacity-60">{item.jp}</span>
+              <span className="font-jp hidden text-[10px] opacity-60 xl:inline">{item.jp}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Right Controls — Unified Across Light/Dark & Signed-In/Signed-Out States */}
+        <div className="flex shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap">
           <div className="hidden sm:block">
-            <ThemeLangControls onContrast />
+            <ThemeLangControls />
           </div>
 
           <Button
             asChild
-            variant="contrastOutline"
+            variant="outline"
             size="sm"
-            className="hidden h-8 px-2.5 text-[11px] md:inline-flex"
+            className="hidden h-8 shrink-0 gap-1.5 px-3 text-[11px] whitespace-nowrap md:inline-flex"
           >
             <Link to="/account" aria-label={t('nav.account')}>
-              <User className="h-3.5 w-3.5" strokeWidth={1.6} />
-              <span className="max-w-[84px] truncate">
-                {currentUser ? currentUser.name.split(' ').slice(-1)[0] : t('nav.account')}
-              </span>
+              <User className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+              <span>{t('nav.account')}</span>
+              {currentUser && (
+                <span
+                  aria-label="Signed in"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)] ring-1 ring-[var(--border-strong)]"
+                />
+              )}
             </Link>
           </Button>
 
@@ -86,9 +94,9 @@ export const SiteHeader: React.FC = () => {
             size="sm"
             onClick={() => setIsCartOpen(true)}
             aria-label={`${t('nav.cart')} (${cartCount})`}
-            className="h-8 gap-1.5 px-3 text-[11px]"
+            className="h-8 shrink-0 gap-1.5 px-3 text-[11px] whitespace-nowrap"
           >
-            <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
             <span className="hidden sm:inline">{t('nav.cart')}</span>
             <span className="inline-flex min-w-[18px] items-center justify-center bg-[var(--bg-contrast)] px-1 text-[10px] font-bold text-[var(--text-contrast)]">
               {cartCount}
@@ -100,10 +108,10 @@ export const SiteHeader: React.FC = () => {
             <SheetTrigger asChild>
               <Button
                 type="button"
-                variant="contrastOutline"
+                variant="outline"
                 size="icon"
                 aria-label={t('nav.menu')}
-                className="md:hidden"
+                className="h-8 w-8 shrink-0 md:hidden"
               >
                 <Menu className="h-4 w-4" strokeWidth={1.6} />
               </Button>
@@ -114,7 +122,7 @@ export const SiteHeader: React.FC = () => {
                   <div className="flex items-center justify-between border-b border-[var(--border-contrast)] pb-4">
                     <div>
                       <SheetTitle className="text-xl">Shirone Mika</SheetTitle>
-                      <span className="font-jp text-[10px] tracking-[0.22em] text-[var(--accent)]">
+                      <span className="font-jp text-[10px] tracking-[0.22em] text-[var(--text-contrast-accent)]">
                         白音ミカ公式サイト
                       </span>
                     </div>
@@ -137,25 +145,19 @@ export const SiteHeader: React.FC = () => {
                       { to: '/shop', label: t('nav.shop') },
                       { to: '/account', label: t('nav.account') },
                     ].map((item) => (
-                      <NavLink
+                      <Link
                         key={item.to}
                         to={item.to}
                         onClick={() => setDrawerOpen(false)}
-                        className={({ isActive }) =>
-                          `border-b border-[var(--border-contrast)] py-3 text-sm tracking-[0.16em] uppercase transition ${
-                            isActive
-                              ? 'font-bold text-[var(--accent)]'
-                              : 'text-[var(--text-contrast-muted)]'
-                          }`
-                        }
+                        className="border border-[var(--border-contrast)] px-4 py-3 text-xs font-semibold tracking-[0.16em] uppercase transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
                       >
                         {item.label}
-                      </NavLink>
+                      </Link>
                     ))}
                   </nav>
                 </div>
 
-                <div className="border-t border-[var(--border-contrast)] pt-5">
+                <div className="border-t border-[var(--border-contrast)] pt-4">
                   <ThemeLangControls onContrast />
                 </div>
               </div>

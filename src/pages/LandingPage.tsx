@@ -135,7 +135,7 @@ export const LandingPage: React.FC = () => {
       <Landing3DStage theme={theme} activeChapter={activeStageIndex} />
 
       {/* Sticky Editorial Header Bar */}
-      <header className="sticky top-0 z-30 w-full min-w-0 px-4 py-3.5 backdrop-blur-xs sm:px-8 sm:py-4 lg:px-12">
+      <header className="sticky top-0 z-30 w-full min-w-0 bg-[var(--bg-page)]/92 px-4 py-3.5 backdrop-blur-md sm:px-8 sm:py-4 lg:px-12">
         <div className="mx-auto flex w-full min-w-0 max-w-6xl items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
           <div className="flex min-w-0 items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase text-[var(--text-muted)]">
             <StarOrnament size={11} className="shrink-0 text-[var(--accent)]" />
@@ -338,7 +338,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Interactive Chapters Flowing Over Three.js Canvas */}
           <div className="space-y-16 lg:col-span-6 lg:space-y-24">
-            {/* CHAPTER 01: ABOUT / LORE */}
+            {/* CHAPTER 01: ABOUT / LORE (Transparent over Magic Circle) */}
             <section
               data-chapter="1"
               ref={(el) => {
@@ -346,7 +346,7 @@ export const LandingPage: React.FC = () => {
               }}
               onMouseEnter={() => setHoverChapter(1)}
               onMouseLeave={() => setHoverChapter(null)}
-              className="border border-[var(--border-strong)] bg-[var(--bg-page)]/86 p-7 backdrop-blur-md transition hover:border-[var(--accent)] sm:p-10"
+              className="border-t-2 border-[var(--accent)] bg-transparent pt-8 pb-4 transition-opacity"
             >
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                 <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
@@ -361,11 +361,11 @@ export const LandingPage: React.FC = () => {
               <h2 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
                 {pickText(siteContent.aboutLoreTitle, lang)}
               </h2>
-              <p className="mt-4 text-sm leading-loose text-[var(--text-muted)] sm:text-[15px]">
+              <p className="mt-4 text-sm leading-loose text-[var(--text-main)]/85 sm:text-[15px]">
                 {pickText(siteContent.aboutLore, lang)}
               </p>
 
-              <div className="mt-6 grid grid-cols-3 gap-4 border-y border-[var(--border-hairline)] py-4 text-xs">
+              <div className="mt-6 grid grid-cols-3 gap-4 border-y border-[var(--border-strong)]/40 py-4 text-xs">
                 <div>
                   <span className="block text-[10px] tracking-[0.16em] uppercase text-[var(--text-soft)]">
                     Debut
@@ -402,7 +402,7 @@ export const LandingPage: React.FC = () => {
               </div>
             </section>
 
-            {/* CHAPTER 02: STREAM & MUSIC */}
+            {/* CHAPTER 02: STREAM & MUSIC (Transparent over Magic Circle) */}
             <section
               data-chapter="2"
               ref={(el) => {
@@ -410,7 +410,7 @@ export const LandingPage: React.FC = () => {
               }}
               onMouseEnter={() => setHoverChapter(2)}
               onMouseLeave={() => setHoverChapter(null)}
-              className="border border-[var(--border-strong)] bg-[var(--bg-page)]/86 p-7 backdrop-blur-md transition hover:border-[var(--accent)] sm:p-10"
+              className="border-t-2 border-[var(--accent)] bg-transparent pt-8 pb-4 transition-opacity"
             >
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                 <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
@@ -425,7 +425,7 @@ export const LandingPage: React.FC = () => {
               <h2 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
                 {t('landing.card.stream.title')}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-main)]/85 sm:text-[15px]">
                 {pickText(siteContent.aboutDirection, lang)}
               </p>
 
@@ -436,7 +436,7 @@ export const LandingPage: React.FC = () => {
                     href={vid.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-3 transition hover:border-[var(--accent)]"
+                    className="group border border-[var(--border-strong)]/60 bg-[var(--bg-elevated)]/55 p-3 backdrop-blur-xs transition hover:border-[var(--accent)] hover:bg-[var(--bg-elevated)]/85"
                   >
                     <div className="relative aspect-video overflow-hidden bg-[#202A56]">
                       <img
@@ -469,7 +469,7 @@ export const LandingPage: React.FC = () => {
               </div>
             </section>
 
-            {/* CHAPTER 03: MERCHANDISE BOUTIQUE */}
+            {/* CHAPTER 03: MERCHANDISE BOUTIQUE (Transparent over Magic Circle) */}
             <section
               data-chapter="3"
               ref={(el) => {
@@ -477,7 +477,7 @@ export const LandingPage: React.FC = () => {
               }}
               onMouseEnter={() => setHoverChapter(3)}
               onMouseLeave={() => setHoverChapter(null)}
-              className="border border-[var(--border-strong)] bg-[var(--bg-page)]/86 p-7 backdrop-blur-md transition hover:border-[var(--accent)] sm:p-10"
+              className="border-t-2 border-[var(--accent)] bg-transparent pt-8 pb-4 transition-opacity"
             >
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                 <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
@@ -492,7 +492,7 @@ export const LandingPage: React.FC = () => {
               <h2 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
                 {t('landing.card.shop.title')}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-main)]/85 sm:text-[15px]">
                 {t('shop.subtitle')}
               </p>
 
@@ -501,7 +501,7 @@ export const LandingPage: React.FC = () => {
                   <Link
                     key={prod.id}
                     to={`/shop/${prod.id}`}
-                    className="group border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/90 p-3 transition hover:border-[var(--accent)]"
+                    className="group border border-[var(--border-strong)]/60 bg-[var(--bg-elevated)]/55 p-3 backdrop-blur-xs transition hover:border-[var(--accent)] hover:bg-[var(--bg-elevated)]/85"
                   >
                     <div className="aspect-[4/3] overflow-hidden bg-[var(--bg-surface)]">
                       <img

@@ -7,7 +7,7 @@ import { useApp } from '@/context/AppContext';
 export const ThemeLangControls: React.FC<{
   compact?: boolean;
   onContrast?: boolean;
-}> = ({ compact = false, onContrast = false }) => {
+}> = ({ onContrast = false }) => {
   const { theme, toggleTheme, lang, setLang, t } = useApp();
 
   const borderCls = onContrast
@@ -21,12 +21,12 @@ export const ThemeLangControls: React.FC<{
     theme === 'light' ? t('theme.switchToDark') : t('theme.switchToLight');
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
       {/* Language Switcher */}
       <div
         role="group"
         aria-label={t('lang.label')}
-        className={`inline-flex items-center border ${borderCls} p-0.5 text-[11px] font-semibold tracking-[0.14em]`}
+        className={`inline-flex shrink-0 items-center border ${borderCls} p-0.5 text-[11px] font-semibold tracking-[0.14em]`}
       >
         <button
           type="button"
@@ -50,30 +50,21 @@ export const ThemeLangControls: React.FC<{
         </button>
       </div>
 
-      {/* Theme Switcher */}
+      {/* Unified Fixed-Width Theme Switcher (identical footprint across Starlight & Galaxy) */}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             type="button"
             variant={onContrast ? 'contrastOutline' : 'outline'}
-            size="sm"
+            size="icon"
             onClick={toggleTheme}
             aria-label={themeTooltip}
-            className="h-8 gap-1.5 px-2.5 text-[11px]"
+            className="h-8 w-8 shrink-0"
           >
             {theme === 'light' ? (
-              <>
-                <Sun
-                  className={`h-3.5 w-3.5 ${onContrast ? 'text-[var(--accent)]' : 'text-[var(--text-main)]'}`}
-                  strokeWidth={1.7}
-                />
-                {!compact && <span className="hidden sm:inline">{t('theme.starlight')}</span>}
-              </>
+              <Sun className="h-3.5 w-3.5" strokeWidth={1.7} />
             ) : (
-              <>
-                <Moon className="h-3.5 w-3.5" strokeWidth={1.7} />
-                {!compact && <span className="hidden sm:inline">{t('theme.galaxy')}</span>}
-              </>
+              <Moon className="h-3.5 w-3.5" strokeWidth={1.7} />
             )}
           </Button>
         </TooltipTrigger>
