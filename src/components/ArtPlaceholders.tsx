@@ -15,11 +15,23 @@ export const StarOrnament: React.FC<{ className?: string; size?: number }> = ({
     className={className}
   >
     <path
-      d="M12 1.5L14.3 9.7L22.5 12L14.3 14.3L12 22.5L9.7 14.3L1.5 12L9.7 9.7L12 1.5Z"
+      d="M12 1.2L14.4 9.6L22.8 12L14.4 14.4L12 22.8L9.6 14.4L1.2 12L9.6 9.6L12 1.2Z"
       fill="currentColor"
     />
   </svg>
 );
+
+export const AnimeCornerReticles: React.FC<{ contrast?: boolean }> = ({ contrast = false }) => {
+  const color = contrast ? 'border-[var(--accent)]' : 'border-[var(--border-strong)]';
+  return (
+    <>
+      <span aria-hidden="true" className={`pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 ${color}`} />
+      <span aria-hidden="true" className={`pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 ${color}`} />
+      <span aria-hidden="true" className={`pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 ${color}`} />
+      <span aria-hidden="true" className={`pointer-events-none absolute bottom-2.5 right-2.5 h-3.5 w-3.5 border-b-2 border-r-2 ${color}`} />
+    </>
+  );
+};
 
 export const CharacterPortraitPlaceholder: React.FC<{
   variant?: 'hero' | 'about';
@@ -31,101 +43,176 @@ export const CharacterPortraitPlaceholder: React.FC<{
     <div
       className={`relative flex flex-col justify-between overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] ${className}`}
     >
-      {/* Editorial architectural corner marks */}
-      <span className="pointer-events-none absolute top-2.5 left-2.5 h-3 w-3 border-t border-l border-[var(--border-strong)]" />
-      <span className="pointer-events-none absolute top-2.5 right-2.5 h-3 w-3 border-t border-r border-[var(--border-strong)]" />
-      <span className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b border-l border-[var(--border-strong)]" />
-      <span className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b border-r border-[var(--border-strong)]" />
+      {/* Subtle Anime Halftone Backdrop */}
+      <div className="anime-halftone pointer-events-none absolute inset-0" aria-hidden="true" />
 
-      {/* Top technical frame metadata */}
-      <div className="relative z-10 flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-2 text-[10px] tracking-[0.2em] uppercase text-[var(--text-muted)]">
-        <span>FIG. 01 — SHIRONE MIKA</span>
-        <span>{theme === 'light' ? 'STARLIGHT VER.' : 'GALAXY VER.'}</span>
+      {/* Solid Contrast Top Bar inside Artwork Stage */}
+      <div className="relative z-10 flex items-center justify-between bg-[var(--bg-contrast)] px-4 py-2 text-[10px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast)]">
+        <span className="flex items-center gap-2">
+          <StarOrnament size={10} className="text-[var(--accent)]" />
+          <span>KEY VISUAL · 白音ミカ</span>
+        </span>
+        <span className="text-[var(--accent)]">
+          {theme === 'light' ? 'STARLIGHT' : 'GALAXY'}
+        </span>
       </div>
 
-      {/* Central vector celestial illustration placeholder */}
-      <div className="relative flex flex-1 items-center justify-center px-6 py-4">
-        <div
-          className="absolute inset-4 border border-dashed border-[var(--border-hairline)]"
-          aria-hidden="true"
-        />
+      {/* Vertical Japanese Editorial Stamp */}
+      <div
+        aria-hidden="true"
+        className="anime-vertical-text font-jp pointer-events-none absolute top-14 right-3.5 z-10 flex items-center gap-2 text-[11px] tracking-[0.3em] text-[var(--text-muted)]"
+      >
+        <span>白音ミカ公式立ち絵</span>
+      </div>
+
+      {/* Main Layered Anime Illustration Placeholder */}
+      <div className="relative z-10 flex flex-1 items-center justify-center px-5 py-3">
+        <AnimeCornerReticles />
 
         <svg
-          viewBox="0 0 320 380"
-          className="relative z-10 h-full max-h-[340px] w-full max-w-[270px]"
+          viewBox="0 0 360 440"
+          className="relative z-10 h-full max-h-[400px] w-full max-w-[320px]"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           role="img"
           aria-label={t('landing.artworkLabel')}
         >
-          {/* Celestial Observatory Arch */}
-          <path
-            d="M44 352V164C44 95 96 42 160 42C224 42 276 95 276 164V352"
+          {/* Celestial Astrolabe & Magic Ring */}
+          <circle
+            cx="180"
+            cy="184"
+            r="138"
             stroke="currentColor"
-            strokeOpacity="0.32"
-            strokeWidth="1.2"
+            strokeOpacity="0.16"
+            strokeWidth="1"
           />
           <circle
-            cx="160"
-            cy="148"
-            r="84"
+            cx="180"
+            cy="184"
+            r="116"
             stroke="var(--brand-golden-star)"
-            strokeWidth="1.5"
-            strokeDasharray="4 5"
+            strokeWidth="1.8"
+            strokeDasharray="6 6"
           />
           <circle
-            cx="160"
-            cy="148"
-            r="64"
-            fill="var(--accent-surface)"
+            cx="180"
+            cy="184"
+            r="92"
+            fill="var(--bg-contrast)"
+            fillOpacity="0.08"
             stroke="currentColor"
-            strokeOpacity="0.22"
+            strokeOpacity="0.28"
             strokeWidth="1"
           />
 
-          {/* Stylized VTuber Silhouette Placeholder */}
+          {/* Diagonal Architectural Contrast Ribbon */}
           <path
-            d="M160 88C136 88 118 106 118 131C118 148 126 160 135 168C115 182 98 220 92 292H228C222 220 205 182 185 168C194 160 202 148 202 131C202 106 184 88 160 88Z"
-            fill="var(--bg-page)"
+            d="M42 308L318 228L318 258L42 338Z"
+            fill="var(--bg-contrast)"
+            fillOpacity="0.12"
+          />
+
+          {/* Flowing Anime Hair Back Layer */}
+          <path
+            d="M114 146C88 188 80 264 94 336C116 322 128 294 134 252L114 146Z"
+            fill="var(--bg-contrast)"
+            fillOpacity="0.88"
             stroke="currentColor"
             strokeWidth="1.4"
           />
-          {/* Hair Ribbons & Halo Star */}
           <path
-            d="M118 124C102 146 98 190 105 224M202 124C218 146 222 190 215 224"
+            d="M246 146C272 188 280 264 266 336C244 322 232 294 226 252L246 146Z"
+            fill="var(--bg-contrast)"
+            fillOpacity="0.88"
             stroke="currentColor"
-            strokeOpacity="0.55"
-            strokeWidth="1.2"
+            strokeWidth="1.4"
+          />
+
+          {/* Anime Cloak & Dress Silhouette */}
+          <path
+            d="M180 206C146 206 116 244 102 368H258C244 244 214 206 180 206Z"
+            fill="var(--bg-contrast)"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          {/* Collar & Golden Star Ribbon */}
+          <path
+            d="M150 212L180 248L210 212"
+            fill="var(--bg-page)"
+            stroke="var(--brand-golden-star)"
+            strokeWidth="2"
           />
           <path
-            d="M160 60L164 74L178 78L164 82L160 96L156 82L142 78L156 74L160 60Z"
-            fill="var(--brand-golden-star)"
-            stroke="currentColor"
-            strokeWidth="1"
-          />
-          {/* Crystal Lantern Motif */}
-          <path
-            d="M220 232L232 246L220 264L208 246L220 232Z"
+            d="M180 248L165 290L180 310L195 290L180 248Z"
             fill="var(--brand-golden-star)"
             stroke="currentColor"
             strokeWidth="1.1"
           />
-          <line x1="220" y1="204" x2="220" y2="232" stroke="currentColor" strokeWidth="1" />
 
-          {/* Orbital Sparkles */}
-          <circle cx="78" cy="112" r="2.5" fill="var(--brand-golden-star)" />
-          <circle cx="246" cy="108" r="2" fill="currentColor" fillOpacity="0.5" />
-          <circle cx="250" cy="212" r="3" fill="var(--brand-golden-star)" />
-          <line x1="28" y1="352" x2="292" y2="352" stroke="currentColor" strokeOpacity="0.45" />
+          {/* Head & Anime Hair Bangs */}
+          <ellipse
+            cx="180"
+            cy="152"
+            rx="44"
+            ry="49"
+            fill="var(--bg-page)"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M132 146C134 104 156 84 180 84C204 84 226 104 228 146C214 128 198 118 180 124C162 118 146 128 132 146Z"
+            fill="var(--bg-page)"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          {/* Star Hairpin */}
+          <path
+            d="M214 114L218 124L228 128L218 132L214 142L210 132L200 128L210 124L214 114Z"
+            fill="var(--brand-golden-star)"
+            stroke="currentColor"
+            strokeWidth="1"
+          />
+
+          {/* Floating Halo Star */}
+          <path
+            d="M180 42L185 60L203 65L185 70L180 88L175 70L157 65L175 60L180 42Z"
+            fill="var(--brand-golden-star)"
+            stroke="currentColor"
+            strokeWidth="1.1"
+          />
+
+          {/* Crystal Lantern */}
+          <line x1="274" y1="224" x2="274" y2="262" stroke="currentColor" strokeWidth="1.3" />
+          <path
+            d="M274 262L292 284L274 312L256 284L274 262Z"
+            fill="var(--brand-golden-star)"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
+          <circle cx="274" cy="284" r="5" fill="var(--bg-contrast)" />
+
+          {/* Constellation Points */}
+          <circle cx="72" cy="116" r="3" fill="var(--brand-golden-star)" />
+          <circle cx="94" cy="90" r="2" fill="currentColor" fillOpacity="0.55" />
+          <line x1="72" y1="116" x2="94" y2="90" stroke="currentColor" strokeOpacity="0.3" />
+          <circle cx="294" cy="138" r="3.5" fill="var(--brand-golden-star)" />
+
+          {/* Baseline Frame */}
+          <line x1="36" y1="368" x2="324" y2="368" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       </div>
 
-      {/* Bottom Caption */}
-      <div className="relative z-10 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-center">
-        <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[var(--text-main)]">
-          {variant === 'hero' ? t('landing.artworkLabel') : 'Official Standee / Key Visual Slot'}
+      {/* Bottom Architectural Label Plate */}
+      <div className="relative z-10 border-t border-[var(--border-strong)] bg-[var(--bg-contrast)] px-4 py-2.5 text-[var(--text-contrast)]">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase">
+            {variant === 'hero' ? t('landing.artworkLabel') : 'Character Visual Slot'}
+          </p>
+          <span className="font-jp text-[11px] text-[var(--accent)]">✦❄</span>
+        </div>
+        <p className="mt-0.5 text-[11px] text-[var(--text-contrast-muted)]">
+          {t('common.placeholderNote')}
         </p>
-        <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">{t('common.placeholderNote')}</p>
       </div>
     </div>
   );
@@ -137,51 +224,64 @@ export const ProductVisualPlaceholder: React.FC<{
   label: string;
   className?: string;
 }> = ({ category, imageCode, label, className = '' }) => {
+  const jpCategoryMap: Record<ProductCategory, string> = {
+    albums: '音楽アルバム',
+    standee: 'アクリルスタンド',
+    prints: 'アートプリント',
+    keychains: 'キーホルダー',
+  };
+
   return (
     <div
-      className={`relative flex flex-col items-center justify-center overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 ${className}`}
+      className={`anime-halftone relative flex flex-col justify-between overflow-hidden bg-[var(--bg-elevated)] p-4 ${className}`}
     >
-      <div
-        className="pointer-events-none absolute inset-3 border border-[var(--border-hairline)] opacity-60"
-        aria-hidden="true"
-      />
-      <div className="relative z-10 flex flex-col items-center text-center">
+      <AnimeCornerReticles />
+
+      <div className="relative z-10 flex items-center justify-between text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--text-muted)]">
+        <span className="font-jp">{jpCategoryMap[category]}</span>
+        <span>{imageCode}</span>
+      </div>
+
+      <div className="relative z-10 my-auto flex flex-col items-center py-3 text-center">
         {category === 'albums' && (
-          <svg viewBox="0 0 120 120" className="h-24 w-24 text-[var(--text-main)]" fill="none">
-            <rect x="14" y="18" width="68" height="84" stroke="currentColor" strokeWidth="1.4" fill="var(--bg-page)" />
-            <circle cx="80" cy="60" r="28" fill="var(--accent-surface)" stroke="currentColor" strokeWidth="1.4" />
-            <circle cx="80" cy="60" r="7" fill="var(--bg-page)" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M48 44L51 54L61 57L51 60L48 70L45 60L35 57L45 54L48 44Z" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="0.9" />
+          <svg viewBox="0 0 140 120" className="h-24 w-28 text-[var(--text-main)]" fill="none">
+            <rect x="14" y="14" width="76" height="92" fill="var(--bg-contrast)" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="14" y="14" width="16" height="92" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="1.2" />
+            <circle cx="96" cy="60" r="30" fill="var(--bg-page)" stroke="currentColor" strokeWidth="1.6" />
+            <circle cx="96" cy="60" r="10" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M58 42L61 52L71 55L61 58L58 68L55 58L45 55L55 52L58 42Z" fill="var(--brand-golden-star)" />
           </svg>
         )}
         {category === 'standee' && (
-          <svg viewBox="0 0 120 120" className="h-24 w-24 text-[var(--text-main)]" fill="none">
-            <path d="M60 16C48 16 40 28 40 44V86H80V44C80 28 72 16 60 16Z" fill="var(--accent-surface)" stroke="currentColor" strokeWidth="1.4" />
-            <ellipse cx="60" cy="92" rx="32" ry="9" fill="var(--bg-page)" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M60 32L63 41L72 44L63 47L60 56L57 47L48 44L57 41L60 32Z" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="0.9" />
+          <svg viewBox="0 0 140 120" className="h-24 w-28 text-[var(--text-main)]" fill="none">
+            <path d="M70 12C54 12 44 26 44 48V88H96V48C96 26 86 12 70 12Z" fill="var(--bg-contrast)" fillOpacity="0.9" stroke="currentColor" strokeWidth="1.5" />
+            <ellipse cx="70" cy="94" rx="38" ry="10" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M70 28L74 40L86 44L74 48L70 60L66 48L54 44L66 40L70 28Z" fill="var(--brand-golden-star)" />
           </svg>
         )}
         {category === 'prints' && (
-          <svg viewBox="0 0 120 120" className="h-24 w-24 text-[var(--text-main)]" fill="none">
-            <rect x="24" y="16" width="72" height="88" fill="var(--bg-page)" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="32" y="24" width="56" height="60" fill="var(--accent-surface)" stroke="currentColor" strokeWidth="1" />
-            <circle cx="60" cy="50" r="14" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M60 39L62 47L70 49L62 51L60 59L58 51L50 49L58 47L60 39Z" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="0.8" />
+          <svg viewBox="0 0 140 120" className="h-24 w-28 text-[var(--text-main)]" fill="none">
+            <rect x="26" y="10" width="88" height="100" fill="var(--bg-contrast)" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="35" y="19" width="70" height="72" fill="var(--bg-page)" stroke="var(--brand-golden-star)" strokeWidth="1.5" />
+            <circle cx="70" cy="52" r="18" fill="var(--accent-surface)" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M70 38L73 48L83 51L73 54L70 64L67 54L57 51L67 48L70 38Z" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="0.9" />
           </svg>
         )}
         {category === 'keychains' && (
-          <svg viewBox="0 0 120 120" className="h-24 w-24 text-[var(--text-main)]" fill="none">
-            <circle cx="60" cy="24" r="9" stroke="currentColor" strokeWidth="1.4" />
-            <line x1="60" y1="33" x2="60" y2="46" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M60 46L82 70L60 100L38 70L60 46Z" fill="var(--accent-surface)" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M60 60L63 68L71 71L63 74L60 82L57 74L49 71L57 68L60 60Z" fill="var(--brand-golden-star)" stroke="currentColor" strokeWidth="0.9" />
+          <svg viewBox="0 0 140 120" className="h-24 w-28 text-[var(--text-main)]" fill="none">
+            <circle cx="70" cy="20" r="9" stroke="currentColor" strokeWidth="1.6" />
+            <line x1="70" y1="29" x2="70" y2="42" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M70 42L96 70L70 104L44 70L70 42Z" fill="var(--bg-contrast)" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M70 57L74 68L85 71L74 74L70 85L66 74L55 71L66 68L70 57Z" fill="var(--brand-golden-star)" />
           </svg>
         )}
-        <span className="mt-3 text-[10px] tracking-[0.2em] uppercase text-[var(--text-muted)]">
-          {imageCode}
-        </span>
-        <span className="mt-1 max-w-[180px] truncate text-xs text-[var(--text-soft)]">{label}</span>
       </div>
+
+      {label && (
+        <span className="relative z-10 truncate text-center text-[11px] font-medium text-[var(--text-muted)]">
+          {label}
+        </span>
+      )}
     </div>
   );
 };

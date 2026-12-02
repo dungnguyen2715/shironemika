@@ -63,10 +63,10 @@ export const AdminContentManager: React.FC = () => {
             key={st.id}
             type="button"
             onClick={() => setSubTab(st.id)}
-            className={`border px-3.5 py-2 text-xs font-medium tracking-[0.12em] uppercase transition ${
+            className={`border px-3.5 py-2 text-xs font-semibold tracking-[0.12em] uppercase transition ${
               subTab === st.id
-                ? 'border-[var(--border-strong)] bg-[var(--accent)] font-semibold text-[var(--accent-ink)]'
-                : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                ? 'border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--accent)]'
+                : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
             }`}
           >
             {st.label}

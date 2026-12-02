@@ -30,7 +30,7 @@ export const ProductDetailPage: React.FC = () => {
           <h1 className="font-display text-3xl font-semibold">404 — Product Not Found</h1>
           <Link
             to="/shop"
-            className="mt-6 inline-flex items-center gap-2 border border-[var(--border-strong)] px-5 py-2.5 text-xs font-medium tracking-[0.16em] uppercase"
+            className="mt-6 inline-flex items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>{t('confirm.backToShop')}</span>
@@ -61,9 +61,9 @@ export const ProductDetailPage: React.FC = () => {
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
         <Link
           to="/shop"
-          className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.16em] uppercase text-[var(--text-muted)] transition hover:text-[var(--text-main)]"
+          className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-muted)] transition hover:text-[var(--text-main)]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.7} />
           <span>{t('confirm.backToShop')}</span>
         </Link>
 
@@ -71,7 +71,7 @@ export const ProductDetailPage: React.FC = () => {
         <section className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Gallery */}
           <div className="lg:col-span-6">
-            <div className="aspect-square w-full border border-[var(--border-strong)]">
+            <div className="aspect-square w-full border-2 border-[var(--border-strong)]">
               <ProductVisualPlaceholder
                 category={product.category}
                 imageCode={product.images[selectedImageIndex] || product.images[0] || product.category}
@@ -89,7 +89,7 @@ export const ProductDetailPage: React.FC = () => {
                     onClick={() => setSelectedImageIndex(idx)}
                     className={`aspect-square border transition ${
                       selectedImageIndex === idx
-                        ? 'border-[var(--border-strong)] ring-1 ring-[var(--accent)]'
+                        ? 'border-2 border-[var(--border-strong)] ring-2 ring-[var(--accent)]'
                         : 'border-[var(--border-hairline)] opacity-70 hover:opacity-100'
                     }`}
                   >
@@ -105,28 +105,28 @@ export const ProductDetailPage: React.FC = () => {
             )}
           </div>
 
-          {/* Info & Add to Cart */}
+          {/* Info & Contrast Purchase Monolith */}
           <div className="flex flex-col justify-between lg:col-span-6">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.2em] uppercase text-[var(--text-muted)]">
-                  <StarOrnament size={11} className="text-[var(--brand-golden-star)]" />
+                <span className="inline-flex items-center gap-1.5 bg-[var(--bg-contrast)] px-3 py-1 text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--accent)]">
+                  <StarOrnament size={10} />
                   {t(`shop.cat.${product.category}`)}
                 </span>
                 {discountPct && (
-                  <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
+                  <span className="bg-[var(--accent)] px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
                     -{discountPct}%
                   </span>
                 )}
               </div>
 
-              <h1 className="mt-3 font-display text-4xl font-semibold leading-tight sm:text-5xl">
+              <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">
                 {pickText(product.name, lang)}
               </h1>
 
               {/* Price */}
-              <div className="mt-5 flex items-baseline gap-3 border-y border-[var(--border-hairline)] py-4">
-                <span className="font-display text-3xl font-semibold text-[var(--text-main)]">
+              <div className="mt-5 flex items-baseline gap-3 border-y border-[var(--border-strong)] py-4">
+                <span className="font-display text-4xl font-semibold text-[var(--text-main)]">
                   {formatVND(finalPrice)}
                 </span>
                 {discountPct && (
@@ -161,30 +161,30 @@ export const ProductDetailPage: React.FC = () => {
               <p className="mt-4 text-xs text-[var(--text-muted)]">{t('shop.physicalNote')}</p>
             </div>
 
-            {/* Quantity + Add Button */}
-            <div className="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5">
-              <div className="flex flex-wrap items-center gap-4">
+            {/* Contrast Acquisition Box */}
+            <div className="anime-halftone-contrast mt-8 border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
+              <div className="flex flex-wrap items-end gap-4">
                 <div>
-                  <span className="mb-1.5 block text-[10px] font-medium tracking-[0.18em] uppercase text-[var(--text-muted)]">
+                  <span className="mb-1.5 block text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--accent)]">
                     {t('shop.quantity')}
                   </span>
-                  <div className="inline-flex items-center border border-[var(--border-strong)] bg-[var(--bg-page)]">
+                  <div className="inline-flex items-center border border-[var(--border-contrast)] bg-[var(--bg-contrast-soft)]">
                     <button
                       type="button"
                       disabled={outOfStock || qty <= 1}
                       onClick={() => setQty((q) => Math.max(1, q - 1))}
                       aria-label="Decrease quantity"
-                      className="flex h-10 w-10 items-center justify-center disabled:opacity-40"
+                      className="flex h-11 w-10 items-center justify-center disabled:opacity-40"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="min-w-[2.5rem] text-center text-sm font-semibold">{qty}</span>
+                    <span className="min-w-[2.5rem] text-center text-sm font-bold">{qty}</span>
                     <button
                       type="button"
                       disabled={outOfStock || qty >= product.stock}
                       onClick={() => setQty((q) => Math.min(product.stock, q + 1))}
                       aria-label="Increase quantity"
-                      className="flex h-10 w-10 items-center justify-center disabled:opacity-40"
+                      className="flex h-11 w-10 items-center justify-center disabled:opacity-40"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -195,7 +195,7 @@ export const ProductDetailPage: React.FC = () => {
                   type="button"
                   disabled={outOfStock}
                   onClick={handleAdd}
-                  className="mt-5 inline-flex flex-1 items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-6 py-3 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--text-contrast)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-xs font-bold tracking-[0.18em] uppercase text-[var(--accent-ink)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {addedFeedback ? (
                     <>
@@ -204,7 +204,7 @@ export const ProductDetailPage: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <ShoppingBag className="h-4 w-4" strokeWidth={1.6} />
+                      <ShoppingBag className="h-4 w-4" strokeWidth={1.7} />
                       <span>{outOfStock ? t('shop.outOfStock') : t('shop.addToCart')}</span>
                     </>
                   )}
@@ -215,16 +215,16 @@ export const ProductDetailPage: React.FC = () => {
         </section>
 
         {/* Related Products */}
-        <section className="mt-20 border-t border-[var(--border-hairline)] pt-10">
+        <section className="mt-20 border-t border-[var(--border-strong)] pt-10">
           <h2 className="font-display text-3xl font-semibold">{t('shop.relatedTitle')}</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
             {related.map((item) => (
               <Link
                 key={item.id}
                 to={`/shop/${item.id}`}
-                className="group border border-[var(--border-hairline)] bg-[var(--bg-elevated)] transition hover:border-[var(--border-strong)]"
+                className="group border border-[var(--border-strong)] bg-[var(--bg-elevated)] transition hover:-translate-y-0.5"
               >
-                <div className="aspect-[4/3] border-b border-[var(--border-hairline)]">
+                <div className="aspect-[4/3] border-b border-[var(--border-strong)]">
                   <ProductVisualPlaceholder
                     category={item.category}
                     imageCode={item.images[0] || item.category}
@@ -236,7 +236,7 @@ export const ProductDetailPage: React.FC = () => {
                   <h3 className="font-display text-xl font-semibold group-hover:underline">
                     {pickText(item.name, lang)}
                   </h3>
-                  <p className="mt-1 text-sm font-medium">
+                  <p className="mt-1 text-sm font-bold">
                     {formatVND(getEffectivePrice(item.price, item.discountPrice))}
                   </p>
                 </div>

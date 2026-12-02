@@ -50,7 +50,7 @@ export const AdminOrderManager: React.FC = () => {
       <div className="overflow-x-auto border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
         <table className="w-full min-w-[740px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[var(--border-strong)] text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--text-muted)]">
+            <tr className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]">
               <th className="px-4 py-3">{lang === 'vi' ? 'Mã đơn' : 'Order #'}</th>
               <th className="px-4 py-3">{lang === 'vi' ? 'Khách hàng' : 'Customer'}</th>
               <th className="px-4 py-3">{lang === 'vi' ? 'Tổng tiền' : 'Subtotal'}</th>

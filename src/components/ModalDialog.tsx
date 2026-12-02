@@ -68,17 +68,17 @@ export const ModalDialog: React.FC<ModalDialogProps> = ({
       {...({ closedby: 'any' } as Record<string, string>)}
       className={`m-auto w-[calc(100%-2rem)] ${maxWidthClass} max-h-[90dvh] overflow-y-auto shadow-2xl`}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-page)] px-6 py-4">
-        <h1 id={titleId} className="font-display text-2xl font-semibold tracking-tight text-[var(--text-main)]">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] px-6 py-4 text-[var(--text-contrast)]">
+        <h1 id={titleId} className="font-display text-2xl font-semibold tracking-tight">
           {title}
         </h1>
         <button
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="inline-flex h-9 w-9 items-center justify-center border border-[var(--border-hairline)] text-[var(--text-main)] transition hover:border-[var(--border-strong)] hover:bg-[var(--accent-surface)]"
+          className="inline-flex h-9 w-9 items-center justify-center border border-[var(--border-contrast)] text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
         >
-          <X className="h-4 w-4" strokeWidth={1.5} />
+          <X className="h-4 w-4" strokeWidth={1.6} />
         </button>
       </div>
       <div className="p-6">{children}</div>

@@ -2,8 +2,17 @@ import React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
-export const ThemeLangControls: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const ThemeLangControls: React.FC<{
+  compact?: boolean;
+  onContrast?: boolean;
+}> = ({ compact = false, onContrast = false }) => {
   const { theme, toggleTheme, lang, setLang, t } = useApp();
+
+  const borderCls = onContrast ? 'border-[var(--border-contrast)]' : 'border-[var(--border-hairline)]';
+  const textCls = onContrast ? 'text-[var(--text-contrast)]' : 'text-[var(--text-main)]';
+  const mutedCls = onContrast
+    ? 'text-[var(--text-contrast-muted)] hover:text-[var(--text-contrast)]'
+    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]';
 
   return (
     <div className="flex items-center gap-2">
@@ -11,16 +20,14 @@ export const ThemeLangControls: React.FC<{ compact?: boolean }> = ({ compact = f
       <div
         role="group"
         aria-label={t('lang.label')}
-        className="inline-flex items-center border border-[var(--border-hairline)] bg-[var(--bg-page)] p-0.5 text-[11px] font-medium tracking-[0.14em]"
+        className={`inline-flex items-center border ${borderCls} p-0.5 text-[11px] font-semibold tracking-[0.14em]`}
       >
         <button
           type="button"
           onClick={() => setLang('vi')}
           aria-pressed={lang === 'vi'}
           className={`px-2 py-1 transition ${
-            lang === 'vi'
-              ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            lang === 'vi' ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : mutedCls
           }`}
         >
           VI
@@ -30,9 +37,7 @@ export const ThemeLangControls: React.FC<{ compact?: boolean }> = ({ compact = f
           onClick={() => setLang('en')}
           aria-pressed={lang === 'en'}
           className={`px-2 py-1 transition ${
-            lang === 'en'
-              ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            lang === 'en' ? 'bg-[var(--accent)] text-[var(--accent-ink)]' : mutedCls
           }`}
         >
           EN
@@ -45,16 +50,16 @@ export const ThemeLangControls: React.FC<{ compact?: boolean }> = ({ compact = f
         onClick={toggleTheme}
         aria-label={theme === 'light' ? t('theme.switchToDark') : t('theme.switchToLight')}
         title={theme === 'light' ? t('theme.switchToDark') : t('theme.switchToLight')}
-        className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-page)] px-2.5 py-1.5 text-[11px] font-medium tracking-[0.12em] uppercase text-[var(--text-main)] transition hover:border-[var(--border-strong)] hover:bg-[var(--accent-surface)]"
+        className={`inline-flex items-center gap-1.5 border ${borderCls} px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase ${textCls} transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]`}
       >
         {theme === 'light' ? (
           <>
-            <Sun className="h-3.5 w-3.5" strokeWidth={1.6} />
+            <Sun className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.7} />
             {!compact && <span className="hidden sm:inline">{t('theme.starlight')}</span>}
           </>
         ) : (
           <>
-            <Moon className="h-3.5 w-3.5 text-[var(--brand-golden-star)]" strokeWidth={1.6} />
+            <Moon className="h-3.5 w-3.5" strokeWidth={1.7} />
             {!compact && <span className="hidden sm:inline">{t('theme.galaxy')}</span>}
           </>
         )}

@@ -1,62 +1,87 @@
 @import "tailwindcss";
 
 :root {
+  /* Core Brand Palette */
   --brand-snow-ice: #F0F5FF;
   --brand-midnight-navy: #202A56;
   --brand-deep-nebula: #35234F;
   --brand-golden-star: #F7E4A4;
 
-  --font-display: 'Cormorant Garamond', Georgia, serif;
+  /* Typography Stack (VI + EN + JP support) */
+  --font-display: 'Cormorant Garamond', 'Shippori Mincho', Georgia, serif;
+  --font-jp: 'Shippori Mincho', 'Cormorant Garamond', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
 
-  /* Starlight Mode (Light — Default) */
+  /* Starlight Mode (Light Theme — Default): 60% Snow Ice / 30% Midnight Navy / 10% Golden Star */
   color-scheme: light;
   --bg-page: #F0F5FF;
-  --bg-surface: color-mix(in srgb, #F0F5FF 88%, #202A56 12%);
-  --bg-elevated: color-mix(in srgb, #F0F5FF 95%, #FFFFFF 5%);
-  --bg-subtle: rgba(32, 42, 86, 0.045);
+  --bg-surface: color-mix(in oklab, #F0F5FF 91%, #202A56 9%);
+  --bg-elevated: color-mix(in oklab, #F0F5FF 96%, #FFFFFF 4%);
+  --bg-subtle: rgba(32, 42, 86, 0.055);
+
+  /* 30% Contrast Surface: Substantial Midnight Navy blocks in Light Mode */
   --bg-contrast: #202A56;
+  --bg-contrast-soft: color-mix(in oklab, #202A56 88%, #F0F5FF 12%);
   --text-contrast: #F0F5FF;
+  --text-contrast-muted: rgba(240, 245, 255, 0.78);
+  --border-contrast: rgba(240, 245, 255, 0.24);
+  --border-contrast-strong: rgba(247, 228, 164, 0.55);
 
+  /* Primary Text & Borders on Light Canvas */
   --text-main: #202A56;
-  --text-muted: rgba(32, 42, 86, 0.72);
-  --text-soft: rgba(32, 42, 86, 0.52);
+  --text-muted: rgba(32, 42, 86, 0.75);
+  --text-soft: rgba(32, 42, 86, 0.56);
+  --border-hairline: rgba(32, 42, 86, 0.18);
+  --border-strong: rgba(32, 42, 86, 0.52);
 
+  /* 10% Accent: Golden Star */
   --accent: #F7E4A4;
   --accent-ink: #202A56;
-  --accent-surface: rgba(247, 228, 164, 0.42);
-  --accent-border: rgba(32, 42, 86, 0.22);
+  --accent-surface: rgba(247, 228, 164, 0.48);
+  --accent-border: rgba(32, 42, 86, 0.3);
 
-  --border-hairline: rgba(32, 42, 86, 0.16);
-  --border-strong: rgba(32, 42, 86, 0.42);
-  --backdrop-color: rgba(32, 42, 86, 0.45);
-  --star-glow: rgba(247, 228, 164, 0.55);
+  /* Atmospheric Details */
+  --backdrop-color: rgba(32, 42, 86, 0.56);
+  --star-glow: rgba(247, 228, 164, 0.6);
+  --halftone-ink: rgba(32, 42, 86, 0.06);
+  --halftone-on-contrast: rgba(247, 228, 164, 0.09);
 }
 
 :root[data-theme="dark"],
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  /* Galaxy Mode (Dark Theme): 60% Deep Nebula / 30% Snow Ice / 10% Golden Star */
   color-scheme: dark;
-  /* Galaxy Mode (Dark) */
   --bg-page: #35234F;
-  --bg-surface: color-mix(in srgb, #35234F 86%, #F0F5FF 14%);
-  --bg-elevated: color-mix(in srgb, #35234F 92%, #F0F5FF 8%);
-  --bg-subtle: rgba(240, 245, 255, 0.06);
+  --bg-surface: color-mix(in oklab, #35234F 86%, #F0F5FF 14%);
+  --bg-elevated: color-mix(in oklab, #35234F 91%, #F0F5FF 9%);
+  --bg-subtle: rgba(240, 245, 255, 0.07);
+
+  /* 30% Contrast Surface: Substantial Snow Ice blocks in Dark Mode */
   --bg-contrast: #F0F5FF;
+  --bg-contrast-soft: color-mix(in oklab, #F0F5FF 90%, #35234F 10%);
   --text-contrast: #35234F;
+  --text-contrast-muted: rgba(53, 35, 79, 0.76);
+  --border-contrast: rgba(53, 35, 79, 0.2);
+  --border-contrast-strong: rgba(53, 35, 79, 0.48);
 
+  /* Primary Text & Borders on Dark Canvas */
   --text-main: #F0F5FF;
-  --text-muted: rgba(240, 245, 255, 0.78);
-  --text-soft: rgba(240, 245, 255, 0.56);
+  --text-muted: rgba(240, 245, 255, 0.8);
+  --text-soft: rgba(240, 245, 255, 0.58);
+  --border-hairline: rgba(240, 245, 255, 0.2);
+  --border-strong: rgba(240, 245, 255, 0.52);
 
+  /* 10% Accent: Golden Star */
   --accent: #F7E4A4;
   --accent-ink: #35234F;
-  --accent-surface: rgba(247, 228, 164, 0.18);
-  --accent-border: rgba(247, 228, 164, 0.52);
+  --accent-surface: rgba(247, 228, 164, 0.22);
+  --accent-border: rgba(247, 228, 164, 0.56);
 
-  --border-hairline: rgba(240, 245, 255, 0.18);
-  --border-strong: rgba(240, 245, 255, 0.44);
-  --backdrop-color: rgba(20, 12, 34, 0.68);
+  /* Atmospheric Details */
+  --backdrop-color: rgba(20, 12, 34, 0.72);
   --star-glow: rgba(247, 228, 164, 0.45);
+  --halftone-ink: rgba(240, 245, 255, 0.06);
+  --halftone-on-contrast: rgba(53, 35, 79, 0.06);
 }
 
 @layer base {
@@ -81,13 +106,17 @@
     font-family: var(--font-display);
   }
 
+  .font-jp {
+    font-family: var(--font-jp);
+  }
+
   ::selection {
     background-color: var(--accent);
     color: var(--accent-ink);
   }
 }
 
-/* Native <dialog> scroll containment & backdrop styling */
+/* Native <dialog> scroll containment & backdrop */
 dialog:modal {
   overscroll-behavior: contain;
   color: var(--text-main);
@@ -127,7 +156,6 @@ textarea:user-invalid + .field-error-msg {
   display: block;
 }
 
-/* Visually hidden helper */
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;
@@ -140,11 +168,27 @@ textarea:user-invalid + .field-error-msg {
   white-space: nowrap !important;
 }
 
-/* Subtle editorial texture & starlight ornaments */
-.editorial-grid-bg {
+/* Japanese Anime Editorial Surface Patterns */
+.anime-halftone {
+  background-image: radial-gradient(var(--halftone-ink) 1.1px, transparent 1.1px);
+  background-size: 14px 14px;
+}
+
+.anime-halftone-contrast {
+  background-image: radial-gradient(var(--halftone-on-contrast) 1.1px, transparent 1.1px);
+  background-size: 16px 16px;
+}
+
+.anime-vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.anime-celestial-bg {
   background-image:
-    radial-gradient(circle at 15% 15%, var(--star-glow) 0%, transparent 28%),
-    radial-gradient(circle at 85% 80%, var(--accent-surface) 0%, transparent 32%);
+    radial-gradient(circle at 22% 28%, var(--star-glow) 0%, transparent 32%),
+    radial-gradient(var(--halftone-ink) 1px, transparent 1px);
+  background-size: auto, 16px 16px;
 }
 
 /* Click Sparkle Effect */

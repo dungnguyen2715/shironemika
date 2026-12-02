@@ -57,22 +57,29 @@ export const AccountPage: React.FC = () => {
     <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
       <SiteHeader />
 
-      <main className="mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-          <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
-          <span>{t('account.eyebrow')}</span>
+      {/* Contrast Banner */}
+      <section className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+            <StarOrnament size={12} />
+            <span>{t('account.eyebrow')}</span>
+          </div>
+          <h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">
+            {t('account.title')}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--text-contrast-muted)]">
+            {t('account.guestHint')}
+          </p>
         </div>
-        <h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">
-          {t('account.title')}
-        </h1>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">{t('account.guestHint')}</p>
+      </section>
 
+      <main className="mx-auto max-w-5xl px-4 pt-10 pb-16 sm:px-6 lg:px-8">
         {!currentUser ? (
-          <section className="mx-auto mt-10 max-w-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-8">
+          <section className="mx-auto max-w-lg border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-8">
             <button
               type="button"
               onClick={loginMockGoogle}
-              className="flex w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--accent)] px-4 py-3 text-xs font-semibold tracking-[0.14em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
+              className="flex w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--accent)] px-4 py-3 text-xs font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
             >
               <User className="h-4 w-4" strokeWidth={1.7} />
               <span>{t('account.googleBtn')}</span>
@@ -84,7 +91,7 @@ export const AccountPage: React.FC = () => {
               <span className="h-px flex-1 bg-[var(--border-hairline)]" />
             </div>
 
-            <div className="mb-5 grid grid-cols-2 border border-[var(--border-hairline)]">
+            <div className="mb-5 grid grid-cols-2 border border-[var(--border-strong)]">
               <button
                 type="button"
                 onClick={() => {
@@ -93,7 +100,7 @@ export const AccountPage: React.FC = () => {
                 }}
                 className={`py-2.5 text-xs font-semibold tracking-[0.14em] uppercase ${
                   authTab === 'login'
-                    ? 'bg-[var(--bg-contrast)] text-[var(--text-contrast)]'
+                    ? 'bg-[var(--bg-contrast)] text-[var(--accent)]'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
@@ -107,7 +114,7 @@ export const AccountPage: React.FC = () => {
                 }}
                 className={`py-2.5 text-xs font-semibold tracking-[0.14em] uppercase ${
                   authTab === 'register'
-                    ? 'bg-[var(--bg-contrast)] text-[var(--text-contrast)]'
+                    ? 'bg-[var(--bg-contrast)] text-[var(--accent)]'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
@@ -125,7 +132,7 @@ export const AccountPage: React.FC = () => {
               {authTab === 'register' && (
                 <>
                   <div>
-                    <label htmlFor="acc-name" className="mb-1 block text-xs uppercase tracking-[0.12em]">
+                    <label htmlFor="acc-name" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
                       {t('checkout.fullName')}
                     </label>
                     <input
@@ -134,11 +141,11 @@ export const AccountPage: React.FC = () => {
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                      className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label htmlFor="acc-phone" className="mb-1 block text-xs uppercase tracking-[0.12em]">
+                    <label htmlFor="acc-phone" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
                       {t('checkout.phone')}
                     </label>
                     <input
@@ -147,14 +154,14 @@ export const AccountPage: React.FC = () => {
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                      className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label htmlFor="acc-email" className="mb-1 block text-xs uppercase tracking-[0.12em]">
+                <label htmlFor="acc-email" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
                   {t('checkout.email')}
                 </label>
                 <input
@@ -163,12 +170,12 @@ export const AccountPage: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label htmlFor="acc-pass" className="mb-1 block text-xs uppercase tracking-[0.12em]">
+                <label htmlFor="acc-pass" className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em]">
                   {t('account.password')}
                 </label>
                 <input
@@ -177,35 +184,35 @@ export const AccountPage: React.FC = () => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-[var(--border-hairline)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg-contrast)] py-3 text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]"
+                className="w-full border border-[var(--border-strong)] bg-[var(--bg-contrast)] py-3 text-xs font-bold tracking-[0.16em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
               >
                 {authTab === 'login' ? t('account.loginBtn') : t('account.registerBtn')}
               </button>
             </form>
           </section>
         ) : (
-          <section className="mt-8 space-y-8">
-            {/* Profile Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6">
+          <section className="space-y-8">
+            {/* Profile Banner in Substantial Contrast */}
+            <div className="anime-halftone-contrast flex flex-wrap items-center justify-between gap-4 border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
               <div>
-                <span className="text-[11px] tracking-[0.16em] uppercase text-[var(--text-muted)]">
+                <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--accent)]">
                   {t('account.signedInAs')} · {currentUser.provider.toUpperCase()}
                 </span>
                 <h2 className="mt-1 font-display text-3xl font-semibold">{currentUser.name}</h2>
-                <p className="text-sm text-[var(--text-muted)]">
+                <p className="text-sm text-[var(--text-contrast-muted)]">
                   {currentUser.email} · {currentUser.phone}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={logoutCustomer}
-                className="inline-flex items-center gap-2 border border-[var(--border-hairline)] px-4 py-2 text-xs font-medium tracking-[0.14em] uppercase hover:bg-[var(--accent-surface)]"
+                className="inline-flex items-center gap-2 border border-[var(--border-contrast)] px-4 py-2 text-xs font-semibold tracking-[0.14em] uppercase hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{t('account.logout')}</span>
@@ -214,9 +221,9 @@ export const AccountPage: React.FC = () => {
 
             {/* Order History */}
             <div>
-              <h2 className="font-display text-2xl font-semibold">{t('account.historyTitle')}</h2>
+              <h2 className="font-display text-3xl font-semibold">{t('account.historyTitle')}</h2>
               {userOrders.length === 0 ? (
-                <div className="mt-4 border border-dashed border-[var(--border-hairline)] p-8 text-center text-sm text-[var(--text-muted)]">
+                <div className="mt-4 border border-dashed border-[var(--border-strong)] p-8 text-center text-sm text-[var(--text-muted)]">
                   {t('account.noOrders')}
                 </div>
               ) : (
@@ -224,17 +231,17 @@ export const AccountPage: React.FC = () => {
                   {userOrders.map((ord) => (
                     <div
                       key={ord.id}
-                      className="flex flex-wrap items-center justify-between gap-4 border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5"
+                      className="flex flex-wrap items-center justify-between gap-4 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-5"
                     >
                       <div className="flex items-start gap-3">
                         <Package className="mt-1 h-4 w-4 text-[var(--text-muted)]" />
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold">{ord.orderNumber}</span>
-                            <span className="bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--accent-ink)]">
+                            <span className="font-bold">{ord.orderNumber}</span>
+                            <span className="bg-[var(--bg-contrast)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--accent)]">
                               {ord.orderStatus}
                             </span>
-                            <span className="border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] uppercase text-[var(--text-muted)]">
+                            <span className="bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-ink)]">
                               {ord.paymentStatus}
                             </span>
                           </div>
@@ -243,11 +250,11 @@ export const AccountPage: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-4">
-                        <span className="font-semibold">{formatVND(ord.subtotal)}</span>
+                        <span className="font-bold">{formatVND(ord.subtotal)}</span>
                         <button
                           type="button"
                           onClick={() => setSelectedOrder(ord)}
-                          className="border border-[var(--border-strong)] px-3.5 py-1.5 text-xs font-medium tracking-[0.12em] uppercase hover:bg-[var(--accent-surface)]"
+                          className="border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
                         >
                           {t('account.viewDetail')}
                         </button>
@@ -299,7 +306,7 @@ export const AccountPage: React.FC = () => {
               ))}
             </ul>
 
-            <div className="flex justify-between border-t border-[var(--border-strong)] pt-3 text-base font-semibold">
+            <div className="flex justify-between border-t border-[var(--border-strong)] pt-3 text-base font-bold">
               <span>{t('cart.subtotal')}</span>
               <span>{formatVND(selectedOrder.subtotal)}</span>
             </div>

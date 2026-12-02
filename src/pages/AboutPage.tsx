@@ -27,10 +27,10 @@ export const AboutPage: React.FC = () => {
   ];
 
   const socialItems = [
-    { name: 'YouTube', handle: '@shironemika', url: siteContent.socials.youtube },
-    { name: 'X (Twitter)', handle: '@shironemika', url: siteContent.socials.x },
-    { name: 'Facebook', handle: 'Shirone Mika Official', url: siteContent.socials.facebook },
-    { name: 'TikTok', handle: '@shironemika', url: siteContent.socials.tiktok },
+    { name: 'YouTube', handle: '@shironemika', jp: '動画チャンネル', url: siteContent.socials.youtube },
+    { name: 'X (Twitter)', handle: '@shironemika', jp: '最新情報', url: siteContent.socials.x },
+    { name: 'Facebook', handle: 'Shirone Mika Official', jp: 'コミュニティ', url: siteContent.socials.facebook },
+    { name: 'TikTok', handle: '@shironemika', jp: 'ショート動画', url: siteContent.socials.tiktok },
   ];
 
   return (
@@ -38,65 +38,79 @@ export const AboutPage: React.FC = () => {
       <SiteHeader />
 
       <main>
-        {/* A. Character Introduction */}
-        <section className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 lg:px-8 lg:pt-16">
-          <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-            <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
-            <span>{t('about.eyebrow')}</span>
-          </div>
+        {/* A. Character Introduction — Substantial 30% Contrast Dossier + Character Key Visual */}
+        <section className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 lg:px-8 lg:pt-14">
+          <div className="grid items-stretch gap-8 lg:grid-cols-12">
+            {/* Left Contrast Dossier Block */}
+            <div className="anime-halftone-contrast flex flex-col justify-between border border-[var(--border-strong)] bg-[var(--bg-contrast)] p-7 text-[var(--text-contrast)] sm:p-10 lg:col-span-7">
+              <div>
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--border-contrast)] pb-4">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+                    <StarOrnament size={12} />
+                    <span>{t('about.eyebrow')}</span>
+                  </div>
+                  <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-contrast-muted)]">
+                    人物紹介
+                  </span>
+                </div>
 
-          <div className="mt-6 grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-5">
-              <CharacterPortraitPlaceholder
-                variant="about"
-                className="aspect-[4/5] w-full"
-              />
-            </div>
+                <div className="mt-6 flex flex-wrap items-baseline gap-4">
+                  <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">
+                    {siteContent.heroTitle}
+                  </h1>
+                  <span className="font-jp text-2xl text-[var(--accent)]">
+                    {siteContent.heroJapaneseName}
+                  </span>
+                </div>
 
-            <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-baseline gap-4">
-                <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">
-                  {siteContent.heroTitle}
-                </h1>
-                <span className="font-display text-2xl italic text-[var(--text-muted)]">
-                  {siteContent.heroJapaneseName}
-                </span>
+                <p className="mt-4 text-sm leading-relaxed text-[var(--text-contrast-muted)] sm:text-base">
+                  {pickText(siteContent.aboutIntro, lang)}
+                </p>
               </div>
 
-              <p className="mt-5 text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">
-                {pickText(siteContent.aboutIntro, lang)}
-              </p>
-
-              {/* Editorial Key-Value Dossier */}
-              <div className="mt-8 border-t border-[var(--border-strong)]">
+              {/* Character Metadata Ledger */}
+              <dl className="mt-8 border-t-2 border-[var(--accent)] pt-2">
                 {metaRows.map((row) => (
                   <div
                     key={row.label}
-                    className="grid grid-cols-12 items-baseline border-b border-[var(--border-hairline)] py-3 text-sm"
+                    className="grid grid-cols-12 items-baseline border-b border-[var(--border-contrast)] py-2.5 text-sm"
                   >
-                    <dt className="col-span-5 text-xs font-medium tracking-[0.14em] uppercase text-[var(--text-muted)] sm:col-span-4">
+                    <dt className="col-span-5 text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] sm:col-span-4">
                       {row.label}
                     </dt>
-                    <dd className="col-span-7 font-medium text-[var(--text-main)] sm:col-span-8">
+                    <dd className="col-span-7 font-medium text-[var(--text-contrast)] sm:col-span-8">
                       {row.value}
                     </dd>
                   </div>
                 ))}
-              </div>
+              </dl>
+            </div>
+
+            {/* Right Character Illustration Visual */}
+            <div className="lg:col-span-5">
+              <CharacterPortraitPlaceholder
+                variant="about"
+                className="h-full min-h-[440px] w-full"
+              />
             </div>
           </div>
         </section>
 
-        {/* B. Character Profile (Lore, Goals, Activities) */}
-        <section className="border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-16">
+        {/* B. Character Profile (Lore, Goals, Direction) */}
+        <section className="anime-celestial-bg border-t border-[var(--border-hairline)] py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-              <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
-              <span>{t('about.profile.eyebrow')}</span>
+            <div className="flex items-center justify-between border-b border-[var(--border-strong)] pb-4">
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+                <StarOrnament size={12} className="text-[var(--accent)]" />
+                <span>{t('about.profile.eyebrow')}</span>
+              </div>
+              <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-muted)]">
+                プロフィール・目標
+              </span>
             </div>
 
-            <div className="mt-8 grid gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-5">
+            <div className="mt-10 grid gap-10 lg:grid-cols-12">
+              <div className="border-l-4 border-[var(--accent)] bg-[var(--bg-elevated)] p-6 sm:p-8 lg:col-span-5">
                 <h2 className="font-display text-3xl font-semibold sm:text-4xl">
                   {pickText(siteContent.aboutLoreTitle, lang)}
                 </h2>
@@ -105,8 +119,8 @@ export const AboutPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="space-y-8 border-t border-[var(--border-hairline)] pt-8 lg:col-span-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-                <div>
+              <div className="space-y-8 lg:col-span-7">
+                <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 sm:p-8">
                   <h3 className="font-display text-2xl font-semibold">
                     {pickText(siteContent.aboutGoalsTitle, lang)}
                   </h3>
@@ -115,7 +129,7 @@ export const AboutPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="border-t border-[var(--border-hairline)] pt-6">
+                <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 sm:p-8">
                   <h3 className="font-display text-2xl font-semibold">
                     {t('about.profile.directionTitle')}
                   </h3>
@@ -128,30 +142,35 @@ export const AboutPage: React.FC = () => {
           </div>
         </section>
 
-        {/* C. News Section — Visually Distinct Contrast Editorial Band */}
-        <section className="border-y border-[var(--border-strong)] bg-[var(--bg-contrast)] py-16 text-[var(--text-contrast)]">
+        {/* C. News Section — Full-Width Contrast Editorial Band */}
+        <section className="anime-halftone-contrast border-y-2 border-[var(--accent)] bg-[var(--bg-contrast)] py-16 text-[var(--text-contrast)]">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--text-contrast)]/20 pb-6">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-contrast)] pb-5">
               <div>
-                <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--brand-golden-star)]">
-                  <Sparkles className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={1.7} />
                   <span>{t('about.news.eyebrow')}</span>
                 </div>
                 <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
                   {t('about.news.title')}
                 </h2>
               </div>
+              <span className="font-jp text-sm tracking-[0.26em] text-[var(--accent)]">
+                お知らせ
+              </span>
             </div>
 
-            <div className="mt-8 divide-y divide-[var(--text-contrast)]/18">
+            <div className="mt-6 divide-y divide-[var(--border-contrast)]">
               {news.map((item) => (
                 <article
                   key={item.id}
                   className="grid gap-3 py-6 md:grid-cols-12 md:items-baseline md:gap-6"
                 >
                   <div className="flex items-center gap-3 md:col-span-3">
-                    <time className="text-xs tracking-[0.14em] opacity-80">{item.date}</time>
-                    <span className="bg-[var(--brand-golden-star)] px-2 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-[#202A56]">
+                    <time className="text-xs font-medium tracking-[0.14em] text-[var(--text-contrast-muted)]">
+                      {item.date}
+                    </time>
+                    <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
                       {pickText(item.tag, lang)}
                     </span>
                   </div>
@@ -159,7 +178,7 @@ export const AboutPage: React.FC = () => {
                     <h3 className="font-display text-2xl font-semibold leading-snug">
                       {pickText(item.title, lang)}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed opacity-85">
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--text-contrast-muted)]">
                       {pickText(item.summary, lang)}
                     </p>
                   </div>
@@ -169,29 +188,36 @@ export const AboutPage: React.FC = () => {
           </div>
         </section>
 
-        {/* D. Achievements and Milestones — Editorial Timeline */}
+        {/* D. Achievements & Milestones — Editorial Timeline */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-            <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
-            <span>{t('about.achievements.eyebrow')}</span>
+          <div className="flex items-end justify-between border-b border-[var(--border-strong)] pb-4">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+                <StarOrnament size={12} className="text-[var(--accent)]" />
+                <span>{t('about.achievements.eyebrow')}</span>
+              </div>
+              <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+                {t('about.achievements.title')}
+              </h2>
+            </div>
+            <span className="font-jp hidden text-xs tracking-[0.24em] text-[var(--text-muted)] sm:inline">
+              活動の軌跡
+            </span>
           </div>
-          <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
-            {t('about.achievements.title')}
-          </h2>
 
-          <ol className="relative mt-10 space-y-8 border-l border-[var(--border-strong)] pl-6 sm:pl-8">
+          <ol className="relative mt-10 space-y-6 border-l-2 border-[var(--border-strong)] pl-6 sm:pl-9">
             {achievements.map((ach) => (
               <li key={ach.id} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute top-1.5 -left-[31px] flex h-3.5 w-3.5 items-center justify-center border border-[var(--border-strong)] bg-[var(--accent)] sm:-left-[39px]"
+                  className="absolute top-5 -left-[33px] h-4 w-4 rotate-45 border-2 border-[var(--border-strong)] bg-[var(--accent)] sm:-left-[45px]"
                 />
-                <div className="grid gap-4 border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5 sm:grid-cols-12 sm:items-center">
-                  <div className="sm:col-span-9">
-                    <time className="text-xs font-medium tracking-[0.16em] uppercase text-[var(--text-muted)]">
+                <div className="grid overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] sm:grid-cols-12">
+                  <div className="p-6 sm:col-span-9">
+                    <span className="inline-block bg-[var(--bg-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]">
                       {ach.date}
-                    </time>
-                    <h3 className="mt-1 font-display text-2xl font-semibold text-[var(--text-main)]">
+                    </span>
+                    <h3 className="mt-2 font-display text-2xl font-semibold text-[var(--text-main)]">
                       {pickText(ach.title, lang)}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
@@ -199,8 +225,8 @@ export const AboutPage: React.FC = () => {
                     </p>
                   </div>
                   {ach.imageLabel && (
-                    <div className="flex aspect-[4/3] items-center justify-center border border-dashed border-[var(--border-hairline)] bg-[var(--bg-page)] p-3 text-center sm:col-span-3">
-                      <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-[var(--text-muted)]">
+                    <div className="anime-halftone-contrast flex items-center justify-center border-t border-[var(--border-hairline)] bg-[var(--bg-contrast)] p-5 text-center text-[var(--accent)] sm:col-span-3 sm:border-t-0 sm:border-l">
+                      <span className="font-display text-lg font-semibold tracking-[0.14em] uppercase">
                         {ach.imageLabel}
                       </span>
                     </div>
@@ -211,43 +237,52 @@ export const AboutPage: React.FC = () => {
           </ol>
         </section>
 
-        {/* E. Events and Festivals */}
-        <section className="border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-16">
+        {/* E. Events & Festivals */}
+        <section className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-              <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
-              <span>{t('about.events.eyebrow')}</span>
+            <div className="flex items-end justify-between border-b border-[var(--border-strong)] pb-4">
+              <div>
+                <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+                  <StarOrnament size={12} className="text-[var(--accent)]" />
+                  <span>{t('about.events.eyebrow')}</span>
+                </div>
+                <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+                  {t('about.events.title')}
+                </h2>
+              </div>
+              <span className="font-jp hidden text-xs tracking-[0.24em] text-[var(--text-muted)] sm:inline">
+                イベント出演
+              </span>
             </div>
-            <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
-              {t('about.events.title')}
-            </h2>
 
             <div className="mt-8 space-y-5">
               {events.map((evt) => (
                 <article
                   key={evt.id}
-                  className="grid gap-5 border border-[var(--border-hairline)] bg-[var(--bg-page)] p-6 md:grid-cols-12 md:items-center"
+                  className="grid overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] md:grid-cols-12"
                 >
-                  <div className="md:col-span-3">
+                  <div className="flex flex-col justify-between bg-[var(--bg-contrast)] p-5 text-[var(--text-contrast)] md:col-span-4">
                     <div className="flex flex-wrap gap-2">
-                      <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
+                      <span className="bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)]">
                         {t(`about.events.${evt.category}`)}
                       </span>
-                      <span className="border border-[var(--border-hairline)] px-2.5 py-0.5 text-[10px] font-medium tracking-[0.14em] uppercase text-[var(--text-muted)]">
+                      <span className="border border-[var(--border-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast)]">
                         {t(`about.events.${evt.status}`)}
                       </span>
                     </div>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                      <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      <span>{evt.date}</span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                      <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      <span>{pickText(evt.location, lang)}</span>
+                    <div className="mt-4 space-y-1.5 text-xs text-[var(--text-contrast-muted)]">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.6} />
+                        <span>{evt.date}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.6} />
+                        <span>{pickText(evt.location, lang)}</span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="md:col-span-6">
+                  <div className="flex flex-col justify-center p-6 md:col-span-5">
                     <h3 className="font-display text-2xl font-semibold text-[var(--text-main)]">
                       {pickText(evt.name, lang)}
                     </h3>
@@ -256,8 +291,8 @@ export const AboutPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex aspect-[16/10] items-center justify-center border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 text-center md:col-span-3">
-                    <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-[var(--text-muted)]">
+                  <div className="anime-halftone flex items-center justify-center border-t border-[var(--border-hairline)] p-5 text-center md:col-span-3 md:border-t-0 md:border-l">
+                    <span className="border border-dashed border-[var(--border-strong)] px-4 py-2 text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-muted)]">
                       {evt.imageLabel || 'EVENT ARCHIVE'}
                     </span>
                   </div>
@@ -269,77 +304,76 @@ export const AboutPage: React.FC = () => {
 
         {/* F. Social Links & G. Contact */}
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-12">
-            {/* F. Social Links */}
+          <div className="grid gap-10 lg:grid-cols-12">
+            {/* Social Links */}
             <div className="lg:col-span-6">
-              <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-                <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+                <StarOrnament size={12} className="text-[var(--accent)]" />
                 <span>{t('about.social.eyebrow')}</span>
               </div>
               <h2 className="mt-2 font-display text-3xl font-semibold">
                 {t('about.social.title')}
               </h2>
 
-              <div className="mt-6 border-t border-[var(--border-strong)]">
+              <div className="mt-6 border-t-2 border-[var(--border-strong)]">
                 {socialItems.map((item) => (
                   <a
                     key={item.name}
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-center justify-between border-b border-[var(--border-hairline)] py-4 transition hover:bg-[var(--accent-surface)] hover:px-3"
+                    className="group flex items-center justify-between border-b border-[var(--border-hairline)] py-4 transition hover:bg-[var(--bg-contrast)] hover:px-4 hover:text-[var(--text-contrast)]"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-[var(--text-main)]">{item.name}</p>
-                      <p className="text-xs text-[var(--text-muted)]">{item.handle}</p>
+                      <div className="flex items-center gap-2.5">
+                        <p className="text-sm font-semibold">{item.name}</p>
+                        <span className="font-jp text-[11px] opacity-65">{item.jp}</span>
+                      </div>
+                      <p className="text-xs opacity-75">{item.handle}</p>
                     </div>
-                    <ArrowUpRight
-                      className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-main)]"
-                      strokeWidth={1.5}
-                    />
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
                 ))}
               </div>
             </div>
 
-            {/* G. Contact */}
-            <div className="lg:col-span-6">
-              <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-                <StarOrnament size={12} className="text-[var(--brand-golden-star)]" />
-                <span>{t('about.contact.eyebrow')}</span>
-              </div>
-              <h2 className="mt-2 font-display text-3xl font-semibold">
-                {t('about.contact.title')}
-              </h2>
-
-              <div className="mt-6 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-8">
-                <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+            {/* Contact Block in Substantial Contrast Framing */}
+            <div className="anime-halftone-contrast flex flex-col justify-between border border-[var(--border-strong)] bg-[var(--bg-contrast)] p-7 text-[var(--text-contrast)] sm:p-9 lg:col-span-6">
+              <div>
+                <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+                  <StarOrnament size={12} />
+                  <span>{t('about.contact.eyebrow')}</span>
+                </div>
+                <h2 className="mt-2 font-display text-3xl font-semibold">
+                  {t('about.contact.title')}
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-[var(--text-contrast-muted)]">
                   {pickText(siteContent.contactNote, lang)}
                 </p>
+              </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-hairline)] bg-[var(--bg-page)] px-4 py-3">
-                  <div className="flex items-center gap-2.5 text-sm font-medium text-[var(--text-main)]">
-                    <Mail className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.6} />
-                    <span>{siteContent.contactEmail}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" strokeWidth={1.7} />
-                        <span>{t('common.copied')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
-                        <span>{t('about.contact.copyEmail')}</span>
-                      </>
-                    )}
-                  </button>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-contrast)] bg-[var(--bg-contrast-soft)] px-4 py-3.5">
+                <div className="flex items-center gap-2.5 text-sm font-semibold">
+                  <Mail className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.7} />
+                  <span>{siteContent.contactEmail}</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-[var(--accent-ink)] transition hover:opacity-90"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
+                      <span>{t('common.copied')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.7} />
+                      <span>{t('about.contact.copyEmail')}</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </div>

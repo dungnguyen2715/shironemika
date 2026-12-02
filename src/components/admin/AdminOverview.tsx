@@ -30,22 +30,29 @@ export const AdminOverview: React.FC<{
     <div className="space-y-8">
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {kpis.map((kpi) => {
+        {kpis.map((kpi, idx) => {
           const Icon = kpi.icon;
+          const isHighlight = idx === 3;
           return (
             <div
               key={kpi.label}
-              className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5"
+              className={`border p-5 ${
+                isHighlight
+                  ? 'border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]'
+                  : 'border-[var(--border-strong)] bg-[var(--bg-elevated)]'
+              }`}
             >
-              <div className="flex items-center justify-between text-[var(--text-muted)]">
-                <span className="text-[10px] font-medium tracking-[0.16em] uppercase">
+              <div
+                className={`flex items-center justify-between ${
+                  isHighlight ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                }`}
+              >
+                <span className="text-[10px] font-semibold tracking-[0.16em] uppercase">
                   {kpi.label}
                 </span>
-                <Icon className="h-4 w-4" strokeWidth={1.5} />
+                <Icon className="h-4 w-4" strokeWidth={1.6} />
               </div>
-              <p className="mt-3 font-display text-3xl font-semibold text-[var(--text-main)]">
-                {kpi.value}
-              </p>
+              <p className="mt-3 font-display text-3xl font-semibold">{kpi.value}</p>
             </div>
           );
         })}
