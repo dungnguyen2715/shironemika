@@ -29,7 +29,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'common.add': 'Thêm mới',
     'common.back': 'Quay lại',
     'common.copied': 'Đã sao chép',
-    'common.placeholderNote': 'Khung minh họa tạm thời — Sẽ cập nhật artwork chính thức từ Mika',
+    'common.placeholderNote': 'Hình minh họa mock cho bản mẫu — Sẽ thay bằng artwork chính thức từ Mika',
 
     // Landing Page
     'landing.card.about.eyebrow': '01 · HỒ SƠ & TIN TỨC',
@@ -241,7 +241,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'common.add': 'Add new',
     'common.back': 'Back',
     'common.copied': 'Copied',
-    'common.placeholderNote': 'Temporary artwork placeholder — Official illustration will be provided by Mika',
+    'common.placeholderNote': 'Mock prototype illustration — Official artwork will be provided by Mika',
 
     // Landing Page
     'landing.card.about.eyebrow': '01 · PROFILE & NEWS',

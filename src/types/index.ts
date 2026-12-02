@@ -51,6 +51,7 @@ export interface AchievementItem {
   title: LocalizedText;
   description: LocalizedText;
   imageLabel?: string;
+  imageUrl?: string;
 }
 
 export interface EventItem {
@@ -62,6 +63,7 @@ export interface EventItem {
   status: 'upcoming' | 'completed';
   description: LocalizedText;
   imageLabel?: string;
+  imageUrl?: string;
 }
 
 export type StreamTab = 'home' | 'videos' | 'shorts' | 'live' | 'playlists';
@@ -77,6 +79,7 @@ export interface VideoItem {
   durationOrCount: string;
   url: string;
   thumbnailTone: 'starlight' | 'nebula' | 'gold' | 'ink';
+  thumbnailUrl?: string;
 }
 
 export type ProductCategory = 'albums' | 'standee' | 'prints' | 'keychains';

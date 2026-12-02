@@ -125,6 +125,7 @@ export const initialAchievements: AchievementItem[] = [
       en: 'First debut stream welcomed over 1,200 concurrent viewers alongside an opening vocal performance.',
     },
     imageLabel: 'DEBUT 2023',
+    imageUrl: '/mock/mika-character.jpg',
   },
   {
     id: 'ach-2',
@@ -138,6 +139,7 @@ export const initialAchievements: AchievementItem[] = [
       en: 'Celebrated with a 4-hour singing relay stream and unveiled a new custom emote set.',
     },
     imageLabel: '10K STARS',
+    imageUrl: '/mock/celestial-stage.jpg',
   },
   {
     id: 'ach-3',
@@ -151,6 +153,7 @@ export const initialAchievements: AchievementItem[] = [
       en: 'Unveiled the Galaxy Mode Live2D outfit during an anniversary virtual showcase.',
     },
     imageLabel: '2ND ANNIV',
+    imageUrl: '/mock/merch-standee.jpg',
   },
   {
     id: 'ach-4',
@@ -164,6 +167,7 @@ export const initialAchievements: AchievementItem[] = [
       en: 'Expanded bilingual vocal releases and prepared the first physical mini-album release.',
     },
     imageLabel: '24.6K SUBS',
+    imageUrl: '/mock/merch-album.jpg',
   },
 ];
 
@@ -186,6 +190,7 @@ export const initialEvents: EventItem[] = [
       en: 'A cozy Christmas Eve acoustic set featuring 12 live songs and surprise guest appearances.',
     },
     imageLabel: 'WINTER LIVE',
+    imageUrl: '/mock/celestial-stage.jpg',
   },
   {
     id: 'evt-2',
@@ -205,6 +210,7 @@ export const initialEvents: EventItem[] = [
       en: 'Performed on the community stage, hosted a live LED meet-and-greet, and previewed merchandise prototypes.',
     },
     imageLabel: 'HARMONY FEST',
+    imageUrl: '/mock/merch-standee.jpg',
   },
   {
     id: 'evt-3',
@@ -224,5 +230,6 @@ export const initialEvents: EventItem[] = [
       en: 'A collaborative singing relay uniting 8 Vietnamese independent VTubers around a night-sky theme.',
     },
     imageLabel: 'RELAY 2025',
+    imageUrl: '/mock/merch-print.jpg',
   },
 ];

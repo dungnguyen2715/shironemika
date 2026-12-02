@@ -7,6 +7,7 @@ import { Landing3DStage } from '@/components/landing/Landing3DStage';
 import { ThemeLangControls } from '@/components/ThemeLangControls';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/context/AppContext';
+import { MOCK_MEDIA } from '@/data/mockMedia';
 import { pickText } from '@/utils/format';
 
 export const LandingPage: React.FC = () => {
@@ -88,7 +89,11 @@ export const LandingPage: React.FC = () => {
         <div className="grid w-full min-w-0 grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-10 lg:gap-14">
           {/* Exhibition Arch shown on Tablet & Desktop (>= md) so Mobile prioritizes Title, Intro & Navigation */}
           <div className="mika-enter hidden min-w-0 justify-center md:col-span-5 md:flex">
-            <HeroExhibitionArch className="w-full max-w-[280px] lg:max-w-[330px]" />
+            <HeroExhibitionArch
+              characterImageSrc={MOCK_MEDIA.characterKeyVisual}
+              characterImageAlt="Shirone Mika — Mock Character Illustration"
+              className="w-full max-w-[280px] lg:max-w-[330px]"
+            />
           </div>
 
           {/* Primary Focal Point: Monumental Shirone Mika Typography + Intro + Socials */}

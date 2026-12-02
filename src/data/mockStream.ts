@@ -31,6 +31,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '04:18',
     url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&mika=snowflake-nocturne',
     thumbnailTone: 'starlight',
+    thumbnailUrl: '/mock/celestial-stage.jpg',
   },
   {
     id: 'vid-2',
@@ -45,6 +46,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '02:34:10',
     url: 'https://www.youtube.com/watch?v=mika-live-karaoke-01',
     thumbnailTone: 'nebula',
+    thumbnailUrl: '/mock/mika-character.jpg',
   },
   {
     id: 'vid-3',
@@ -59,6 +61,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '01:48:22',
     url: 'https://www.youtube.com/watch?v=mika-zatsudan-02',
     thumbnailTone: 'gold',
+    thumbnailUrl: '/mock/merch-standee.jpg',
   },
   {
     id: 'vid-4',
@@ -73,6 +76,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '02:05',
     url: 'https://www.youtube.com/watch?v=mika-starlight-lantern',
     thumbnailTone: 'ink',
+    thumbnailUrl: '/mock/merch-album.jpg',
   },
   {
     id: 'vid-5',
@@ -87,6 +91,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '03:12:05',
     url: 'https://www.youtube.com/watch?v=mika-gris-finale',
     thumbnailTone: 'nebula',
+    thumbnailUrl: '/mock/celestial-stage.jpg',
   },
   {
     id: 'vid-6',
@@ -101,6 +106,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '02:15:40',
     url: 'https://www.youtube.com/watch?v=mika-collab-duet',
     thumbnailTone: 'starlight',
+    thumbnailUrl: '/mock/mika-character.jpg',
   },
   {
     id: 'vid-7',
@@ -115,6 +121,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '0:32',
     url: 'https://www.youtube.com/shorts/mika-short-01',
     thumbnailTone: 'gold',
+    thumbnailUrl: '/mock/mika-character.jpg',
   },
   {
     id: 'vid-8',
@@ -129,6 +136,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '0:44',
     url: 'https://www.youtube.com/shorts/mika-short-02',
     thumbnailTone: 'ink',
+    thumbnailUrl: '/mock/merch-standee.jpg',
   },
   {
     id: 'vid-9',
@@ -143,6 +151,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '0:48',
     url: 'https://www.youtube.com/shorts/mika-short-03',
     thumbnailTone: 'nebula',
+    thumbnailUrl: '/mock/celestial-stage.jpg',
   },
   {
     id: 'vid-10',
@@ -157,6 +166,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '16 videos',
     url: 'https://www.youtube.com/playlist?list=mika-covers',
     thumbnailTone: 'starlight',
+    thumbnailUrl: '/mock/merch-album.jpg',
   },
   {
     id: 'vid-11',
@@ -171,6 +181,7 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '24 videos',
     url: 'https://www.youtube.com/playlist?list=mika-karaoke',
     thumbnailTone: 'nebula',
+    thumbnailUrl: '/mock/celestial-stage.jpg',
   },
   {
     id: 'vid-12',
@@ -185,5 +196,6 @@ export const mockVideos: VideoItem[] = [
     durationOrCount: '19 videos',
     url: 'https://www.youtube.com/playlist?list=mika-cozy-games',
     thumbnailTone: 'gold',
+    thumbnailUrl: '/mock/merch-print.jpg',
   },
 ];

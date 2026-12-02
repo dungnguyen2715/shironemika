@@ -15,7 +15,7 @@ export const initialProducts: Product[] = [
     price: 420000,
     discountPrice: 360000,
     stock: 18,
-    images: ['album-cover', 'album-booklet', 'album-disc'],
+    images: ['/mock/merch-album.jpg', '/mock/celestial-stage.jpg'],
     accentTag: { vi: 'Ưu đãi ra mắt', en: 'Release Offer' },
     dimensions: '142 × 125 mm · Jewel Case + 16p Booklet',
   },
@@ -32,7 +32,7 @@ export const initialProducts: Product[] = [
     },
     price: 260000,
     stock: 24,
-    images: ['standee-front', 'standee-base'],
+    images: ['/mock/merch-standee.jpg', '/mock/mika-character.jpg'],
     dimensions: 'Height 16 cm · 4mm Clear Acrylic',
   },
   {
@@ -49,7 +49,7 @@ export const initialProducts: Product[] = [
     price: 290000,
     discountPrice: 245000,
     stock: 4,
-    images: ['standee-galaxy', 'standee-detail'],
+    images: ['/mock/merch-standee.jpg', '/mock/celestial-stage.jpg'],
     accentTag: { vi: 'Sắp hết', en: 'Low Stock' },
     dimensions: 'Height 17 cm · Layered Acrylic',
   },
@@ -66,7 +66,7 @@ export const initialProducts: Product[] = [
     },
     price: 150000,
     stock: 30,
-    images: ['print-library', 'print-texture'],
+    images: ['/mock/merch-print.jpg', '/mock/celestial-stage.jpg'],
     dimensions: '210 × 297 mm (A4) · 300gsm Fine Paper',
   },
   {
@@ -82,7 +82,7 @@ export const initialProducts: Product[] = [
     },
     price: 110000,
     stock: 15,
-    images: ['postcard-set', 'postcard-back'],
+    images: ['/mock/merch-print.jpg', '/mock/mika-character.jpg'],
     dimensions: '105 × 148 mm (Set of 3)',
   },
   {
@@ -98,7 +98,7 @@ export const initialProducts: Product[] = [
     },
     price: 95000,
     stock: 42,
-    images: ['keychain-lantern', 'keychain-clasp'],
+    images: ['/mock/merch-keychain.jpg'],
     dimensions: '6.5 cm · Gold Alloy Clasp',
   },
   {
@@ -114,7 +114,7 @@ export const initialProducts: Product[] = [
     },
     price: 95000,
     stock: 0,
-    images: ['keychain-sleepy'],
+    images: ['/mock/merch-keychain.jpg', '/mock/mika-character.jpg'],
     dimensions: '6 cm · Epoxy Coated Acrylic',
   },
 ];

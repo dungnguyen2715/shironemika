@@ -3,12 +3,13 @@ import { ExternalLink, ListVideo, Play, Radio, Search } from 'lucide-react';
 import { AnimeCornerReticles, StarOrnament } from '@/components/ArtPlaceholders';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useApp } from '@/context/AppContext';
+import { MOCK_MEDIA } from '@/data/mockMedia';
 import { channelInfo, mockVideos } from '@/data/mockStream';
 import type { StreamTab, VideoCategory, VideoItem } from '@/types';
 import { pickText } from '@/utils/format';
@@ -72,29 +73,42 @@ export const StreamPage: React.FC = () => {
           isShort ? 'aspect-[9/14]' : 'aspect-video'
         } ${toneStyles[video.thumbnailTone]} flex flex-col justify-between p-4`}
       >
-        <AnimeCornerReticles />
+        {video.thumbnailUrl && (
+          <>
+            <img
+              src={video.thumbnailUrl}
+              alt={pickText(video.title, lang)}
+              className="absolute inset-0 h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.03]"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[#202A56]/40 transition group-hover:bg-[#202A56]/30"
+            />
+          </>
+        )}
+        <AnimeCornerReticles contrast={Boolean(video.thumbnailUrl)} />
 
         <div className="relative z-10 flex items-center justify-between gap-2">
           <Badge variant="contrast">{t(`stream.filter.${video.category}`)}</Badge>
           <ExternalLink
-            className="h-3.5 w-3.5 opacity-70 transition group-hover:opacity-100"
+            className="h-3.5 w-3.5 text-[#F0F5FF] opacity-85 transition group-hover:opacity-100"
             strokeWidth={1.7}
           />
         </div>
 
-        <div className="relative z-10 my-auto flex flex-col items-center justify-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center border border-current/45 bg-current/10 transition-transform group-hover:scale-105">
+        <div className="relative z-10 my-auto flex flex-col items-center justify-center text-center text-[#F0F5FF]">
+          <div className="flex h-12 w-12 items-center justify-center border border-[#F7E4A4]/80 bg-[#202A56]/75 transition-transform group-hover:scale-105">
             {video.type === 'playlist' ? (
-              <ListVideo className="h-5 w-5" strokeWidth={1.6} />
+              <ListVideo className="h-5 w-5 text-[#F7E4A4]" strokeWidth={1.6} />
             ) : (
-              <Play className="h-4 w-4 translate-x-0.5" strokeWidth={1.7} />
+              <Play className="h-4 w-4 translate-x-0.5 text-[#F7E4A4]" strokeWidth={1.7} />
             )}
           </div>
-          <span className="font-jp mt-2 text-xs tracking-[0.18em] opacity-80">白音ミカ</span>
+          <span className="font-jp mt-2 text-xs tracking-[0.18em] text-[#F0F5FF]">白音ミカ</span>
         </div>
 
-        <div className="relative z-10 flex items-center justify-between text-[10px] font-semibold tracking-[0.14em] uppercase">
-          <span>{video.type}</span>
+        <div className="relative z-10 flex items-center justify-between text-[10px] font-semibold tracking-[0.14em] uppercase text-[#F0F5FF]">
+          <span className="bg-[#202A56]/75 px-1.5 py-0.5">{video.type}</span>
           <span className="bg-[#F7E4A4] px-2 py-0.5 font-bold text-[#202A56]">
             {video.durationOrCount}
           </span>
@@ -127,6 +141,11 @@ export const StreamPage: React.FC = () => {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Avatar className="relative h-24 w-24">
+                <AvatarImage
+                  src={MOCK_MEDIA.characterKeyVisual}
+                  alt={channelInfo.name}
+                  className="object-cover object-top"
+                />
                 <AvatarFallback className="relative">
                   <StarOrnament size={30} />
                   <span className="font-jp absolute right-1.5 bottom-1 text-[9px] tracking-widest text-[var(--text-contrast-muted)]">

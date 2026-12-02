@@ -219,11 +219,20 @@ export const AboutPage: React.FC = () => {
                       {pickText(ach.description, lang)}
                     </p>
                   </div>
-                  {ach.imageLabel && (
-                    <div className="anime-halftone-contrast flex items-center justify-center border-t border-[var(--border-hairline)] bg-[var(--bg-contrast)] p-5 text-center text-[var(--accent)] sm:col-span-3 sm:border-t-0 sm:border-l">
-                      <span className="font-display text-lg font-semibold tracking-[0.14em] uppercase">
-                        {ach.imageLabel}
-                      </span>
+                  {(ach.imageUrl || ach.imageLabel) && (
+                    <div className="relative flex min-h-[120px] items-center justify-center overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-contrast)] sm:col-span-3 sm:border-t-0 sm:border-l">
+                      {ach.imageUrl && (
+                        <img
+                          src={ach.imageUrl}
+                          alt={pickText(ach.title, lang)}
+                          className="absolute inset-0 h-full w-full object-cover object-top opacity-75"
+                        />
+                      )}
+                      {ach.imageLabel && (
+                        <span className="relative z-10 bg-[var(--bg-contrast)]/90 px-3 py-1 font-display text-sm font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
+                          {ach.imageLabel}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -282,8 +291,15 @@ export const AboutPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="anime-halftone flex items-center justify-center border-t border-[var(--border-hairline)] p-5 text-center md:col-span-3 md:border-t-0 md:border-l">
-                    <span className="border border-dashed border-[var(--border-strong)] px-4 py-2 text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-muted)]">
+                  <div className="relative flex min-h-[140px] items-center justify-center overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-contrast)] text-center md:col-span-3 md:border-t-0 md:border-l">
+                    {evt.imageUrl && (
+                      <img
+                        src={evt.imageUrl}
+                        alt={pickText(evt.name, lang)}
+                        className="absolute inset-0 h-full w-full object-cover opacity-80"
+                      />
+                    )}
+                    <span className="relative z-10 border border-[var(--accent)] bg-[var(--bg-contrast)]/90 px-3 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--accent)]">
                       {evt.imageLabel || 'EVENT ARCHIVE'}
                     </span>
                   </div>
