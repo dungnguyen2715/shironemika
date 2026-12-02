@@ -7,8 +7,11 @@ import type { ProductCategory } from '@/types';
 export const MOCK_MEDIA = {
   characterKeyVisual: '/mock/mika-character.jpg',
   celestialStage: '/mock/celestial-stage.jpg',
+  celestialStageGalaxy: '/mock/celestial-stage-galaxy.jpg',
   /** Single full-viewport fixed background image rendered behind About page layers. */
   aboutGlobalBackdrop: '/mock/celestial-stage.jpg',
+  /** Galaxy dark theme violet-plum variant for About page fixed backdrop. */
+  aboutGlobalBackdropDark: '/mock/celestial-stage-galaxy.jpg',
   merch: {
     albums: '/mock/merch-album.jpg',
     standee: '/mock/merch-standee.jpg',

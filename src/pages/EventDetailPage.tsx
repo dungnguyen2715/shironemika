@@ -16,7 +16,15 @@ interface EventDetailPageProps {
 
 export const EventDetailPage: React.FC<EventDetailPageProps> = ({ kind = 'event' }) => {
   const { eventId, newsId } = useParams<{ eventId?: string; newsId?: string }>();
-  const { events, news, lang, t } = useApp();
+  const { events, news, lang, theme, t } = useApp();
+  const isDark = theme === 'dark';
+
+  const resolveThemeImg = (url?: string) => {
+    const fallback = isDark ? MOCK_MEDIA.celestialStageGalaxy : MOCK_MEDIA.celestialStage;
+    if (!url) return fallback;
+    if (isDark && url === MOCK_MEDIA.celestialStage) return MOCK_MEDIA.celestialStageGalaxy;
+    return url;
+  };
 
   const eventItem = kind === 'event' ? events.find((e) => e.id === eventId) : undefined;
   const newsItem = kind === 'news' ? news.find((n) => n.id === newsId) : undefined;
@@ -78,10 +86,10 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({ kind = 'event'
         {/* Event Detail */}
         {eventItem && (
           <article className="mt-6 border border-[var(--border-strong)] bg-[var(--bg-elevated)]">
-            <div className="relative aspect-[16/8] w-full overflow-hidden border-b-2 border-[var(--accent)] bg-[#202A56]">
+            <div className={`relative aspect-[16/8] w-full overflow-hidden border-b-2 border-[var(--accent)] ${isDark ? 'bg-[#35234F]' : 'bg-[#202A56]'}`}>
               <AnimeCornerReticles contrast />
               <img
-                src={eventItem.imageUrl || MOCK_MEDIA.celestialStage}
+                src={resolveThemeImg(eventItem.imageUrl)}
                 alt={pickText(eventItem.name, lang)}
                 className={`h-full w-full object-cover ${
                   eventItem.imageUrl?.includes('standee') ||
@@ -90,8 +98,8 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({ kind = 'event'
                     : 'object-center'
                 }`}
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#202A56]/80 via-transparent to-transparent" />
-              <span className="absolute bottom-4 left-5 z-10 border border-[#F7E4A4]/70 bg-[#202A56]/90 px-3 py-1 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#F7E4A4]">
+              <div className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${isDark ? 'from-[#35234F]/85' : 'from-[#202A56]/80'} via-transparent to-transparent`} />
+              <span className={`absolute bottom-4 left-5 z-10 border border-[#F7E4A4]/70 ${isDark ? 'bg-[#35234F]/92' : 'bg-[#202A56]/90'} px-3 py-1 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#F7E4A4]`}>
                 {eventItem.imageLabel || 'EVENT ARCHIVE'}
               </span>
             </div>
@@ -195,9 +203,9 @@ export const EventDetailPage: React.FC<EventDetailPageProps> = ({ kind = 'event'
                   to={`/events/${rel.id}`}
                   className="group border border-[var(--border-strong)] bg-[var(--bg-elevated)] transition hover:-translate-y-0.5"
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden border-b border-[var(--border-strong)] bg-[#202A56]">
+                  <div className={`relative aspect-[16/10] overflow-hidden border-b border-[var(--border-strong)] ${isDark ? 'bg-[#35234F]' : 'bg-[#202A56]'}`}>
                     <img
-                      src={rel.imageUrl || MOCK_MEDIA.celestialStage}
+                      src={resolveThemeImg(rel.imageUrl)}
                       alt={pickText(rel.name, lang)}
                       className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${
                         rel.imageUrl?.includes('standee') ||

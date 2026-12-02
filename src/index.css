@@ -275,6 +275,42 @@ textarea:user-invalid + .field-error-msg {
   animation-delay: 100ms;
 }
 
+/* Editorial Scroll-Triggered Reveal (About Page) */
+.about-reveal {
+  opacity: 0.12;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.about-reveal[data-direction="left"] {
+  transform: translate3d(0, 20px, 0);
+}
+
+.about-reveal[data-direction="right"] {
+  transform: translate3d(0, 20px, 0);
+}
+
+@media (min-width: 768px) {
+  .about-reveal[data-direction="left"] {
+    transform: translate3d(-26px, 8px, 0);
+  }
+  .about-reveal[data-direction="right"] {
+    transform: translate3d(26px, 8px, 0);
+  }
+}
+
+.about-reveal[data-direction="scale"] {
+  transform: translate3d(0, 14px, 0) scale(0.975);
+}
+
+.about-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
 /* Click Sparkle Effect */
 @keyframes mika-sparkle-burst {
   0% {
@@ -309,8 +345,12 @@ textarea:user-invalid + .field-error-msg {
   }
   .mika-enter,
   .mika-enter-delay-1,
-  .mika-enter-delay-2 {
+  .mika-enter-delay-2,
+  .about-reveal {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
   .mika-sparkle-particle {
     display: none !important;
