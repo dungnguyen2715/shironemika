@@ -63,7 +63,10 @@ export const ThemeLangControls: React.FC<{
           >
             {theme === 'light' ? (
               <>
-                <Sun className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.7} />
+                <Sun
+                  className={`h-3.5 w-3.5 ${onContrast ? 'text-[var(--accent)]' : 'text-[var(--text-main)]'}`}
+                  strokeWidth={1.7}
+                />
                 {!compact && <span className="hidden sm:inline">{t('theme.starlight')}</span>}
               </>
             ) : (
