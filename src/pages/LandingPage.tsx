@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Play, ShoppingBag, SlidersHorizontal, Tv, UserCheck } from 'lucide-react';
 import { CharacterPortraitPlaceholder, StarOrnament } from '@/components/ArtPlaceholders';
+import { Landing3DStage } from '@/components/landing/Landing3DStage';
 import { ThemeLangControls } from '@/components/ThemeLangControls';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -9,7 +10,7 @@ import { useApp } from '@/context/AppContext';
 import { pickText } from '@/utils/format';
 
 export const LandingPage: React.FC = () => {
-  const { siteContent, lang, t, cartCount, setIsCartOpen } = useApp();
+  const { siteContent, theme, lang, t, cartCount, setIsCartOpen } = useApp();
 
   const navCards = [
     {
@@ -47,8 +48,11 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)] lg:grid lg:h-[100dvh] lg:grid-cols-12 lg:overflow-hidden">
-      {/* LEFT STAGE (~60% Primary Canvas): Character-Centered Composition */}
-      <section className="anime-celestial-bg relative flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-6 lg:col-span-7 lg:min-h-0 lg:px-10 lg:py-6">
+      {/* LEFT STAGE (~60% Primary Canvas): Three.js Celestial Observatory + Character Stage */}
+      <section className="anime-celestial-bg relative flex flex-col justify-between overflow-hidden px-4 py-4 sm:px-8 sm:py-6 lg:col-span-7 lg:min-h-0 lg:px-10 lg:py-6">
+        {/* Lazy-loaded Three.js 3D Scene (non-blocking, pointer-events-none, WebGL/reduced-motion safe) */}
+        <Landing3DStage theme={theme} />
+
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-6 w-6 items-center justify-center bg-[var(--bg-contrast)] text-[var(--accent)]">
@@ -65,7 +69,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* Center Character Artwork Showcase */}
-        <div className="relative z-10 my-5 flex flex-1 items-center justify-center gap-5 lg:my-4 lg:min-h-0">
+        <div className="mika-enter relative z-10 my-5 flex flex-1 items-center justify-center gap-5 lg:my-4 lg:min-h-0">
           <div
             aria-hidden="true"
             className="anime-vertical-text font-jp hidden items-center gap-3 border-r border-[var(--border-hairline)] pr-3 text-xs tracking-[0.35em] text-[var(--text-muted)] sm:flex"
@@ -76,12 +80,13 @@ export const LandingPage: React.FC = () => {
 
           <CharacterPortraitPlaceholder
             variant="hero"
+            transparentStage
             className="aspect-[3/4] w-full max-w-[360px] shadow-none sm:max-w-[400px] lg:aspect-auto lg:h-full lg:max-h-[640px] lg:max-w-[460px]"
           />
         </div>
 
         <div className="relative z-10 flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 text-[10px] font-medium tracking-[0.22em] uppercase text-[var(--text-muted)]">
-          <span>STARLIGHT / GALAXY DESIGN SYSTEM</span>
+          <span>STARLIGHT / GALAXY OBSERVATORY</span>
           <span>OSHI MARK · {siteContent.characterMeta.oshiMark}</span>
         </div>
       </section>
@@ -119,7 +124,7 @@ export const LandingPage: React.FC = () => {
         </header>
 
         {/* Identity & Introduction */}
-        <div className="my-6 flex flex-col justify-center lg:my-0">
+        <div className="mika-enter mika-enter-delay-1 my-6 flex flex-col justify-center lg:my-0">
           <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
             <StarOrnament size={12} />
             <span>{pickText(siteContent.heroEyebrow, lang)}</span>
@@ -165,15 +170,18 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Three Sculptural Navigation Panels (Custom Anime Art Direction Preserved) */}
-        <nav aria-label="Main sections" className="grid gap-2.5">
+        {/* Three Sculptural Navigation Panels */}
+        <nav
+          aria-label="Main sections"
+          className="mika-enter mika-enter-delay-2 grid gap-2.5"
+        >
           {navCards.map((card) => {
             const Icon = card.icon;
             return (
               <Link
                 key={card.to}
                 to={card.to}
-                className="group relative flex items-center justify-between gap-4 border border-[var(--border-contrast)] bg-[var(--bg-contrast-soft)] px-4 py-3.5 transition duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                className="group relative flex items-center justify-between gap-4 border border-[var(--border-contrast)] bg-[var(--bg-contrast-soft)] px-4 py-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center border border-[var(--border-contrast)] bg-[var(--bg-contrast)] text-[var(--accent)] transition group-hover:border-[var(--accent-ink)]">

@@ -1,0 +1,124 @@
+import React, { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
+import type { ThemeMode } from '@/types';
+
+const LazyCelestialCanvas = lazy(() => import('./LandingCelestialCanvas'));
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class SceneErrorBoundary extends Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return null;
+    }
+    return this.props.children;
+  }
+}
+
+function detectWebGL(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext('webgl2') || canvas.getContext('webgl'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
+  const [webglSupported] = useState<boolean>(() => detectWebGL());
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+  const [isVisible, setIsVisible] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.visibilityState === 'visible' : true
+  );
+  const [lowPower, setLowPower] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const narrow = window.innerWidth < 768;
+    const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
+    return narrow || lowCores;
+  });
+
+  const pointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMediaChange = () => setReducedMotion(media.matches);
+    media.addEventListener('change', onMediaChange);
+
+    const onVisibility = () => setIsVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const onResize = () => {
+      const narrow = window.innerWidth < 768;
+      const lowCores =
+        typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
+      setLowPower(narrow || lowCores);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    return () => {
+      media.removeEventListener('change', onMediaChange);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || lowPower) {
+      pointerRef.current = { x: 0, y: 0 };
+      return;
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -((e.clientY / window.innerHeight) * 2 - 1);
+      pointerRef.current = {
+        x: Math.max(-1, Math.min(1, nx)),
+        y: Math.max(-1, Math.min(1, ny)),
+      };
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onPointerMove);
+  }, [reducedMotion, lowPower]);
+
+  if (!webglSupported) {
+    return null;
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[1] overflow-hidden"
+    >
+      <SceneErrorBoundary>
+        <Suspense fallback={null}>
+          <LazyCelestialCanvas
+            theme={theme}
+            lowPower={lowPower}
+            reducedMotion={reducedMotion}
+            paused={!isVisible}
+            pointerRef={pointerRef}
+          />
+        </Suspense>
+      </SceneErrorBoundary>
+    </div>
+  );
+};

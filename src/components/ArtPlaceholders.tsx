@@ -35,13 +35,16 @@ export const AnimeCornerReticles: React.FC<{ contrast?: boolean }> = ({ contrast
 
 export const CharacterPortraitPlaceholder: React.FC<{
   variant?: 'hero' | 'about';
+  transparentStage?: boolean;
   className?: string;
-}> = ({ variant = 'hero', className = '' }) => {
+}> = ({ variant = 'hero', transparentStage = false, className = '' }) => {
   const { t, theme } = useApp();
 
   return (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] ${className}`}
+      className={`relative flex flex-col justify-between overflow-hidden border border-[var(--border-strong)] ${
+        transparentStage ? 'bg-[var(--bg-elevated)]/75' : 'bg-[var(--bg-elevated)]'
+      } ${className}`}
     >
       {/* Subtle Anime Halftone Backdrop */}
       <div className="anime-halftone pointer-events-none absolute inset-0" aria-hidden="true" />

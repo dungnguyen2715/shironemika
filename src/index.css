@@ -249,6 +249,30 @@ textarea:user-invalid + .field-error-msg {
   background-size: auto, 16px 16px;
 }
 
+/* Entrance Motion for Landing Hero */
+@keyframes mika-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mika-enter {
+  animation: mika-reveal-up 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mika-enter-delay-1 {
+  animation-delay: 90ms;
+}
+
+.mika-enter-delay-2 {
+  animation-delay: 170ms;
+}
+
 /* Click Sparkle Effect */
 @keyframes mika-sparkle-burst {
   0% {
@@ -280,6 +304,11 @@ textarea:user-invalid + .field-error-msg {
   body,
   * {
     transition-duration: 0.01ms !important;
+  }
+  .mika-enter,
+  .mika-enter-delay-1,
+  .mika-enter-delay-2 {
+    animation: none !important;
   }
   .mika-sparkle-particle {
     display: none !important;
