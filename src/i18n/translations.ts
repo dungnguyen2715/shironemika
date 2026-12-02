@@ -42,6 +42,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'landing.card.shop.title': 'Merchandise',
     'landing.card.shop.desc': 'Album, standee, tranh in và móc khóa sưu tầm.',
     'landing.artworkLabel': 'Minh họa nhân vật · Placeholder',
+    'landing.interactiveHint': 'Cuộn hoặc rê chuột qua các mục để chuyển cảnh 3D & minh họa',
+    'landing.exploreCta': 'Khám phá chi tiết',
 
     // About Page
     'about.eyebrow': '01 / THÔNG TIN CHÍNH THỨC',
@@ -266,6 +268,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'landing.card.shop.title': 'Merchandise',
     'landing.card.shop.desc': 'Albums, acrylic standees, art prints, and keychains.',
     'landing.artworkLabel': 'Character Illustration · Placeholder',
+    'landing.interactiveHint': 'Scroll or hover sections to morph the 3D scene & visual stage',
+    'landing.exploreCta': 'Explore chapter',
 
     // About Page
     'about.eyebrow': '01 / OFFICIAL DOSSIER',

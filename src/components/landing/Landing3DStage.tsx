@@ -37,7 +37,20 @@ function detectWebGL(): boolean {
   }
 }
 
-export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
+export interface LandingScrollState {
+  progress: number;
+  velocity: number;
+}
+
+interface Landing3DStageProps {
+  theme: ThemeMode;
+  activeChapter?: number;
+}
+
+export const Landing3DStage: React.FC<Landing3DStageProps> = ({
+  theme,
+  activeChapter = 0,
+}) => {
   const [webglSupported] = useState<boolean>(() => detectWebGL());
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined'
@@ -55,6 +68,12 @@ export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
   });
 
   const pointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const scrollRef = useRef<LandingScrollState>({ progress: 0, velocity: 0 });
+  const chapterRef = useRef<number>(activeChapter);
+
+  useEffect(() => {
+    chapterRef.current = activeChapter;
+  }, [activeChapter]);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,8 +99,9 @@ export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
   }, []);
 
   useEffect(() => {
-    if (reducedMotion || lowPower) {
+    if (reducedMotion) {
       pointerRef.current = { x: 0, y: 0 };
+      scrollRef.current = { progress: 0, velocity: 0 };
       return;
     }
 
@@ -95,9 +115,27 @@ export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
       };
     };
 
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const curY = window.scrollY;
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      const progress = Math.min(Math.max(curY / maxScroll, 0), 1);
+      const delta = Math.max(-120, Math.min(120, curY - lastY));
+      lastY = curY;
+      scrollRef.current = {
+        progress,
+        velocity: Math.max(-1, Math.min(1, delta / 55)),
+      };
+    };
+
+    onScroll();
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onPointerMove);
-  }, [reducedMotion, lowPower]);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [reducedMotion]);
 
   if (!webglSupported) {
     return null;
@@ -106,7 +144,8 @@ export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[1] overflow-hidden"
+      data-landing-3d-stage="true"
+      className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
     >
       <SceneErrorBoundary>
         <Suspense fallback={null}>
@@ -116,6 +155,8 @@ export const Landing3DStage: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
             reducedMotion={reducedMotion}
             paused={!isVisible}
             pointerRef={pointerRef}
+            scrollRef={scrollRef}
+            chapterRef={chapterRef}
           />
         </Suspense>
       </SceneErrorBoundary>
