@@ -81,6 +81,13 @@ export const HeroExhibitionArch: React.FC<HeroExhibitionArchProps> = ({
       onMouseLeave={resetTilt}
       className={`relative flex flex-col items-center [perspective:900px] ${className}`}
     >
+      {/* Synchronized Golden Aura Pulse Ring on Chapter / Character Change */}
+      <span
+        key={`aura-${safeIndex}`}
+        aria-hidden="true"
+        className="mika-arch-aura-pulse pointer-events-none absolute inset-0 -z-10 rounded-t-[999px] border-2 border-[var(--accent)]"
+      />
+
       <div
         className="relative flex aspect-[4/5] w-full flex-col justify-between overflow-hidden rounded-t-[999px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl transition-transform duration-300 ease-out"
         style={{
