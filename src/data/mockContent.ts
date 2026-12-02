@@ -232,4 +232,24 @@ export const initialEvents: EventItem[] = [
     imageLabel: 'RELAY 2025',
     imageUrl: '/mock/merch-print.jpg',
   },
+  {
+    id: 'evt-4',
+    name: {
+      vi: 'Lễ kỷ niệm Debut 2 năm · Midnight Starlight Special',
+      en: '2nd Debut Anniversary · Midnight Starlight Special',
+    },
+    date: '2025-07-25',
+    location: {
+      vi: 'YouTube Premiere · Trực tuyến',
+      en: 'YouTube Premiere · Online',
+    },
+    category: 'online',
+    status: 'completed',
+    description: {
+      vi: 'Buổi phát sóng đặc biệt nhìn lại hành trình 2 năm hoạt động cùng phần trình diễn bản phối mới và công bố mẫu Acrylic Standee kỷ niệm.',
+      en: 'A 2nd anniversary celebration revisiting two years of streams with a newly arranged acoustic medley and commemorative standee reveal.',
+    },
+    imageLabel: '2ND ANNIV',
+    imageUrl: '/mock/mika-character.jpg',
+  },
 ];

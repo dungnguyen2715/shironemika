@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Play, ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, Play, ShoppingBag } from 'lucide-react';
 import { StarOrnament } from '@/components/ArtPlaceholders';
 import { HeroExhibitionArch } from '@/components/landing/HeroExhibitionArch';
 import { Landing3DStage } from '@/components/landing/Landing3DStage';
@@ -58,13 +58,6 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-[11px] sm:px-2.5">
-              <Link to="/admin" aria-label={t('nav.admin')}>
-                <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.6} />
-                <span className="hidden sm:inline">{t('nav.admin')}</span>
-              </Link>
-            </Button>
-
             <Button
               type="button"
               variant="outline"

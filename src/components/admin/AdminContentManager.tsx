@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ImagePlus, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { ModalDialog } from '@/components/ModalDialog';
 import {
   AlertDialog,
@@ -26,6 +26,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useApp } from '@/context/AppContext';
+import { MOCK_MEDIA } from '@/data/mockMedia';
 import type { AchievementItem, EventItem, NewsItem } from '@/types';
 import { pickText } from '@/utils/format';
 
@@ -441,6 +442,7 @@ export const AdminContentManager: React.FC = () => {
                   status: 'upcoming',
                   description: { vi: '', en: '' },
                   imageLabel: 'EVENT',
+                  imageUrl: MOCK_MEDIA.celestialStage,
                 })
               }
             >
@@ -452,13 +454,28 @@ export const AdminContentManager: React.FC = () => {
           <div className="space-y-3">
             {events.map((evt) => (
               <Card key={evt.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
-                <div>
-                  <span className="text-xs text-[var(--text-muted)]">
-                    {evt.date} · {pickText(evt.location, lang)}
-                  </span>
-                  <h3 className="font-display text-xl font-semibold">
-                    {pickText(evt.name, lang)}
-                  </h3>
+                <div className="flex items-center gap-4">
+                  <div className="h-14 w-20 shrink-0 overflow-hidden border border-[var(--border-strong)] bg-[#202A56]">
+                    {evt.imageUrl ? (
+                      <img
+                        src={evt.imageUrl}
+                        alt={pickText(evt.name, lang)}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#F7E4A4]">
+                        <ImagePlus className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-xs text-[var(--text-muted)]">
+                      {evt.date} · {pickText(evt.location, lang)}
+                    </span>
+                    <h3 className="font-display text-xl font-semibold">
+                      {pickText(evt.name, lang)}
+                    </h3>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => setEditingEvent(evt)}>
@@ -848,6 +865,93 @@ export const AdminContentManager: React.FC = () => {
                   })
                 }
               />
+            </div>
+
+            {/* Event Image & Badge */}
+            <div className="space-y-3 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label className="mb-1">Event Image URL / Path</Label>
+                  <Input
+                    placeholder="/mock/celestial-stage.jpg hoặc https://..."
+                    value={editingEvent.imageUrl ?? ''}
+                    onChange={(e) =>
+                      setEditingEvent({ ...editingEvent, imageUrl: e.target.value })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1">Image Badge Label</Label>
+                  <Input
+                    placeholder="WINTER LIVE"
+                    value={editingEvent.imageLabel ?? ''}
+                    onChange={(e) =>
+                      setEditingEvent({ ...editingEvent, imageLabel: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{lang === 'vi' ? 'Tải ảnh từ máy' : 'Upload image'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          setEditingEvent((prev) =>
+                            prev ? { ...prev, imageUrl: reader.result as string } : prev
+                          );
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+
+                {[
+                  { label: 'Stage', src: MOCK_MEDIA.celestialStage },
+                  { label: 'Mika', src: MOCK_MEDIA.characterKeyVisual },
+                  { label: 'Album', src: MOCK_MEDIA.merch.albums },
+                  { label: 'Standee', src: MOCK_MEDIA.merch.standee },
+                  { label: 'Print', src: MOCK_MEDIA.merch.prints },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setEditingEvent({ ...editingEvent, imageUrl: preset.src })}
+                    className={`border px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase transition ${
+                      editingEvent.imageUrl === preset.src
+                        ? 'border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {editingEvent.imageUrl && (
+                <div className="relative aspect-[16/7] w-full overflow-hidden border border-[var(--border-strong)] bg-[#202A56]">
+                  <img
+                    src={editingEvent.imageUrl}
+                    alt="Event preview"
+                    className="h-full w-full object-cover"
+                  />
+                  {editingEvent.imageLabel && (
+                    <span className="absolute bottom-2 left-2 bg-[#202A56]/90 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#F7E4A4]">
+                      {editingEvent.imageLabel}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

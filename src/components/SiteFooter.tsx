@@ -45,9 +45,6 @@ export const SiteFooter: React.FC = () => {
             <Link to="/account" className="hover:text-[var(--accent)]">
               {t('nav.account')}
             </Link>
-            <Link to="/admin" className="hover:text-[var(--accent)]">
-              {t('nav.admin')}
-            </Link>
             <a
               href={siteContent.socials.youtube}
               target="_blank"

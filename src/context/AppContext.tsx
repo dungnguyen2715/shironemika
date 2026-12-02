@@ -23,7 +23,7 @@ import type {
 } from '../types';
 import { getEffectivePrice, getNowTimestamp } from '../utils/format';
 
-const STORAGE_KEY = 'shironemika_prototype_v2';
+const STORAGE_KEY = 'shironemika_prototype_v3';
 
 interface PersistedState {
   siteContent: SiteContent;

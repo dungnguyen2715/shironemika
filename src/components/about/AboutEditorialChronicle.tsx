@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUpRight, Calendar, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import { AnimeCornerReticles, StarOrnament } from '@/components/ArtPlaceholders';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +15,11 @@ import { pickText } from '@/utils/format';
 export const AboutEditorialChronicle: React.FC = () => {
   const { siteContent, news, achievements, events, lang, t } = useApp();
   const [copied, setCopied] = useState(false);
+
+  const latestEvents = useMemo(
+    () => [...events].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3),
+    [events]
+  );
 
   const handleCopyEmail = () => {
     navigator.clipboard?.writeText(siteContent.contactEmail).catch(() => {});
@@ -85,13 +91,23 @@ export const AboutEditorialChronicle: React.FC = () => {
                   お知らせ · BULLETIN
                 </span>
               </div>
+              <div className="mt-6">
+                <Link
+                  to="/events?tab=news"
+                  className="inline-flex items-center gap-1.5 border border-[var(--border-contrast)] px-3.5 py-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                >
+                  <span>{t('about.events.viewAll')}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
 
             <div className="divide-y divide-[var(--border-contrast)] border-y border-[var(--border-contrast-strong)] lg:col-span-8">
               {news.map((item, idx) => (
-                <article
+                <Link
                   key={item.id}
-                  className="group relative py-6 transition-colors hover:bg-[var(--bg-contrast-soft)] sm:px-5"
+                  to={`/events/news/${item.id}`}
+                  className="group relative block py-6 transition-colors hover:bg-[var(--bg-contrast-soft)] sm:px-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -105,13 +121,13 @@ export const AboutEditorialChronicle: React.FC = () => {
                     <Badge variant="accent">{pickText(item.tag, lang)}</Badge>
                   </div>
 
-                  <h3 className="mt-2.5 font-display text-2xl font-semibold leading-snug text-[var(--text-contrast)]">
+                  <h3 className="mt-2.5 font-display text-2xl font-semibold leading-snug text-[var(--text-contrast)] group-hover:underline">
                     {pickText(item.title, lang)}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[var(--text-contrast-muted)] sm:text-[15px]">
                     {pickText(item.summary, lang)}
                   </p>
-                </article>
+                </Link>
               ))}
             </div>
           </div>
@@ -218,16 +234,25 @@ export const AboutEditorialChronicle: React.FC = () => {
                 {t('about.events.title')}
               </h2>
             </div>
-            <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-muted)]">
-              イベント出演 · EXHIBITIONS
-            </span>
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-muted)]">
+                イベント出演 · EXHIBITIONS
+              </span>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/events">
+                  <span>{t('about.events.viewAll')}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
           </div>
 
           <div className="mt-10 space-y-6">
-            {events.map((evt) => (
-              <article
+            {latestEvents.map((evt) => (
+              <Link
                 key={evt.id}
-                className="grid overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] lg:grid-cols-12"
+                to={`/events/${evt.id}`}
+                className="group grid overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] transition hover:-translate-y-0.5 hover:border-[var(--accent)] lg:grid-cols-12"
               >
                 <div className="relative min-h-[210px] overflow-hidden bg-[#202A56] lg:col-span-4">
                   <AnimeCornerReticles contrast />
@@ -235,7 +260,7 @@ export const AboutEditorialChronicle: React.FC = () => {
                     <img
                       src={evt.imageUrl}
                       alt={pickText(evt.name, lang)}
-                      className={`h-full w-full object-cover ${
+                      className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] ${
                         evt.imageUrl.includes('standee') || evt.imageUrl.includes('mika-character')
                           ? 'object-top'
                           : 'object-center'
@@ -269,16 +294,30 @@ export const AboutEditorialChronicle: React.FC = () => {
                       </div>
                     </div>
 
-                    <h3 className="mt-4 font-display text-3xl font-semibold leading-snug text-[var(--text-main)]">
+                    <h3 className="mt-4 font-display text-3xl font-semibold leading-snug text-[var(--text-main)] group-hover:underline">
                       {pickText(evt.name, lang)}
                     </h3>
                     <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
                       {pickText(evt.description, lang)}
                     </p>
                   </div>
+
+                  <div className="mt-5 flex items-center justify-end gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase text-[var(--text-main)]">
+                    <span>{t('about.events.viewDetail')}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
                 </div>
-              </article>
+              </Link>
             ))}
+          </div>
+
+          <div className="mt-8 flex justify-end">
+            <Button asChild variant="default">
+              <Link to="/events">
+                <span>{t('about.events.viewAll')} ({events.length})</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>

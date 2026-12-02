@@ -8,6 +8,8 @@ import { AboutPage } from '@/pages/AboutPage';
 import { AccountPage } from '@/pages/AccountPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { CheckoutPage } from '@/pages/CheckoutPage';
+import { EventDetailPage } from '@/pages/EventDetailPage';
+import { EventsPage } from '@/pages/EventsPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { ProductDetailPage } from '@/pages/ProductDetailPage';
 import { ShopPage } from '@/pages/ShopPage';
@@ -32,12 +34,15 @@ export const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/news/:newsId" element={<EventDetailPage kind="news" />} />
+            <Route path="/events/:eventId" element={<EventDetailPage kind="event" />} />
             <Route path="/stream" element={<StreamPage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/shop/:productId" element={<ProductDetailPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />
-            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/mika-studio-admin" element={<AdminPage />} />
             <Route path="*" element={<LandingPage />} />
           </Routes>
         </BrowserRouter>

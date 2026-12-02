@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, ShoppingBag, SlidersHorizontal, User, X } from 'lucide-react';
+import { Menu, ShoppingBag, User, X } from 'lucide-react';
 import { StarOrnament } from '@/components/ArtPlaceholders';
 import { ThemeLangControls } from '@/components/ThemeLangControls';
 import { Button } from '@/components/ui/button';
@@ -81,18 +81,6 @@ export const SiteHeader: React.FC = () => {
           </Button>
 
           <Button
-            asChild
-            variant="contrastOutline"
-            size="sm"
-            className="hidden h-8 px-2.5 text-[11px] text-[var(--text-contrast-muted)] lg:inline-flex"
-          >
-            <Link to="/admin" aria-label={t('nav.admin')}>
-              <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.6} />
-              <span>{t('nav.admin')}</span>
-            </Link>
-          </Button>
-
-          <Button
             type="button"
             variant="accent"
             size="sm"
@@ -148,7 +136,6 @@ export const SiteHeader: React.FC = () => {
                       { to: '/stream', label: t('nav.stream') },
                       { to: '/shop', label: t('nav.shop') },
                       { to: '/account', label: t('nav.account') },
-                      { to: '/admin', label: t('nav.admin') },
                     ].map((item) => (
                       <NavLink
                         key={item.to}
