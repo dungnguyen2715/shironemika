@@ -1,19 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowUpRight, Calendar, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import { AnimeCornerReticles, StarOrnament } from '@/components/ArtPlaceholders';
-import { useScrollProgress } from '@/components/about/useScrollProgress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/context/AppContext';
-import { MOCK_MEDIA } from '@/data/mockMedia';
 import { pickText } from '@/utils/format';
 
+/**
+ * Layer 2/3 — Alternating Opaque & Transparent Chronicle Bands.
+ * Opaque contrast/page bands cover Layer 1 (`AboutGlobalBackdrop`),
+ * while transparent Achievements & Closing Contact bands reopen the fixed scene beneath.
+ */
 export const AboutEditorialChronicle: React.FC = () => {
   const { siteContent, news, achievements, events, lang, t } = useApp();
   const [copied, setCopied] = useState(false);
-
-  const milestoneRef = useRef<HTMLElement>(null);
-  useScrollProgress(milestoneRef, { mode: 'viewport', restingProgress: 0.5 });
 
   const handleCopyEmail = () => {
     navigator.clipboard?.writeText(siteContent.contactEmail).catch(() => {});
@@ -30,16 +30,47 @@ export const AboutEditorialChronicle: React.FC = () => {
 
   return (
     <>
-      {/* 03 / NEWS RESURFACE LEDGER (Overlaps cleanly onto Bright Page Surface) */}
+      {/* SECTION 03 — OPAQUE CONTRAST BAND: GOALS, CREATIVE DIRECTION & NEWS */}
       <section
         aria-label={t('about.news.title')}
-        className="relative z-30 border-t-2 border-[var(--accent)] bg-[var(--bg-page)] pt-14 pb-20 lg:-mt-14 lg:pt-20"
+        className="anime-halftone-contrast relative z-10 border-y-2 border-[var(--accent)] bg-[var(--bg-contrast)] py-20 text-[var(--text-contrast)]"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12">
-            {/* Sticky Editorial Heading Column on Desktop */}
-            <div className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
-              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+          {/* Vision & Creative Direction */}
+          <div className="grid gap-10 border-b border-[var(--border-contrast)] pb-14 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
+                <span className="inline-flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[var(--accent-ink)]">
+                  <StarOrnament size={10} />
+                </span>
+                <span>02.2 / VISION</span>
+              </div>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                {pickText(siteContent.aboutGoalsTitle, lang)}
+              </h2>
+              <p className="mt-4 text-sm leading-loose text-[var(--text-contrast-muted)] sm:text-[15px]">
+                {pickText(siteContent.aboutGoals, lang)}
+              </p>
+            </div>
+
+            <div className="border-t border-[var(--border-contrast)] pt-8 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
+                <span>02.3 / CREATIVE DIRECTION</span>
+                <span className="font-jp text-[var(--text-contrast-muted)]">活動・音楽</span>
+              </div>
+              <h3 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                {t('about.profile.directionTitle')}
+              </h3>
+              <p className="mt-4 text-sm leading-loose text-[var(--text-contrast-muted)] sm:text-[15px]">
+                {pickText(siteContent.aboutDirection, lang)}
+              </p>
+            </div>
+          </div>
+
+          {/* 03 / News Dispatch Split */}
+          <div className="grid gap-10 pt-14 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
                 <span className="inline-flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[var(--accent-ink)]">
                   <Sparkles className="h-3 w-3" strokeWidth={1.8} />
                 </span>
@@ -50,39 +81,34 @@ export const AboutEditorialChronicle: React.FC = () => {
               </h2>
               <div className="mt-5 flex items-center gap-3">
                 <span className="h-[2px] w-10 bg-[var(--accent)]" />
-                <span className="font-jp text-xs tracking-[0.26em] text-[var(--text-muted)]">
+                <span className="font-jp text-xs tracking-[0.26em] text-[var(--text-contrast-muted)]">
                   お知らせ · BULLETIN
                 </span>
               </div>
             </div>
 
-            {/* Clean Typographic Dispatch Rows */}
-            <div className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-strong)] lg:col-span-8">
+            <div className="divide-y divide-[var(--border-contrast)] border-y border-[var(--border-contrast-strong)] lg:col-span-8">
               {news.map((item, idx) => (
                 <article
                   key={item.id}
-                  className="group relative py-7 transition-colors hover:bg-[var(--bg-subtle)] sm:px-5"
+                  className="group relative py-6 transition-colors hover:bg-[var(--bg-contrast-soft)] sm:px-5"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 bottom-0 left-0 w-1 origin-top scale-y-0 bg-[var(--accent)] transition-transform duration-300 group-hover:scale-y-100"
-                  />
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <span className="font-display text-lg font-semibold text-[var(--text-soft)]">
+                      <span className="font-display text-lg font-semibold text-[var(--text-contrast-accent)]">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <time className="text-xs font-medium tracking-[0.14em] text-[var(--text-muted)]">
+                      <time className="text-xs font-medium tracking-[0.14em] text-[var(--text-contrast-muted)]">
                         {item.date}
                       </time>
                     </div>
                     <Badge variant="accent">{pickText(item.tag, lang)}</Badge>
                   </div>
 
-                  <h3 className="mt-3 font-display text-2xl font-semibold leading-snug text-[var(--text-main)] sm:text-[1.7rem]">
+                  <h3 className="mt-2.5 font-display text-2xl font-semibold leading-snug text-[var(--text-contrast)]">
                     {pickText(item.title, lang)}
                   </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-contrast-muted)] sm:text-[15px]">
                     {pickText(item.summary, lang)}
                   </p>
                 </article>
@@ -92,56 +118,49 @@ export const AboutEditorialChronicle: React.FC = () => {
         </div>
       </section>
 
-      {/* 04 / ACHIEVEMENTS — ASYMMETRIC GALLERY CORRIDOR */}
+      {/* SECTION 04 — TRANSPARENT REVEAL CORRIDOR: ACHIEVEMENTS OVER FIXED BACKDROP */}
       <section
-        ref={milestoneRef}
         aria-label={t('about.achievements.title')}
-        className="anime-celestial-bg relative overflow-x-clip border-y border-[var(--border-hairline)] bg-[var(--bg-surface)] py-20"
+        className="relative z-10 bg-transparent py-20 lg:py-28"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-strong)] pb-5">
+          {/* Header pill bar letting global scene peek above and below */}
+          <div className="flex flex-wrap items-end justify-between gap-4 border border-[#F7E4A4]/50 bg-[#202A56]/88 px-6 py-5 text-[#F0F5FF] shadow-xl backdrop-blur-sm sm:px-8">
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
-                <StarOrnament size={12} className="text-[var(--text-main)]" />
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[#F7E4A4]">
+                <StarOrnament size={12} />
                 <span>{t('about.achievements.eyebrow')}</span>
               </div>
-              <h2 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+              <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                 {t('about.achievements.title')}
               </h2>
             </div>
-            <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-muted)]">
+            <span className="font-jp text-xs tracking-[0.24em] text-[#F0F5FF]/80">
               活動の軌跡 · CHRONICLE
             </span>
           </div>
 
-          <ol className="mt-14 space-y-12 lg:space-y-16">
+          <ol className="mt-12 space-y-10 lg:mt-16 lg:space-y-14">
             {achievements.map((ach, index) => {
               const reversed = index % 2 === 1;
               const isPortrait = ach.imageUrl?.includes('mika-character');
-              const driftFactor = reversed ? -16 : 16;
 
               return (
                 <li
                   key={ach.id}
-                  className="grid items-center gap-8 border-b border-[var(--border-hairline)] pb-12 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-10"
+                  className="grid items-center gap-6 lg:grid-cols-12 lg:gap-10"
                 >
-                  {/* Visual Plate */}
                   {(ach.imageUrl || ach.imageLabel) && (
                     <div
                       className={`relative lg:col-span-5 ${reversed ? 'lg:order-2' : 'lg:order-1'}`}
                     >
-                      <div
-                        className="relative aspect-[16/10] overflow-hidden border border-[var(--border-strong)] bg-[#202A56] will-change-transform"
-                        style={{
-                          transform: `translate3d(0, calc(var(--scroll-offset, 0) * ${driftFactor}px), 0)`,
-                        }}
-                      >
+                      <div className="relative aspect-[16/10] overflow-hidden border border-[#F7E4A4]/60 bg-[#202A56] shadow-2xl">
                         <AnimeCornerReticles contrast />
                         {ach.imageUrl && (
                           <img
                             src={ach.imageUrl}
                             alt={pickText(ach.title, lang)}
-                            className={`h-full w-full object-cover transition duration-500 hover:scale-[1.03] ${
+                            className={`h-full w-full object-cover ${
                               isPortrait ? 'object-top' : 'object-center'
                             }`}
                           />
@@ -156,9 +175,10 @@ export const AboutEditorialChronicle: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Editorial Narrative Column */}
                   <div
-                    className={`lg:col-span-7 ${reversed ? 'lg:order-1 lg:pr-4' : 'lg:order-2 lg:pl-4'}`}
+                    className={`border border-[var(--border-strong)] bg-[var(--bg-page)]/94 p-6 text-[var(--text-main)] shadow-2xl backdrop-blur-sm sm:p-8 lg:col-span-7 ${
+                      reversed ? 'lg:order-1' : 'lg:order-2'
+                    }`}
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-display text-3xl font-semibold text-[var(--text-soft)]">
@@ -166,10 +186,10 @@ export const AboutEditorialChronicle: React.FC = () => {
                       </span>
                       <Badge variant="contrastLight">{ach.date}</Badge>
                     </div>
-                    <h3 className="mt-3 font-display text-3xl font-semibold leading-tight text-[var(--text-main)]">
+                    <h3 className="mt-3 font-display text-2xl font-semibold leading-tight sm:text-3xl">
                       {pickText(ach.title, lang)}
                     </h3>
-                    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
                       {pickText(ach.description, lang)}
                     </p>
                   </div>
@@ -180,16 +200,16 @@ export const AboutEditorialChronicle: React.FC = () => {
         </div>
       </section>
 
-      {/* 05 / EVENTS & FESTIVALS — CONTRAST EXHIBITION PLATES */}
+      {/* SECTION 05 — OPAQUE SURFACE BAND: EVENTS & FESTIVALS */}
       <section
         aria-label={t('about.events.title')}
-        className="anime-halftone-contrast border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] py-20 text-[var(--text-contrast)]"
+        className="anime-halftone relative z-10 border-y-2 border-[var(--accent)] bg-[var(--bg-page)] py-20 text-[var(--text-main)]"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-contrast)] pb-5">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-strong)] pb-5">
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
-                <span className="inline-flex h-4 w-4 items-center justify-center bg-[var(--accent)] text-[var(--accent-ink)]">
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+                <span className="inline-flex h-5 w-5 items-center justify-center bg-[var(--accent)] text-[var(--accent-ink)]">
                   <StarOrnament size={10} />
                 </span>
                 <span>{t('about.events.eyebrow')}</span>
@@ -198,7 +218,7 @@ export const AboutEditorialChronicle: React.FC = () => {
                 {t('about.events.title')}
               </h2>
             </div>
-            <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-contrast-muted)]">
+            <span className="font-jp text-xs tracking-[0.24em] text-[var(--text-muted)]">
               イベント出演 · EXHIBITIONS
             </span>
           </div>
@@ -207,9 +227,8 @@ export const AboutEditorialChronicle: React.FC = () => {
             {events.map((evt) => (
               <article
                 key={evt.id}
-                className="grid overflow-hidden border border-[var(--border-contrast-strong)] bg-[var(--bg-contrast-soft)] lg:grid-cols-12"
+                className="grid overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] lg:grid-cols-12"
               >
-                {/* Exhibition Photo Strip */}
                 <div className="relative min-h-[210px] overflow-hidden bg-[#202A56] lg:col-span-4">
                   <AnimeCornerReticles contrast />
                   {evt.imageUrl && (
@@ -229,17 +248,16 @@ export const AboutEditorialChronicle: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Details */}
                 <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-8">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap gap-2">
                         <Badge variant="accent">{t(`about.events.${evt.category}`)}</Badge>
-                        <span className="inline-flex items-center border border-[var(--border-contrast)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast)]">
+                        <span className="inline-flex items-center border border-[var(--border-strong)] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--text-main)]">
                           {t(`about.events.${evt.status}`)}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-contrast-muted)]">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
                         <span className="inline-flex items-center gap-1.5">
                           <Calendar className="h-3.5 w-3.5" strokeWidth={1.6} />
                           {evt.date}
@@ -251,10 +269,10 @@ export const AboutEditorialChronicle: React.FC = () => {
                       </div>
                     </div>
 
-                    <h3 className="mt-4 font-display text-3xl font-semibold leading-snug text-[var(--text-contrast)]">
+                    <h3 className="mt-4 font-display text-3xl font-semibold leading-snug text-[var(--text-main)]">
                       {pickText(evt.name, lang)}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-contrast-muted)] sm:text-[15px]">
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
                       {pickText(evt.description, lang)}
                     </p>
                   </div>
@@ -265,11 +283,14 @@ export const AboutEditorialChronicle: React.FC = () => {
         </div>
       </section>
 
-      {/* 06 / SOCIAL CHANNELS & 07 / CONTACT FOLIO */}
-      <section aria-label={t('about.contact.title')} className="bg-[var(--bg-page)] pt-20 pb-2">
+      {/* SECTION 06 — TRANSPARENT CLOSING BAND: SOCIAL & CONTACT OVER FIXED BACKDROP */}
+      <section
+        aria-label={t('about.contact.title')}
+        className="relative z-10 bg-transparent py-20 lg:py-24"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="border border-[var(--border-strong)] bg-[var(--bg-page)]/95 p-7 text-[var(--text-main)] shadow-2xl backdrop-blur-sm sm:p-9 lg:col-span-6">
               <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
                 <StarOrnament size={12} className="text-[var(--text-main)]" />
                 <span>{t('about.social.eyebrow')}</span>
@@ -300,17 +321,8 @@ export const AboutEditorialChronicle: React.FC = () => {
               </div>
             </div>
 
-            {/* Ambient Contact Card with subtle Stage Texture */}
-            <div className="relative flex flex-col justify-between overflow-hidden border border-[var(--border-strong)] bg-[#202A56] p-7 text-[#F0F5FF] sm:p-9 lg:col-span-6">
-              <img
-                src={MOCK_MEDIA.celestialStage}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
-              />
-              <div className="anime-halftone-contrast pointer-events-none absolute inset-0 opacity-70" />
-
-              <div className="relative z-10">
+            <div className="flex flex-col justify-between border border-[#F7E4A4]/60 bg-[#202A56]/90 p-7 text-[#F0F5FF] shadow-2xl backdrop-blur-sm sm:p-9 lg:col-span-6">
+              <div>
                 <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[#F7E4A4]">
                   <StarOrnament size={12} />
                   <span>{t('about.contact.eyebrow')}</span>
@@ -318,12 +330,12 @@ export const AboutEditorialChronicle: React.FC = () => {
                 <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
                   {t('about.contact.title')}
                 </h2>
-                <p className="mt-4 text-sm leading-relaxed text-[#F0F5FF]/85 sm:text-[15px]">
+                <p className="mt-4 text-sm leading-relaxed text-[#F0F5FF]/88 sm:text-[15px]">
                   {pickText(siteContent.contactNote, lang)}
                 </p>
               </div>
 
-              <div className="relative z-10 mt-8 flex flex-wrap items-center justify-between gap-3 border border-[#F7E4A4]/45 bg-[#202A56]/85 px-4 py-3.5 backdrop-blur-xs">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border border-[#F7E4A4]/45 bg-[#202A56]/85 px-4 py-3.5">
                 <div className="flex items-center gap-2.5 text-sm font-semibold text-[#F0F5FF]">
                   <Mail className="h-4 w-4 text-[#F7E4A4]" strokeWidth={1.7} />
                   <span>{siteContent.contactEmail}</span>

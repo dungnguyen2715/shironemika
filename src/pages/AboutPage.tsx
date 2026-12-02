@@ -1,22 +1,29 @@
 import React from 'react';
 import { AboutEditorialChronicle } from '@/components/about/AboutEditorialChronicle';
+import { AboutGlobalBackdrop } from '@/components/about/AboutGlobalBackdrop';
 import { AboutOpeningHero } from '@/components/about/AboutOpeningHero';
-import { AboutScrollRevealStage } from '@/components/about/AboutScrollRevealStage';
+import { AboutRevealAperture } from '@/components/about/AboutRevealAperture';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 
 export const AboutPage: React.FC = () => {
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
+    <div className="relative isolate min-h-[100dvh] text-[var(--text-main)]">
+      {/* Layer 1: Single Fixed Page-Wide Background */}
+      <AboutGlobalBackdrop />
+
       <SiteHeader />
 
-      <main>
+      {/* Layer 2 & 3: Opaque & Transparent Content Bands Scrolling Above Layer 1 */}
+      <main className="relative z-10">
         <AboutOpeningHero />
-        <AboutScrollRevealStage />
+        <AboutRevealAperture />
         <AboutEditorialChronicle />
       </main>
 
-      <SiteFooter />
+      <div className="relative z-20 [&>footer]:mt-0">
+        <SiteFooter />
+      </div>
     </div>
   );
 };
