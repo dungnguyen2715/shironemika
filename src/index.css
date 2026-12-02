@@ -27,6 +27,7 @@
   --bg-contrast-soft: color-mix(in oklab, #202A56 88%, #F0F5FF 12%);
   --text-contrast: #F0F5FF;
   --text-contrast-muted: rgba(240, 245, 255, 0.78);
+  --text-contrast-accent: #F7E4A4;
   --border-contrast: rgba(240, 245, 255, 0.24);
   --border-contrast-strong: rgba(247, 228, 164, 0.55);
 
@@ -85,6 +86,7 @@
   --bg-contrast-soft: color-mix(in oklab, #F0F5FF 90%, #35234F 10%);
   --text-contrast: #35234F;
   --text-contrast-muted: rgba(53, 35, 79, 0.76);
+  --text-contrast-accent: #35234F;
   --border-contrast: rgba(53, 35, 79, 0.2);
   --border-contrast-strong: rgba(53, 35, 79, 0.48);
 
