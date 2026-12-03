@@ -1,6 +1,6 @@
 # User journeys and business workflows
 
-The solid behaviors below are Confirmed by `src/` and `PROJECT_BRIEF.md`. The backend processing shown is Proposed to make the same flow safe. Unknown operating policy is called out in `BUSINESS_RULES.md`.
+The solid behaviors below are Confirmed by `frontend/src/` and `PROJECT_BRIEF.md`. The backend processing shown is Proposed to make the same flow safe. Unknown operating policy is called out in `BUSINESS_RULES.md`.
 
 ## Browse and checkout
 

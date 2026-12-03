@@ -10,7 +10,7 @@
 
 ## Development/demo
 
-- An opt-in seed script may load the seven catalog fixtures and site/event/news/achievement content from `src/data/mockShop.ts` and `src/data/mockContent.ts` into a development database. Mark all records as demo and keep the connection URI development-only.
+- An opt-in seed script may load the seven catalog fixtures and site/event/news/achievement content from `frontend/src/shared/data/mockShop.ts` and `frontend/src/shared/data/mockContent.ts` into a development database. Mark all records as demo and keep the connection URI development-only.
 - Do not create demo orders or customer identities by default. If visual testing needs them, use an explicitly named `seed:demo-orders` command and non-routable example emails.
 - Make seed operations idempotent by stable fixture identifiers and never reset an existing database implicitly.
 - Never seed passwords, OAuth identity, live transfer instructions, settlement status or real customer information.

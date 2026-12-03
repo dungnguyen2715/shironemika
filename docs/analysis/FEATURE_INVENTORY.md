@@ -1,10 +1,10 @@
 # Feature inventory
 
-Legend: **UI** = implemented presentation/interaction; **Logic** = functional prototype logic; **Mock** = simulated or fixture-backed; **Backend** = production service absent. Confirmed behavior is tied to `src/` or `PROJECT_BRIEF.md`.
+Legend: **UI** = implemented presentation/interaction; **Logic** = functional prototype logic; **Mock** = simulated or fixture-backed; **Backend** = server/API responsibility, with implementation and frontend integration varying by feature. Confirmed frontend behavior is tied to `frontend/src/` or `PROJECT_BRIEF.md`.
 
 | ID | Feature | Actor | Current state | Evidence / gap | Backend scope |
 |---|---|---|---|---|---|
-| F-01 | Landing/profile/social links | Guest | UI + local mock data | `LandingPage.tsx`, `AppContext.tsx`; editable values persist only in browser. | Public content read; admin update. |
+| F-01 | Landing/profile/social links | Guest | UI + local mock data | `LandingPage.tsx`, `frontend/src/shared/context/AppContext.tsx`; editable values persist only in browser. | Public content read; admin update. |
 | F-02 | About/profile/lore | Guest | UI + local mock data | `AboutEditorialChronicle.tsx`; fixed assets are local. | Public content read; admin update. |
 | F-03 | News, achievements, events | Guest, Admin UI | UI + CRUD logic in localStorage | `EventsPage.tsx`, `EventDetailPage.tsx`, `AdminContentManager.tsx`. | Public read, admin CRUD. |
 | F-04 | YouTube channel/video library | Guest | UI + static fixtures | `StreamPage.tsx`, `mockStream.ts`; no API call, refresh, cache, pagination or errors. | YouTube read/cache only. |

@@ -21,3 +21,7 @@ backend/.env.*
 !backend/.env.example
 backend/dist/
 backend/coverage/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+frontend/dist/
