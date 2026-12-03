@@ -1,12 +1,12 @@
-# Shirone Mika API
+# API Shirone Mika
 
-NestJS REST API for the Shirone Mika site and merch workflow. This is a separate service from the existing React prototype; the prototype still uses local mock data until the frontend integration plan in [`docs/api/FRONTEND_API_MAPPING.md`](../docs/api/FRONTEND_API_MAPPING.md) is implemented.
+REST API NestJS cho website Shirone Mika và quy trình bán merch. Đây là dịch vụ riêng, tách khỏi prototype React hiện có; prototype vẫn dùng dữ liệu giả lập cục bộ cho đến khi triển khai [kế hoạch tích hợp frontend](../docs/api/FRONTEND_API_MAPPING.md).
 
-## Start locally
+## Chạy cục bộ
 
-1. Use Node.js 20.19 or later and run MongoDB as a replica set. Checkout and cancellation use transactions; see [`docs/BACKEND_SETUP.md`](../docs/BACKEND_SETUP.md).
-2. Copy `.env.example` to `.env`, generate distinct JWT secrets, and configure the Google client/admin email if you need sign-in.
-3. Install and run:
+1. Dùng Node.js phiên bản 20.19 trở lên và chạy MongoDB dưới dạng replica set. Checkout và hủy đơn sử dụng giao dịch; xem [hướng dẫn thiết lập backend](../docs/BACKEND_SETUP.md).
+2. Sao chép .env.example thành .env, tạo các JWT secret riêng biệt và cấu hình Google client/email quản trị nếu cần đăng nhập.
+3. Cài đặt và chạy:
 
    ```sh
    npm install
@@ -14,15 +14,15 @@ NestJS REST API for the Shirone Mika site and merch workflow. This is a separate
    npm start
    ```
 
-The API listens on `http://localhost:3001/api/v1`. Swagger is at `/docs` when `SWAGGER_ENABLED=true`.
+API lắng nghe tại http://localhost:3001/api/v1. Swagger ở /docs khi SWAGGER_ENABLED=true.
 
-Checkout stays disabled until real bank name, BIN, account number/name and an HTTPS QR URL template are configured. Do not copy the prototype’s mock beneficiary values.
+Checkout tiếp tục bị tắt cho đến khi cấu hình tên ngân hàng, BIN, số và tên tài khoản cùng mẫu URL QR HTTPS thật. Không sao chép thông tin người thụ hưởng giả lập từ prototype.
 
-## Verification
+## Xác minh
 
 ```sh
 npm test
 MONGODB_TEST_URI=mongodb://127.0.0.1:27018 npm run test:e2e
 ```
 
-The e2e script creates and drops uniquely named test databases on loopback only. See [`docs/testing/TEST_PLAN.md`](../docs/testing/TEST_PLAN.md) and [`docs/testing/TEST_REPORT.md`](../docs/testing/TEST_REPORT.md).
+Tập lệnh e2e chỉ tạo rồi xóa cơ sở dữ liệu kiểm thử có tên riêng trên loopback. Xem [kế hoạch kiểm thử](../docs/testing/TEST_PLAN.md) và [báo cáo kiểm thử](../docs/testing/TEST_REPORT.md).

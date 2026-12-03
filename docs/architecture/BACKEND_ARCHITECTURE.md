@@ -1,23 +1,23 @@
-# Backend architecture
+# Kiến trúc backend
 
-## Runtime and layers
+## Môi trường chạy và các lớp
 
-NestJS TypeScript API, modular monolith, URI prefix `/api/v1`, MongoDB via Mongoose. Each module keeps controllers transport-focused, services responsible for business rules, and injected Mongoose models as data access. Keep DTOs separate from persistence schemas and response DTOs. Use feature-level providers rather than a generic repository abstraction for every model.
+API NestJS viết bằng TypeScript, theo kiến trúc modular monolith, tiền tố URI /api/v1, MongoDB qua Mongoose. Controller tập trung vào giao vận; service phụ trách quy tắc nghiệp vụ; model Mongoose được inject để truy cập dữ liệu. Tách DTO khỏi schema lưu trữ và DTO phản hồi. Dùng provider theo tính năng, không tạo lớp repository chung cho mọi model.
 
-Request path:
+Luồng xử lý request:
 
-1. Express platform setup: Helmet, CORS allowlist, request ID, cookie parser and JSON size limit.
-2. Global validation pipe: transform, whitelist and reject unknown fields.
-3. Authentication guard validates access JWT from HttpOnly cookie (and optionally bearer for non-browser tools); role guard protects admin routes.
-4. Controller parses validated DTO and calls a use-case service.
-5. Service checks ownership and domain rules, reads/writes Mongoose documents and emits audit/outbox records.
-6. Response mapper returns a safe API DTO; global exception filter emits the standard error envelope.
+1. Thiết lập nền tảng Express: Helmet, CORS allowlist, request ID, cookie parser và giới hạn kích thước JSON.
+2. Validation pipe toàn cục: chuyển kiểu, whitelist và từ chối trường không xác định.
+3. Guard xác thực JWT truy cập từ cookie HttpOnly (có thể nhận bearer cho công cụ không phải trình duyệt); role guard bảo vệ route admin.
+4. Controller nhận DTO đã kiểm tra và gọi service xử lý use case.
+5. Service kiểm tra quyền sở hữu/quy tắc domain, đọc/ghi tài liệu Mongoose và phát bản ghi audit/outbox.
+6. Mapper trả DTO API an toàn; exception filter toàn cục tạo phong bì lỗi chuẩn.
 
-## Component diagram
+## Sơ đồ thành phần
 
 ```mermaid
 flowchart TB
-  subgraph HTTP[NestJS HTTP layer]
+  subgraph HTTP[Lớp HTTP NestJS]
     MW[Helmet / CORS / request ID]
     VAL[Validation pipe]
     AUTH[JWT access guard]
@@ -25,7 +25,7 @@ flowchart TB
     C[Controllers]
     ERR[Exception filter]
   end
-  subgraph APP[Application / domain layer]
+  subgraph APP[Lớp ứng dụng/domain]
     AS[Auth service]
     CS[Content service]
     SS[Stream service]
@@ -34,11 +34,11 @@ flowchart TB
     PAY[Payment service]
     NS[Notification outbox service]
   end
-  subgraph DATA[Persistence adapters]
+  subgraph DATA[Adapter lưu trữ]
     MM[Mongoose models]
     DB[(MongoDB replica set)]
   end
-  EXT[Google / YouTube / SMTP / QR image endpoint]
+  EXT[Google / YouTube / SMTP / dịch vụ tạo ảnh QR]
   MW --> VAL --> AUTH --> ROLE --> C
   C --> AS & CS & SS & PS & OS & PAY
   AS & CS & SS & PS & OS & PAY --> MM --> DB
@@ -49,19 +49,19 @@ flowchart TB
   C --> ERR
 ```
 
-## Cross-cutting policy
+## Quy tắc dùng chung
 
-- DTOs accept only documented fields. `price`, `discountPrice`, `stock`, `total`, `paymentStatus`, `orderStatus`, `role`, and `userId` are never accepted on customer checkout/account writes.
-- Controllers return a DTO, not a Mongoose object. Schema `toJSON` transforms also remove password and token hashes as defense in depth.
-- Services use explicit Mongoose sessions for checkout and cancellation stock release. No parallel operations inside one transaction.
-- Password hashing, OAuth verification and refresh rotation belong to Auth. Order and Payment modules expose services to one another only through narrow methods.
-- `AdminModule` is a composition/route boundary, not a second source of business rules. It delegates to existing product/content/order/payment services.
-- The single admin identity is created/promoted only by a configured, verified email and/or Google subject. No admin creation API is exposed.
+- DTO chỉ nhận trường đã mô tả. Không nhận price, discountPrice, stock, total, paymentStatus, orderStatus, role hoặc userId từ thao tác checkout/tài khoản của khách.
+- Controller trả DTO, không trả đối tượng Mongoose. Transform toJSON của schema cũng loại password và token hash để phòng thủ nhiều lớp.
+- Service dùng Mongoose session rõ ràng cho checkout và hoàn tồn khi hủy. Không chạy song song thao tác trong cùng transaction.
+- Auth phụ trách hash mật khẩu, xác minh OAuth và luân chuyển refresh token. Order và Payment chỉ gọi nhau qua các phương thức hẹp được export.
+- AdminModule là ranh giới ghép route/thành phần, không tạo thêm nơi chứa quy tắc nghiệp vụ. Module này giao việc cho service sản phẩm/nội dung/đơn/thanh toán hiện có.
+- Danh tính admin duy nhất chỉ được tạo/nâng quyền bằng email đã xác minh và/hoặc Google subject đã cấu hình. Không mở API tạo admin.
 
-## API operations
+## Hoạt động API
 
-Controllers are grouped by resource. Public read endpoints remain unauthenticated. Admin endpoints are always guarded. Customer order history uses the session subject in server query. Guest order capability is a separate scope and does not authenticate a user generally.
+Controller được nhóm theo tài nguyên. Endpoint đọc công khai không cần xác thực; endpoint admin luôn có guard. Truy vấn lịch sử đơn của khách dùng subject trong phiên. Quyền truy cập đơn khách vãng lai là capability riêng, không xác thực người dùng nói chung.
 
-## Observability and resilience
+## Khả năng quan sát và độ bền vận hành
 
-JSON logs include request ID, route template, status, elapsed time and safe actor ID. Do not log passwords, cookies, authorization headers, guest capabilities, Google codes, bank evidence contents or full address by default. Health endpoint reports process and database readiness without exposing connection data. Provider failures map to explicit service-unavailable responses or a marked stale YouTube cache. Email failure does not roll back a committed order; it creates a retryable notification record.
+Log JSON có request ID, route template, status, thời gian xử lý và actor ID an toàn. Mặc định không ghi mật khẩu, cookie, authorization header, guest capability, mã Google, nội dung bằng chứng ngân hàng hoặc toàn bộ địa chỉ. Health endpoint báo trạng thái tiến trình/database mà không lộ thông tin kết nối. Lỗi nhà cung cấp trả service-unavailable rõ ràng hoặc đánh dấu cache YouTube cũ. Email lỗi không rollback đơn đã commit; tạo bản ghi thông báo có thể thử lại.

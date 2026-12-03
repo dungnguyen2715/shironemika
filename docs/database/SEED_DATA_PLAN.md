@@ -1,20 +1,20 @@
-# Seed data plan
+# Kế hoạch dữ liệu khởi tạo
 
-## Production
+## Môi trường production
 
-- Do not insert prototype customers, order histories, passwords, bank details or mock payment evidence into production.
-- Bootstrap the first admin through deployment configuration: exact verified Google email and/or Google subject. The app does not create an admin through public registration.
-- Create the singleton site-content document and initial catalog/CMS content from owner-approved production data. The checked-in mock copy contains `.mock` contact email, placeholder art, fabricated metrics and sample events; it is not approved production content.
-- Do not seed `stream_cache`; synchronize it from the configured YouTube channel.
-- Require actual bank beneficiary details through secret/config management before exposing checkout. Do not fall back to the fake Vietcombank name/account or fake QR graphic.
+- Không đưa khách hàng prototype, lịch sử đơn, mật khẩu, thông tin ngân hàng hoặc bằng chứng thanh toán mock vào production.
+- Khởi tạo admin đầu tiên bằng cấu hình triển khai: email Google chính xác đã xác minh và/hoặc Google subject. App không tạo admin qua đăng ký công khai.
+- Tạo tài liệu site-content singleton và nội dung catalog/CMS ban đầu từ dữ liệu production đã được chủ sở hữu duyệt. Nội dung mock trong source có email .mock, ảnh placeholder, số liệu dựng và sự kiện mẫu; chưa được duyệt để đưa lên thật.
+- Không seed stream_cache; đồng bộ từ YouTube channel đã cấu hình.
+- Phải có thông tin ngân hàng thụ hưởng thật qua secret/config management trước khi mở checkout. Không dùng tên/tài khoản Vietcombank giả hoặc ảnh QR giả.
 
-## Development/demo
+## Phát triển/demo
 
-- An opt-in seed script may load the seven catalog fixtures and site/event/news/achievement content from `frontend/src/shared/data/mockShop.ts` and `frontend/src/shared/data/mockContent.ts` into a development database. Mark all records as demo and keep the connection URI development-only.
-- Do not create demo orders or customer identities by default. If visual testing needs them, use an explicitly named `seed:demo-orders` command and non-routable example emails.
-- Make seed operations idempotent by stable fixture identifiers and never reset an existing database implicitly.
-- Never seed passwords, OAuth identity, live transfer instructions, settlement status or real customer information.
+- Script seed tùy chọn có thể nhập bảy fixture sản phẩm và nội dung site/event/news/achievement từ frontend/src/shared/data/mockShop.ts và mockContent.ts vào database phát triển. Đánh dấu mọi bản ghi là demo và chỉ dùng connection URI phát triển.
+- Mặc định không tạo đơn hoặc danh tính khách demo. Nếu kiểm tra giao diện cần dữ liệu, dùng lệnh seed:demo-orders được đặt tên rõ ràng và email ví dụ không thể gửi thật.
+- Seed phải idempotent theo fixture ID ổn định và không tự reset database đang có.
+- Không seed mật khẩu, OAuth identity, hướng dẫn chuyển tiền thật, trạng thái đã kết toán hoặc dữ liệu khách thật.
 
-## Migration
+## Chuyển đổi dữ liệu
 
-MongoDB has no automatic relational migration plan in this design. Keep ordered, reviewed TypeScript migration scripts for production changes; each script must be idempotent, logged and have a backup/rollback strategy. For schema changes, deploy compatible readers first, backfill, then remove old fields in a later release. Do not rely on Mongoose `syncIndexes()` as a production migration; create/drop indexes deliberately and monitor impact.
+Thiết kế này không có kế hoạch chuyển đổi quan hệ tự động trong MongoDB. Duy trì script migration TypeScript theo thứ tự và được rà soát; mỗi script phải idempotent, có log và chiến lược backup/rollback. Khi đổi schema, triển khai reader tương thích trước, backfill sau, rồi phát hành riêng để bỏ field cũ. Không dùng Mongoose syncIndexes() làm migration production; tạo/xóa index có chủ đích và theo dõi tác động.

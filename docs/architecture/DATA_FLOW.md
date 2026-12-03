@@ -1,80 +1,80 @@
-# Data flow and system diagrams
+# Luồng dữ liệu và sơ đồ hệ thống
 
-See `SYSTEM_DESIGN.md` for the system boundary and `MODULE_DESIGN.md` for module ownership.
+Xem SYSTEM_DESIGN.md để biết ranh giới hệ thống và MODULE_DESIGN.md để biết trách nhiệm từng module.
 
-## Authentication sequence
+## Trình tự xác thực
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser
+  participant B as Trình duyệt
   participant A as NestJS Auth
   participant G as Google OIDC
   participant M as MongoDB
   B->>A: GET /auth/google
-  A->>A: Generate state and nonce; short-lived HttpOnly cookie
-  A-->>B: 302 Google authorization URL
-  B->>G: Authenticate and consent
-  G-->>A: Callback code + state
-  A->>A: Compare state; exchange code; verify ID token issuer/audience/signature/nonce
-  A->>M: Upsert by Google subject; set role only from server config
-  A->>M: Store hashed refresh session
-  A-->>B: Secure access/refresh cookies; redirect to frontend
+  A->>A: Tạo state và nonce; cookie HttpOnly thời hạn ngắn
+  A-->>B: 302 URL xác thực Google
+  B->>G: Xác thực và đồng ý
+  G-->>A: Callback kèm code và state
+  A->>A: So sánh state; đổi code; kiểm tra issuer/audience/signature/nonce của ID token
+  A->>M: Upsert theo Google subject; role chỉ lấy từ cấu hình server
+  A->>M: Lưu phiên refresh dạng hash
+  A-->>B: Cookie truy cập/refresh an toàn; chuyển hướng về frontend
 ```
 
-## Checkout sequence
+## Trình tự checkout
 
 ```mermaid
 sequenceDiagram
-  participant B as React checkout
+  participant B as Checkout React
   participant O as Orders service
   participant P as Product/payment models
-  participant M as MongoDB replica set
+  participant M as MongoDB
   participant N as Notification outbox
-  B->>O: POST /orders/checkout + IDs/quantities + address + idempotency key
-  O->>O: Validate DTO and contact; ignore client totals
-  O->>M: Start transaction
-  O->>P: Read active product price and stock
-  O->>O: Compute snapshot, discount and subtotal
-  O->>M: Conditional stock decrement; fail if stock would be negative
-  O->>M: Create order, payment instruction/status and notification outbox
+  B->>O: POST /orders/checkout + ID/số lượng + địa chỉ + idempotency key
+  O->>O: Kiểm tra DTO/liên hệ; bỏ qua tổng tiền từ client
+  O->>M: Bắt đầu transaction
+  O->>P: Đọc giá và tồn sản phẩm đang bán
+  O->>O: Tính bản chụp, giảm giá và tạm tính
+  O->>M: Trừ tồn có điều kiện; lỗi nếu tồn không đủ
+  O->>M: Tạo đơn, trạng thái/hướng dẫn thanh toán và notification outbox
   O->>M: Commit transaction
-  O-->>B: Order, guest capability if applicable, QR instructions and status
-  N-->>M: Send email asynchronously; record delivered/failed
+  O-->>B: Đơn, guest capability nếu có, hướng dẫn QR và trạng thái
+  N-->>M: Gửi email bất đồng bộ; ghi trạng thái thành công/thất bại
 ```
 
-## Payment verification sequence
+## Trình tự xác minh thanh toán
 
 ```mermaid
 sequenceDiagram
-  participant B as Guest/customer
+  participant B as Khách/khách hàng
   participant A as API
   participant M as Mika/admin
   participant DB as MongoDB
-  B->>A: POST own order transfer-submitted
-  A->>A: Verify member ownership or scoped guest capability
-  A->>DB: Record report; payment = pending_verification
-  M->>A: PATCH admin order payment verification with amount/reference
-  A->>A: Require admin; compare observed and expected amount; validate transition
+  B->>A: POST báo đã chuyển tiền cho đơn của mình
+  A->>A: Xác minh user sở hữu hoặc guest capability đúng phạm vi
+  A->>DB: Ghi nhận lời báo; payment = pending_verification
+  M->>A: PATCH admin xác minh thanh toán kèm số tiền/mã tham chiếu
+  A->>A: Bắt buộc admin; so số tiền thực nhận/dự kiến; kiểm tra chuyển trạng thái
   alt Amount and reference match
-    A->>DB: Record verifier/time/ref; payment = paid; audit event
+    A->>DB: Ghi người/thời điểm/mã tham chiếu; payment = paid; thêm audit event
   else Mismatch
-    A->>DB: Record mismatch note; remain pending_verification
+    A->>DB: Ghi chú sai lệch; giữ pending_verification
   end
-  A-->>M: Safe updated DTO and audit history
+  A-->>M: DTO cập nhật an toàn và lịch sử audit
 ```
 
-## Public content / admin management flow
+## Luồng nội dung công khai / admin quản lý
 
 ```mermaid
 flowchart LR
-  V[Public browser] -->|GET published DTO| C[Content API]
+  V[Trình duyệt công khai]
   C --> D[(MongoDB content docs)]
-  A[Mika browser] -->|authenticated PUT/POST/PATCH| G[JWT + admin guard]
+  A[Trình duyệt Mika]
   G --> S[Content/Product service]
   S -->|validate localized fields / business rules| D
-  D --> S -->|safe response| A
+  D --> S -->|phản hồi an toàn| A
 ```
 
-## Order lifecycle
+## Vòng đời đơn hàng
 
-Order fulfillment and payment are independent dimensions. Suggested fulfillment: `pending_payment -> pending -> confirmed -> packing -> shipped -> completed`, with audited admin cancellation from allowed states. Payment: `unpaid -> pending_verification -> paid`, or remain pending on mismatch. There is no in-site refund state because returns/refunds are handled offline. `pending_payment` is the proposed pre-transfer reservation state; its expiry rule is not confirmed.
+Xử lý đơn và thanh toán là hai trạng thái độc lập. Vòng đời xử lý đề xuất: pending_payment -> pending -> confirmed -> packing -> shipped -> completed, admin có thể hủy với audit trong trạng thái cho phép. Thanh toán: unpaid -> pending_verification -> paid, hoặc vẫn chờ nếu có sai lệch. Website không có trạng thái hoàn tiền vì đổi/trả xử lý ngoài hệ thống. pending_payment là trạng thái đề xuất trước khi giữ hàng; thời hạn chưa được quyết định.

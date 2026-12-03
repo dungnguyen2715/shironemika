@@ -1,44 +1,44 @@
-# MongoDB database design
+# Thiết kế cơ sở dữ liệu MongoDB
 
-## Design goals
+## Mục tiêu thiết kế
 
-Design is based on actual prototype access patterns: public content reads; product catalog/detail; checkout by product ID; customer order history; admin customer/order views; CMS CRUD; and read-only Stream cache. MongoDB is used as a document store, not mapped into normalized relational tables.
+Thiết kế dựa trên cách prototype thực sự truy cập dữ liệu: đọc nội dung công khai; xem danh mục/chi tiết sản phẩm; checkout theo product ID; khách xem lịch sử đơn; admin xem khách/đơn; CRUD CMS; cache Stream chỉ đọc. MongoDB được dùng như kho tài liệu, không chuẩn hóa thành bảng quan hệ.
 
-## Collections
+## Các collection
 
-1. `users` — customer identity, role, profile and password hash (never provider tokens).
-2. `sessions` — rotating hashed refresh-session records with expiry.
-3. `site_contents` — one localized singleton for editable homepage/about/profile/social values.
-4. `news`, `achievements`, `events` — small, public CMS lists with draft/published/archive state.
-5. `products` — catalog, localized copy, image URLs, current price/discount and available stock.
-6. `orders` — fulfillment state, immutable customer/address/item snapshots, idempotency key and status history.
-7. `payments` — one bank-transfer verification record per order, expected/paid amount and manual audit history.
-8. `notification_logs` — email outbox delivery state keyed by order event; payload is reconstructed from the order.
-9. `stream_cache` — channel/video/playlist metadata copied from YouTube with fetched/stale timestamps.
-10. `audit_logs` — append-only admin/payment/inventory changes and actor/reason.
+1. users — danh tính, role, hồ sơ khách hàng và password hash (không lưu token provider).
+2. sessions — bản ghi refresh session hash được luân chuyển, có thời hạn.
+3. site_contents — một tài liệu singleton đa ngôn ngữ cho nội dung trang chủ/giới thiệu/hồ sơ/liên kết có thể chỉnh sửa.
+4. news, achievements, events — các danh sách CMS công khai gọn, có trạng thái nháp/đã đăng/lưu trữ.
+5. products — danh mục, nội dung đa ngôn ngữ, URL ảnh, giá/giảm giá hiện tại và tồn khả dụng.
+6. orders — trạng thái xử lý, bản chụp bất biến của khách/địa chỉ/sản phẩm, idempotency key và lịch sử trạng thái.
+7. payments — một bản ghi xác minh chuyển khoản cho mỗi đơn, số tiền dự kiến/đã nhận và lịch sử kiểm toán thủ công.
+8. notification_logs — trạng thái gửi outbox email theo sự kiện đơn; payload được dựng lại từ đơn.
+9. stream_cache — metadata kênh/video/playlist lấy từ YouTube cùng thời điểm cập nhật/hết hạn.
+10. audit_logs — ghi nối tiếp các thay đổi admin/thanh toán/tồn cùng actor/lý do.
 
-`carts`, `categories`, `variants`, `discounts`, `media_assets` and separate `inventory` are intentionally absent: current cart is local, categories are fixed, product variants and vouchers are excluded, images are paths/URLs, and one product has one stock counter.
+Không tạo carts, categories, variants, discounts, media_assets hoặc collection inventory riêng: giỏ hiện lưu cục bộ, danh mục cố định, không có biến thể/voucher, ảnh là đường dẫn/URL và mỗi sản phẩm có một bộ đếm tồn.
 
-## Embedding/reference choices
+## Lựa chọn nhúng/tham chiếu
 
-- **Embed** all localized strings inside their owning CMS/product document; they are read together by the UI and edited as one form.
-- **Embed** item, customer and address snapshots, plus fulfillment status events, in `orders`. These are immutable transaction facts and support history even after product/user edits or archive.
-- **Reference** `orders.userId` to `users` for registered order history; leave it absent for a guest. Do not use an email reference as authorization.
-- **Reference** `payments.orderId` to `orders` and enforce one payment record per order. Payment verification has its own access pattern and audit state.
-- **Reference** `sessions.userId` to `users`; session records have TTL expiration and are independently revoked/rotated.
-- **Reference** notification and audit records to orders/products/users with ObjectIds while snapshotting the operational actor/type/reason. Avoid duplicate order payload blobs.
-- **Cache** YouTube source data with source IDs and freshness; cache is replaceable and never editable by Admin.
+- **Nhúng** chuỗi đa ngôn ngữ trong tài liệu CMS/sản phẩm sở hữu chúng; UI đọc và sửa chúng cùng nhau trong một form.
+- **Nhúng** snapshot dòng hàng, khách, địa chỉ cùng sự kiện trạng thái giao hàng vào orders. Đây là dữ kiện giao dịch bất biến; lịch sử vẫn chính xác sau khi sửa/lưu trữ sản phẩm hoặc user.
+- Tham chiếu orders.userId tới users cho lịch sử thành viên; để trống với khách vãng lai. Không dùng email để cấp quyền truy cập.
+- Tham chiếu payments.orderId tới orders và giới hạn một payment mỗi đơn. Payment có cách truy vấn, actor xác minh và trạng thái kiểm toán riêng.
+- Tham chiếu sessions.userId tới users; session có TTL riêng và có thể bị thu hồi/luân chuyển độc lập.
+- Tham chiếu notification/audit tới order/product/user bằng ObjectId; lưu actor/loại/lý do vận hành dạng snapshot. Tránh lặp toàn bộ payload đơn.
+- **Cache** dữ liệu YouTube cùng source ID và thời điểm cập nhật; cache có thể dựng lại và admin không chỉnh sửa.
 
-## Consistency boundaries
+## Ranh giới nhất quán dữ liệu
 
-Checkout must atomically validate/decrement each product stock count and create its order, payment and notification outbox record. Use a MongoDB transaction and conditional update filter `stock >= quantity`; the transaction aborts if any item is absent, inactive or short. A replica set is required (including local development). Admin cancellation that restores available stock must similarly atomically transition the order and restore each eligible item once. Stock updates by Mika are atomic `$inc` operations and recorded in `audit_logs`.
+Checkout phải kiểm tra/trừ tồn từng sản phẩm và tạo order, payment, notification outbox trong một thao tác nguyên tử. Dùng MongoDB transaction và điều kiện stock >= quantity; transaction hủy nếu thiếu hàng, sản phẩm ngừng hoạt động hoặc không đủ tồn. Cần replica set, kể cả môi trường phát triển. Hủy đơn admin có hoàn tồn phải chuyển trạng thái đơn và hoàn từng dòng đủ điều kiện trong cùng transaction, chỉ một lần. Mika điều chỉnh tồn bằng $inc nguyên tử và ghi audit_logs.
 
-The browser's subtotal is never accepted. Product price and discount are read under the checkout transaction, then copied into order items. Payment expected amount equals the item subtotal; delivery cost is negotiated separately and omitted, per brief.
+Không nhận tạm tính từ trình duyệt. Đọc giá/giảm giá sản phẩm trong transaction checkout rồi lưu vào dòng hàng của đơn. Số tiền dự kiến thanh toán bằng tạm tính sản phẩm; phí giao hàng được thỏa thuận riêng và không tính theo bản mô tả.
 
-## Money and time
+## Tiền tệ và thời gian
 
-Money uses integer Vietnamese dong (`Number` with safe-integer validation); no fractional currency is needed. Store timestamps as BSON UTC dates. Present localized date/time in React; do not persist locale-formatted strings like the current mock's `2026-12-02 10:08`.
+Tiền dùng số nguyên đồng Việt Nam (Number, có kiểm tra safe integer); không cần đơn vị tiền lẻ. Lưu thời gian dạng BSON UTC date. React hiển thị ngày/giờ theo locale; không lưu chuỗi đã định dạng theo locale như dữ liệu mock hiện tại 2026-12-02 10:08.
 
-## Transaction deployment condition
+## Điều kiện triển khai transaction
 
-Use MongoDB Atlas or another transaction-capable replica set for any environment running checkout. Standalone `mongod` cannot satisfy this consistency requirement. Transaction callbacks must run operations sequentially, not with `Promise.all`. If the eventual host cannot provide replica sets, revisit the design before accepting payments rather than silently switching to partial writes.
+Dùng MongoDB Atlas hoặc replica set hỗ trợ transaction cho mọi môi trường checkout. mongod chạy standalone không đáp ứng yêu cầu nhất quán này. Callback transaction phải chạy tuần tự, không dùng Promise.all. Nếu host tương lai không hỗ trợ replica set, cần xem lại thiết kế trước khi nhận tiền thay vì âm thầm ghi dữ liệu một phần.

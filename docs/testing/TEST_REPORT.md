@@ -1,28 +1,28 @@
-# Backend test report
+# Báo cáo kiểm thử backend
 
-**Date:** 2026-12-03
-**Scope:** New `backend/` service and the requested transactional checkout/security behavior. The React prototype was audited but not changed.
+**Ngày:** 2026-12-03
+**Phạm vi:** Dịch vụ backend mới và các yêu cầu checkout/bảo mật có giao dịch. Prototype React đã được rà soát nhưng không chỉnh sửa.
 
-## Results
+## Kết quả
 
-- `npm test` — passed: 3 unit tests, 0 failures; strict TypeScript build completed.
-- `npm run typecheck` — passed.
-- `npm run test:e2e` — passed against a temporary MongoDB single-node replica set on `127.0.0.1:27018`.
-- JavaScript syntax check for `scripts/e2e-smoke.mjs` — passed.
+- `npm test` — đạt: 3 kiểm thử unit, không có lỗi; hoàn tất biên dịch TypeScript nghiêm ngặt.
+- `npm run typecheck` — đạt.
+- `npm run test:e2e` — đạt khi chạy với replica set MongoDB một node tạm tại `127.0.0.1:27018`.
+- Kiểm tra cú pháp JavaScript cho `scripts/e2e-smoke.mjs` — đạt.
 
-The e2e run verified public catalog and health routes, guest-header CORS preflight, blocked unauthenticated admin access, login and registration, admin product/content writes, guest-order capability scoping, signed-in user isolation, server-calculated discounted checkout amount, transfer memo/QR parameters, idempotent replay and conflicting replay, buyer report remaining `pending_verification`, customer DTOs omitting staff notes and bank references, mismatched manual verification rejection, correct admin payment settlement, invalid status jump rejection, confirmation after payment, unpaid cancellation with stock return, dashboard paid subtotal, payment filtering, notification outbox writes, immediate access-token invalidation after logout, and competing checkouts not overselling inventory. A second configuration with bank details removed returned `503` and left stock/orders/payments unchanged.
+Lượt chạy e2e đã xác minh các route danh mục công khai và tình trạng dịch vụ; preflight CORS có guest header; chặn truy cập quản trị chưa xác thực; đăng nhập và đăng ký; ghi sản phẩm/nội dung bằng tài khoản quản trị; giới hạn quyền theo đơn của khách; cô lập dữ liệu người dùng đã đăng nhập; số tiền checkout có giảm giá do máy chủ tính; mã chuyển khoản/tham số QR; phát lại idempotent và phát lại xung đột; báo cáo của người mua vẫn ở trạng thái pending_verification; DTO khách hàng không lộ ghi chú nhân viên và tham chiếu ngân hàng; từ chối xác minh thủ công sai; quản trị viên xác nhận thanh toán đúng; từ chối bước nhảy trạng thái không hợp lệ; chỉ xác nhận đơn sau thanh toán; hủy đơn chưa thanh toán và hoàn tồn kho; tổng đã thanh toán trên dashboard; lọc thanh toán; ghi hàng đợi thông báo; vô hiệu hóa access token ngay sau khi đăng xuất; và ngăn các checkout đồng thời bán vượt tồn kho. Một cấu hình thứ hai bỏ thông tin ngân hàng trả 503 và không thay đổi tồn kho/đơn hàng/thanh toán.
 
-The test harness uses isolated throwaway database names and removes those databases on completion. No real bank, email or Google service was called.
+Bộ chạy kiểm thử dùng tên cơ sở dữ liệu tạm biệt lập và xóa chúng khi hoàn tất. Không gọi dịch vụ ngân hàng, email hoặc Google thật.
 
-## Fixes made during verification
+## Các sửa đổi trong quá trình xác minh
 
-- Replaced numeric validators on text fields with string-length validators.
-- Declared the nullable session timestamp explicitly for Mongoose schema construction.
-- Converted hydrated product/content writes and payment/order transaction results to plain response DTOs so Mongoose internals cannot leak into JSON serialization.
-- Made session revocation effective immediately in the access-token guard.
-- Aligned credentialed CORS and cookie policy with guest checkout and cross-site deployment settings.
-- Removed duplicate index declarations and deprecated Mongoose `new: true` options.
+- Thay validator số trên các trường văn bản bằng validator độ dài chuỗi.
+- Khai báo tường minh dấu thời gian phiên có thể là null để tạo schema Mongoose.
+- Chuyển kết quả ghi sản phẩm/nội dung đã hydrate và kết quả giao dịch thanh toán/đơn hàng thành DTO phản hồi thuần để nội bộ Mongoose không bị lộ khi tuần tự hóa JSON.
+- Đảm bảo thu hồi phiên có hiệu lực ngay trong access-token guard.
+- Đồng bộ CORS có thông tin xác thực và chính sách cookie với guest checkout và triển khai cross-site.
+- Xóa khai báo index trùng lặp và tùy chọn Mongoose `new: true` đã lỗi thời.
 
-## Remaining verification
+## Việc cần xác minh còn lại
 
-Owner credentials and approved configuration are still needed for Google OAuth, SMTP and YouTube checks. Real QR details/provider, production browser origins, unpaid-order expiration, and deployment/restore testing remain release tasks. The frontend is not yet connected to these endpoints.
+Cần thông tin xác thực và cấu hình đã được chủ sở hữu duyệt để kiểm tra Google OAuth, SMTP và YouTube. Thông tin QR/ngân hàng thật, origin trình duyệt production, thời hạn hết hạn đơn chưa thanh toán và kiểm thử triển khai/khôi phục vẫn là các việc cần hoàn tất trước khi phát hành. Frontend chưa được kết nối với các endpoint này.

@@ -1,8 +1,8 @@
-# User journeys and business workflows
+# Hành trình người dùng và quy trình nghiệp vụ
 
-The solid behaviors below are Confirmed by `frontend/src/` and `PROJECT_BRIEF.md`. The backend processing shown is Proposed to make the same flow safe. Unknown operating policy is called out in `BUSINESS_RULES.md`.
+Các hành vi đã xác nhận dưới đây dựa trên frontend/src/ và PROJECT_BRIEF.md. Xử lý backend minh họa là đề xuất để quy trình an toàn hơn. Chính sách vận hành chưa rõ được ghi trong BUSINESS_RULES.md.
 
-## Browse and checkout
+## Duyệt sản phẩm và checkout
 
 ```mermaid
 flowchart TD
@@ -23,9 +23,9 @@ flowchart TD
   M --> Z[Mika verifies bank record and advances order]
 ```
 
-**Trigger/input:** customer submits product IDs/quantities and name, phone, email, province, ward, address. Current UI cart stays in browser. **Rules:** backend re-reads active products, effective prices and stock; ignores client price/subtotal; shipping remains unpriced and excluded; one idempotency key per checkout attempt. **Writes:** order snapshot, payment instruction state and stock reservation in one Mongo transaction. **Errors:** malformed contact, inactive product, insufficient stock, duplicate/replayed request, DB transaction failure, or payment configuration missing. The last case must fail before displaying a false QR.
+**Kích hoạt/đầu vào:** khách gửi product ID/số lượng, tên, điện thoại, email, tỉnh, phường và địa chỉ. Giỏ hiện tại vẫn nằm trong trình duyệt. **Quy tắc:** backend đọc lại sản phẩm đang bán, giá áp dụng và tồn; bỏ qua giá/tạm tính do client gửi; chưa tính phí giao hàng; mỗi lần checkout có một idempotency key. **Ghi dữ liệu:** bản chụp đơn, trạng thái hướng dẫn thanh toán và giữ tồn trong một Mongo transaction. **Lỗi:** liên hệ sai định dạng, sản phẩm ngừng bán, thiếu tồn, yêu cầu trùng/phát lại, lỗi transaction hoặc thiếu cấu hình thanh toán. Trường hợp cuối phải dừng trước khi hiển thị QR giả.
 
-## Guest order access and customer account
+## Truy cập đơn khách vãng lai và tài khoản khách hàng
 
 ```mermaid
 sequenceDiagram
@@ -44,9 +44,9 @@ sequenceDiagram
   A-->>C: Set HttpOnly session cookies; redirect to account
 ```
 
-Google sign-in is proposed from the real Account page button. The prototype's fixed mock login is not evidence of an existing OAuth integration. Email/password login is present only as UI; implementation supports it as a proposed real account path. Guest order claiming is **Unknown**; do not silently attach orders by email. A verified-email challenge or explicit one-time claim policy is needed.
+Đăng nhập Google được đề xuất dựa trên nút ở trang Account thật. Đăng nhập mock cố định của prototype không chứng minh đã có OAuth. Đăng nhập email/mật khẩu hiện chỉ là UI; có thể triển khai thành luồng tài khoản thật. Cách nhận đơn khách vãng lai vẫn **Chưa rõ**; không tự gắn đơn theo email. Cần xác minh email hoặc chính sách claim một lần rõ ràng.
 
-## Admin content/product management
+## Admin quản lý nội dung/sản phẩm
 
 ```mermaid
 flowchart TD
@@ -59,9 +59,9 @@ flowchart TD
   DB --> O[Return safe response DTO]
 ```
 
-Admin product changes include category, localized title/description, price, optional lower discount price, stock, media URLs and active/archive state. Content actions map to homepage/About, news, achievements and events. Product archive preserves old order snapshots. Media upload is not implemented or required by the source.
+Thay đổi sản phẩm của admin gồm danh mục, tên/mô tả đa ngôn ngữ, giá, giá giảm thấp hơn tùy chọn, tồn, URL media và trạng thái hoạt động/lưu trữ. Thao tác nội dung gồm trang chủ/Giới thiệu, tin tức, thành tựu và sự kiện. Lưu trữ sản phẩm giữ nguyên bản chụp trong đơn cũ. Source không có và không yêu cầu tải media lên.
 
-## Payment verification and order lifecycle
+## Xác minh thanh toán và vòng đời đơn hàng
 
 ```mermaid
 stateDiagram-v2
@@ -75,8 +75,8 @@ stateDiagram-v2
   pending_verification --> cancelled: admin cancels with reason
 ```
 
-Payment has its own lifecycle: `unpaid -> pending_verification -> paid`; Mika alone sets `paid`, recording expected/observed amount, verifier, timestamp and transaction reference/evidence note. A mismatch stays pending and is resolved manually. Fulfillment is `pending -> confirmed -> packing -> shipped -> completed`; cancellation is an audited admin action. The combined labels above show the two timelines together, not a single status field. Refund/return is outside the website scope.
+Thanh toán có vòng đời riêng: unpaid -> pending_verification -> paid; chỉ Mika đặt paid sau khi ghi số tiền dự kiến/nhận được, người xác minh, thời điểm và mã giao dịch/ghi chú bằng chứng. Sai lệch vẫn chờ xác minh để xử lý thủ công. Xử lý đơn đi theo pending -> confirmed -> packing -> shipped -> completed; hủy đơn là thao tác admin có audit. Các nhãn kết hợp phía trên thể hiện hai dòng trạng thái riêng, không phải một trường duy nhất. Website không xử lý hoàn tiền/đổi trả.
 
-## Email notification
+## Thông báo email
 
-Confirmed requirement: after order placement, email Mika the order, customer contact, item snapshot, subtotal and payment state; no customer email is required. Proposed: store an outbox/notification record with the order and deliver asynchronously; mark sent/failed and support safe retry. SMTP/provider and sender are Unknown. Do not put bank credentials, passwords, tokens or unnecessary identity data in the notification.
+Yêu cầu đã xác nhận: sau khi đặt hàng, gửi email cho Mika gồm đơn hàng, liên hệ khách, bản chụp sản phẩm, tạm tính và trạng thái thanh toán; không cần email cho khách. Đề xuất: lưu bản ghi outbox/thông báo cùng đơn rồi gửi bất đồng bộ; đánh dấu gửi thành công/thất bại và hỗ trợ thử lại an toàn. SMTP/nhà cung cấp/người gửi chưa rõ. Không đưa thông tin ngân hàng, mật khẩu, token hoặc dữ liệu cá nhân không cần thiết vào email.

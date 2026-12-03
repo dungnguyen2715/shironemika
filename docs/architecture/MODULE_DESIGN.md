@@ -1,28 +1,28 @@
-# NestJS module design
+# Thiết kế module NestJS
 
-| Module | Responsibility | Controllers / services | Collections | Dependencies |
+| Module | Trách nhiệm | Controllers / services | Collections | Phụ thuộc |
 |---|---|---|---|---|
-| App / Config | Configuration, database, global pipes/filters/guards, health, Swagger | `HealthController` | none | Config, Mongoose, Common |
-| Common | Auth decorators, guards, error envelope, logging/interceptors, shared DTO helpers | cross-cutting providers | none | Config |
-| Auth | Google OIDC, email/password, access/refresh sessions, logout, current user | `AuthController`, `AuthService`, `SessionService` | users, sessions | Users, JWT, Google Auth Library |
-| Users | Customer profile, safe customer/admin directory views and configured bootstrap identity | `UsersController`, `UsersService` | users, orders | Auth, Orders (read service) |
-| Content | Public site singleton, news, achievements, events; protected content editing | `ContentController`, `ContentService` | site_contents, news, achievements, events | Auth guard |
-| Stream | YouTube Data API client, query mapping, cache and freshness/fallback | `StreamController`, `StreamService`, provider adapter | stream_cache | Config; no admin dependency |
-| Products | Public catalog/detail and admin CRUD/archive/stock adjustments | `ProductsController`, `ProductsService` | products | Auth / Admin guard |
-| Orders | Checkout validation, idempotency, snapshots, inventory transaction, own/guest/admin order reads and lifecycle | `OrdersController`, `OrdersService` | orders, products, payments, notification_logs | Products, Payments, Notifications |
-| Payments | Payment instruction builder; buyer transfer self-report; manual admin verification | `PaymentsController`, `PaymentsService` | payments, orders | Auth, Config |
-| Notifications | Order email outbox, provider transport, failure/retry bookkeeping | `NotificationsService`, worker/processor | notification_logs | Config, SMTP adapter |
-| Admin | Route composition/authorization boundary for Mika's dashboard | No independent domain controller required where feature controllers are clearer | none | Users, Content, Products, Orders, Payments |
+| App / Config | Cấu hình, database, pipe/filter/guard toàn cục, health, Swagger | HealthController | không có | Config, Mongoose, Common |
+| Common | Auth decorator, guard, phong bì lỗi, logging/interceptor, DTO helper dùng chung | provider dùng xuyên module | không có | Config |
+| Auth | Google OIDC, email/mật khẩu, phiên truy cập/refresh, đăng xuất, user hiện tại | AuthController, AuthService, SessionService | users, sessions | Users, JWT, Google Auth Library |
+| Users | Hồ sơ khách hàng, danh bạ an toàn cho khách/admin và identity khởi tạo theo cấu hình | UsersController, UsersService | users, orders | Auth, Orders (service đọc) |
+| Content | Site singleton công khai, tin tức, thành tựu, sự kiện; chỉnh sửa nội dung được bảo vệ | ContentController, ContentService | site_contents, news, achievements, events | Auth guard |
+| Stream | Client YouTube Data API, ánh xạ truy vấn, cache và dự phòng theo độ mới | StreamController, StreamService, provider adapter | stream_cache | Config; không phụ thuộc admin |
+| Products | Danh sách/chi tiết công khai và CRUD/lưu trữ/điều chỉnh tồn của admin | ProductsController, ProductsService | products | Auth / Admin guard |
+| Orders | Kiểm tra checkout, idempotency, bản chụp, transaction tồn kho, đọc đơn của chủ/khách/admin và vòng đời | OrdersController, OrdersService | orders, products, payments, notification_logs | Products, Payments, Notifications |
+| Payments | Tạo hướng dẫn thanh toán; khách tự báo đã chuyển; admin xác minh thủ công | PaymentsController, PaymentsService | payments, orders | Auth, Config |
+| Notifications | Outbox email đơn, gửi qua provider, ghi nhận lỗi/thử lại | NotificationsService, worker/processor | notification_logs | Config, SMTP adapter |
+| Admin | Ranh giới ghép route/phân quyền cho dashboard của Mika | Không cần controller domain riêng nếu controller tính năng phù hợp hơn | không có | Users, Content, Products, Orders, Payments |
 
-## Intentionally omitted modules
+## Các module chủ ý không tạo
 
-- No Cart module/collection: the prototype cart is local and only checkout needs server validation.
-- No Category module: four categories are a fixed product enum in the brief.
-- No Inventory collection: a single stock count belongs on a product; transactional `$inc` and adjustment log prevent negative stock.
-- No Discounts module: only one product-level discount price is evidenced; no voucher or promotion rules exist.
-- No Uploads/MediaAssets: no upload action or storage service exists; CMS takes URL/static asset references.
-- No payment gateway module or bank webhook: none is selected or authorized by the brief.
+- Không có module/collection Cart: giỏ prototype nằm cục bộ, chỉ checkout cần server kiểm tra.
+- Không có module Category: bốn danh mục cố định theo bản mô tả.
+- Không có collection Inventory: một bộ đếm tồn thuộc về sản phẩm; cập nhật $inc trong transaction và adjustment log ngăn tồn âm.
+- Không có module Discounts: chỉ có giá giảm ở cấp sản phẩm; chưa có quy tắc voucher/khuyến mãi.
+- Không có Uploads/MediaAssets: không có thao tác tải lên hay dịch vụ lưu trữ; CMS nhận URL/đường dẫn tài nguyên tĩnh.
+- Chưa có module cổng thanh toán hay webhook ngân hàng: theo bản mô tả chưa chọn/cho phép tích hợp nào.
 
-## Dependency direction
+## Hướng phụ thuộc
 
-HTTP controllers depend on application services. Domain services may use model providers and narrow exported provider methods. Products does not import Orders. Orders owns the checkout transaction and updates Product stock through the model within that transaction; it creates Payment and notification records in the same transaction. Notifications performs delivery after commit. Auth issues identity, but content and products do not depend on OAuth provider internals.
+HTTP controller phụ thuộc application service. Domain service có thể dùng model provider và phương thức hẹp được export. Products không import Orders. Orders sở hữu transaction checkout, cập nhật tồn Product bằng model trong transaction, đồng thời tạo Payment và notification record. Notifications gửi sau khi commit. Auth quản lý danh tính; Content và Products không phụ thuộc chi tiết nội bộ OAuth.

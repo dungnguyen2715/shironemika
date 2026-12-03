@@ -1,36 +1,36 @@
-# API error handling
+# Xử lý lỗi API
 
-## Error envelope
+## Phong bì lỗi
 
-All errors use:
+Mọi lỗi đều dùng cấu trúc sau:
 
     {
       "error": {
         "code": "INSUFFICIENT_STOCK",
-        "message": "One or more items are no longer available in the requested quantity.",
+        "message": "Một hoặc nhiều sản phẩm không còn đủ số lượng được yêu cầu.",
         "details": [{"field": "items.0.quantity", "code": "stock_changed"}],
         "requestId": "..."
       }
     }
 
-`message` is safe for display or localization; `code` is stable for UI behavior. Do not return stack traces, Mongo error strings, secrets or documents.
+Trường message an toàn để hiển thị hoặc dịch; code ổn định để giao diện xử lý. Không trả stack trace, chuỗi lỗi Mongo, secret hoặc tài liệu database.
 
-## Expected codes
+## Các mã lỗi dự kiến
 
-| HTTP | Code | Frontend handling |
+| HTTP | Code | Cách frontend xử lý |
 |---:|---|---|
-| 400 | `VALIDATION_FAILED` | Show field-specific validation; preserve form values. |
-| 400 | `INVALID_QUERY` | Reset invalid filter or show a simple retry message. |
-| 401 | `AUTH_REQUIRED` / `INVALID_CREDENTIALS` | Sign in or show a generic credential error. |
-| 403 | `FORBIDDEN` / `CSRF_FAILED` | Stop mutation; do not retry automatically. |
-| 404 | `NOT_FOUND` | Render existing not-found state. For foreign orders, avoid confirming existence. |
-| 409 | `INSUFFICIENT_STOCK` | Refresh product/cart and ask customer to adjust. |
-| 409 | `IDEMPOTENCY_CONFLICT` | Fetch result from original attempt; never create a second order. |
-| 409 | `INVALID_STATUS_TRANSITION` | Refresh admin view and display current state. |
-| 409 | `PAYMENT_AMOUNT_MISMATCH` | Keep pending and require Mika to recheck. |
-| 429 | `RATE_LIMITED` | Respect `Retry-After`; do not repeat checkout/auth rapidly. |
-| 503 | `PAYMENT_NOT_CONFIGURED` | Do not present a QR or claim checkout can complete; show support message. |
-| 503 | `YOUTUBE_UNAVAILABLE` | Show cached/stale content if returned, otherwise retry state. |
-| 500 | `INTERNAL_ERROR` | Show request ID and safe retry guidance; no duplicate write without same idempotency key. |
+| 400 | `VALIDATION_FAILED` | Hiển thị lỗi theo field; giữ nguyên giá trị biểu mẫu. |
+| 400 | `INVALID_QUERY` | Đặt lại bộ lọc sai hoặc hiển thị thông báo thử lại đơn giản. |
+| 401 | `AUTH_REQUIRED` / `INVALID_CREDENTIALS` | Yêu cầu đăng nhập hoặc hiển thị lỗi thông tin xác thực chung. |
+| 403 | `FORBIDDEN` / `CSRF_FAILED` | Dừng thao tác ghi; không tự thử lại. |
+| 404 | `NOT_FOUND` | Hiển thị trạng thái không tìm thấy hiện có. Với đơn của người khác, không xác nhận đơn tồn tại. |
+| 409 | `INSUFFICIENT_STOCK` | Tải lại sản phẩm/giỏ và yêu cầu khách điều chỉnh. |
+| 409 | `IDEMPOTENCY_CONFLICT` | Lấy kết quả từ lần gửi ban đầu; không tạo đơn thứ hai. |
+| 409 | `INVALID_STATUS_TRANSITION` | Làm mới giao diện admin và hiển thị trạng thái hiện tại. |
+| 409 | `PAYMENT_AMOUNT_MISMATCH` | Giữ trạng thái chờ và yêu cầu Mika kiểm tra lại. |
+| 429 | `RATE_LIMITED` | Tuân theo Retry-After; không gửi checkout/auth liên tục. |
+| 503 | `PAYMENT_NOT_CONFIGURED` | Không hiển thị QR hoặc báo checkout có thể hoàn tất; hướng khách liên hệ hỗ trợ. |
+| 503 | `YOUTUBE_UNAVAILABLE` | Hiển thị nội dung cache/cũ nếu có; nếu không thì cho phép thử lại. |
+| 500 | `INTERNAL_ERROR` | Hiển thị request ID và hướng dẫn thử lại an toàn; không ghi lặp nếu không dùng cùng Idempotency-Key. |
 
-Validation errors should be deterministic and bounded. The React API layer should accept both JSON and bodyless success responses for future compatibility and must handle network timeout after an order write by retrying with the same `Idempotency-Key`. Current API routes return JSON.
+Lỗi validation cần ổn định và có giới hạn. React API layer nên nhận cả JSON và phản hồi thành công không có body để tương thích sau này; nếu timeout mạng xảy ra sau khi server tạo đơn, phải thử lại cùng Idempotency-Key. API hiện tại luôn trả JSON.

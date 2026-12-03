@@ -1,17 +1,17 @@
-# Data lifecycle and retention
+# Vòng đời và thời hạn lưu giữ dữ liệu
 
-| Data | Update/delete policy | Expiry / archive |
+| Dữ liệu | Quy tắc cập nhật/xóa | Hết hạn/lưu trữ |
 |---|---|---|
-| Users | Disable account rather than erase when linked to orders; correct profile fields through authenticated flow. | No TTL. Retention subject to confirmed privacy/legal policy. |
-| Sessions | Rotate refresh hash on use; revoke on logout/reuse/disable. | TTL on `expiresAt` for cleanup; auth checks expiry in code. |
-| Products | Archive when removed from public catalog; preserve referenced ID, SKU and snapshots on historical orders. | No TTL. Hard delete only for an unreferenced mistaken draft through controlled maintenance. |
-| Orders and payments | Immutable order snapshots and append-only status/payment history; corrections are new audit events. | Never TTL. Retain with backups per approved policy. |
-| Events/news/achievements/site content | Archive or unpublish; preserve editor/updated timestamps. | No TTL; keep ability to republish. |
-| Inventory/audit | Append adjustment and status/verification audit rows; no destructive in-app edits. | No TTL until retention and export/archival policy is approved. |
-| Notification outbox | Keep attempt state and safe error code; redact provider response. | Operational retention target proposed at 90 days after delivered; confirm before production. Not required to delete orders. |
-| YouTube cache | Replace with newer source data; store fetched timestamp and bounded cache. | TTL target 24 hours as backstop; endpoint uses 15-minute freshness target (Proposed/configurable). Cache can be rebuilt from YouTube. |
-| Bank payment instructions | Snapshot only bank display data and memo needed to show the order; never store bank API credentials. | Kept with payment/order history; do not TTL. |
-| Guest access capability | Store hash only; rotate/revoke when guest access is changed. | Expiry policy proposed but unknown; choose alongside unpaid-order expiry. |
-| Static images | Source-controlled files or approved external URLs. | Not in MongoDB. Replace files via deployment until an upload workflow is approved. |
+| Users | Vô hiệu hóa tài khoản thay vì xóa nếu có đơn liên kết; cập nhật hồ sơ qua luồng đã xác thực. | Không TTL. Thời hạn lưu theo chính sách quyền riêng tư/pháp lý cần xác nhận. |
+| Sessions | Luân chuyển refresh hash khi dùng; thu hồi khi logout/phát hiện dùng lại/vô hiệu hóa. | TTL trên expiresAt để dọn; mã ứng dụng vẫn kiểm tra expiry. |
+| Products | Lưu trữ khi gỡ khỏi danh mục công khai; giữ ID/SKU được tham chiếu và snapshot trong đơn cũ. | Không TTL. Chỉ xóa cứng bản nháp nhầm chưa được tham chiếu bằng quy trình bảo trì có kiểm soát. |
+| Orders và payments | Snapshot đơn bất biến, lịch sử trạng thái/thanh toán chỉ thêm; sửa sai bằng audit event mới. | Không TTL. Lưu cùng bản sao lưu theo chính sách đã duyệt. |
+| Sự kiện/tin/thành tựu/nội dung site | Lưu trữ hoặc bỏ xuất bản; giữ editor và thời điểm cập nhật. | Không TTL; cho phép xuất bản lại. |
+| Tồn kho/audit | Ghi event điều chỉnh/trạng thái/xác minh; không sửa xóa trực tiếp trong app. | Không TTL đến khi duyệt chính sách lưu trữ/xuất dữ liệu. |
+| Notification outbox | Giữ trạng thái thử và mã lỗi an toàn; che phản hồi provider. | Đề xuất giữ 90 ngày sau khi gửi thành công; cần xác nhận trước production. Không bắt buộc xóa đơn. |
+| Cache YouTube | Thay bằng dữ liệu nguồn mới; lưu thời điểm lấy và cache có giới hạn. | TTL mục tiêu 24 giờ làm chốt chặn; endpoint hướng tới độ mới 15 phút (đề xuất/cấu hình được). Có thể dựng lại từ YouTube. |
+| Hướng dẫn thanh toán ngân hàng | Chỉ snapshot dữ liệu hiển thị ngân hàng và memo cần cho đơn; không lưu credential API ngân hàng. | Giữ cùng lịch sử payment/order; không TTL. |
+| Guest access capability | Chỉ lưu hash; luân chuyển/thu hồi khi thay đổi quyền truy cập khách. | Chính sách hết hạn còn là đề xuất/chưa rõ; quyết định cùng thời hạn đơn chưa thanh toán. |
+| Ảnh tĩnh | File trong source hoặc URL ngoài đã duyệt. | Không lưu trong MongoDB. Thay file qua deploy cho đến khi duyệt quy trình tải lên. |
 
-MongoDB TTL deletion is asynchronous and intended only for sessions/cache/outbox housekeeping, never as an order retention mechanism. Set backups and restore targets from an operating agreement; project brief leaves these Unknown. Before enabling production, document who controls backup credentials, where encrypted backups live, restore frequency, and retention duration.
+Xóa bằng MongoDB TTL chạy bất đồng bộ và chỉ dùng để dọn session/cache/outbox, không dùng cho thời hạn lưu đơn. Thiết lập backup và mục tiêu khôi phục theo thỏa thuận vận hành; bản mô tả dự án chưa xác định. Trước production cần ghi rõ người quản lý credential backup, nơi lưu bản mã hóa, tần suất restore và thời hạn lưu.

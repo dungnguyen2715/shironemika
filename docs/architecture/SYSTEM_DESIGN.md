@@ -1,12 +1,12 @@
-# System design
+# Thiết kế hệ thống
 
-## Chosen shape
+## Kiến trúc được chọn
 
-**Proposed:** one React SPA, one NestJS modular monolith, one MongoDB replica set. NestJS owns identity, catalog prices, stock, orders, payment verification, public content and protected admin writes. React owns presentation, theme/language preference and the temporary cart. Google, YouTube, an email relay and a QR-image provider are external systems; only Google and YouTube are confirmed integrations, while bank and email credentials remain unconfigured.
+**Đề xuất:** một React SPA, một NestJS modular monolith, một MongoDB replica set. NestJS quản lý danh tính, giá catalog, tồn kho, đơn hàng, xác minh thanh toán, nội dung công khai và thao tác admin được bảo vệ. React quản lý trình bày, tùy chọn giao diện/ngôn ngữ và giỏ tạm. Google, YouTube, dịch vụ email và nhà cung cấp ảnh QR là hệ thống ngoài; hiện chỉ Google và YouTube được xác nhận tích hợp, thông tin ngân hàng/email chưa cấu hình.
 
 ```mermaid
 flowchart LR
-  U[Guest / Customer / Mika] --> FE[React + Vite SPA]
+  U[Khách / Khách hàng / Mika]
   FE -->|REST /api/v1 + secure cookies| API[NestJS modular monolith]
   API --> DB[(MongoDB replica set\nusers, sessions, products, orders, payments, content, cache, logs)]
   API -. OAuth authorization .-> G[Google OIDC]
@@ -15,29 +15,29 @@ flowchart LR
   API -. configured transfer instructions .-> B[Bank QR image provider]
 ```
 
-## Architecture decision record
+## Nhật ký quyết định kiến trúc
 
-| Concern | Options considered | Decision | Reason and effect |
+| Hạng mục | Phương án xem xét | Quyết định | Lý do và tác động |
 |---|---|---|---|
-| Service shape | Modular monolith; microservices | Modular monolith | Current project is one brand, one store and one admin. A single deployable unit is easier to run and keeps order/stock/payment writes transactional. Module boundaries keep later extraction possible. Microservices would add deployment, monitoring and cross-service consistency cost without a source-backed need. |
-| MongoDB integration | Native Node driver; Mongoose; SQL/ORM | Mongoose through `@nestjs/mongoose` | Models, validation, indexes and Nest model injection fit this document-oriented data. It is maintained in the Nest ecosystem. Avoid duplicating a relational ORM mapping on these snapshots/content documents. |
-| Cart persistence | Mongo cart; browser-only cart | Browser-only until checkout | This exactly matches the prototype; no cross-device cart behavior is evidenced. Submit IDs and quantities, then recompute server-side. |
-| Content | hardcoded client fixture; one generic CMS framework; small domain documents | Site singleton plus News/Achievement/Event collections | Matches the actual admin forms and public pages. Do not add page-builder or media-asset service. |
-| Stream | browser YouTube calls; backend on every view; cache | Backend read-only adapter and Mongo cache | Hides API key, controls quota, gives common shape and last-success fallback. No stream admin interface. |
-| Payment | gateway; bank QR with manual check; automatic reconciliation | Configured bank transfer and manual verification | Only this payment method is in the brief. No bank API is confirmed; QR instructions do not prove payment. |
-| Transactions | several independent writes; compensating writes; Mongo transaction | transaction for order + payment + stock | Prevents order/stock/payment partial commit and oversell. Production/local DB must be a replica set or compatible managed cluster. |
-| Identity | demo/local state; Google OAuth; password; both | Google OAuth plus email/password as supported by current account form | Google is explicitly desired; password field and register tab exist. Both use one backend session/role model. Google credentials/tokens are not saved as provider API access tokens. |
+| Cấu trúc dịch vụ | Modular monolith; microservices | Modular monolith | Dự án hiện có một thương hiệu, một cửa hàng và một admin. Một đơn vị triển khai dễ vận hành, giữ thao tác đơn/tồn/thanh toán trong transaction. Ranh giới module vẫn cho phép tách sau này. Microservices làm tăng chi phí triển khai/giám sát/nhất quán liên dịch vụ mà hiện chưa có nhu cầu từ source. |
+| Tích hợp MongoDB | Native Node driver; Mongoose; SQL/ORM | Mongoose qua @nestjs/mongoose | Model, validation, index và inject model của Nest phù hợp dữ liệu dạng tài liệu; nằm trong hệ sinh thái Nest. Tránh ánh xạ ORM quan hệ lặp lại cho snapshot/tài liệu nội dung. |
+| Lưu giỏ hàng | Giỏ MongoDB; giỏ chỉ ở trình duyệt | Chỉ ở trình duyệt đến lúc checkout | Khớp prototype; chưa có yêu cầu giỏ đồng bộ nhiều thiết bị. Gửi ID/số lượng rồi tính lại ở server. |
+| Nội dung | Fixture client viết cứng; framework CMS chung; tài liệu domain nhỏ | Site singleton cùng collection News/Achievement/Event | Khớp form admin và trang công khai thực tế. Không thêm page builder hay dịch vụ media asset. |
+| Stream | Gọi YouTube từ trình duyệt; gọi backend mỗi lượt; cache | Adapter chỉ đọc phía backend và Mongo cache | Che API key, kiểm soát quota, chuẩn hóa dữ liệu và có thể trả dữ liệu thành công gần nhất khi lỗi. Không có giao diện quản trị stream. |
+| Thanh toán | Cổng thanh toán; QR ngân hàng xác nhận thủ công; đối soát tự động | Chuyển khoản ngân hàng đã cấu hình và xác minh thủ công | Đây là phương thức duy nhất trong bản mô tả. Chưa xác nhận API ngân hàng; hướng dẫn QR không chứng minh tiền đã vào. |
+| Transaction | Nhiều lần ghi độc lập; ghi bù; Mongo transaction | Transaction cho đơn + payment + tồn | Ngăn commit một phần đơn/tồn/thanh toán và tránh bán vượt tồn. DB production/local phải là replica set hoặc cụm tương thích. |
+| Danh tính | Demo/state cục bộ; Google OAuth; mật khẩu; kết hợp | Google OAuth và email/mật khẩu theo form tài khoản hiện tại | Google được yêu cầu rõ; có field mật khẩu và tab đăng ký. Cả hai dùng một mô hình session/role backend. Không lưu Google credential/token như access token API của provider. |
 
-## System ownership and data flow
+## Quyền sở hữu hệ thống và luồng dữ liệu
 
-- React calls only the versioned API for business data. It never determines role, price, discount, order status, payment verification or stock authority.
-- NestJS is the source of truth for users, product visibility/price/stock, submitted orders, snapshots, payment records, CMS state and API authorization.
-- YouTube remains the source of truth for channel/video metadata. MongoDB cache includes fetched timestamp and may fall back to last known data on provider outage.
-- Bank ledger remains authoritative for settlement; Mika records the manual verification result in the API. No customer confirmation or success-page view changes `paid`.
-- SMTP is a delivery mechanism, not a data store. An outbox record makes failed notifications visible and retryable.
+- React chỉ gọi API có version cho dữ liệu nghiệp vụ. React không quyết định role, giá, giảm giá, trạng thái đơn, xác minh thanh toán hoặc quyền quản lý tồn.
+- NestJS là nguồn dữ liệu chuẩn cho user, trạng thái/giá/tồn sản phẩm, đơn đã gửi, snapshot, payment, CMS và quyền API.
+- YouTube vẫn là nguồn chuẩn cho metadata kênh/video. MongoDB cache ghi thời điểm lấy dữ liệu và có thể trả lại dữ liệu gần nhất khi provider lỗi.
+- Sổ giao dịch ngân hàng là nguồn chuẩn để xác nhận đã nhận tiền; Mika ghi kết quả xác minh thủ công vào API. Không lời xác nhận nào từ khách hoặc trang success được đổi trạng thái paid.
+- SMTP chỉ là phương tiện gửi, không phải nơi lưu dữ liệu. Bản ghi outbox giúp hiển thị và thử lại thông báo thất bại.
 
-## Run and scale shape
+## Cách vận hành và mở rộng
 
-Deploy the SPA and API behind HTTPS. For production, use Atlas or another supported MongoDB replica set because checkout transactions require replica-set transaction support. Keep one API process initially; later scale stateless API replicas and use shared MongoDB sessions/cache. No Redis, search engine, worker fleet or microservice is required for the MVP. YouTube refresh and notification outbox can begin as a small in-process scheduled worker; if multiple API replicas are deployed, use a Mongo lease/claim query or a dedicated worker so jobs are not duplicated.
+Triển khai SPA và API qua HTTPS. Production dùng Atlas hoặc MongoDB replica set tương thích vì checkout cần transaction. Ban đầu chạy một API; sau đó có thể tăng replica API không trạng thái và dùng chung MongoDB session/cache. MVP chưa cần Redis, công cụ tìm kiếm, đội worker hoặc microservice. Có thể chạy YouTube refresh và notification outbox bằng worker lịch nhỏ trong cùng tiến trình; nếu nhiều API replica, cần Mongo lease/claim hoặc worker riêng để tránh chạy job trùng.
 
-**Unknown:** host, availability target, recovery point/time, backup owner, domain, staging/production split, allowed frontend origins and expected traffic. The production owner must set these before launch.
+**Chưa rõ:** host, mục tiêu khả dụng, recovery point/time, người phụ trách backup, domain, tách staging/production, origin frontend được phép và lưu lượng dự kiến. Chủ production cần quyết định trước khi phát hành.

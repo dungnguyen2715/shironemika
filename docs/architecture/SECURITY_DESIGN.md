@@ -1,30 +1,30 @@
-# Security design
+# Thiết kế bảo mật
 
-Threat controls are required before production. The UI-only admin path and mock payment details are not security mechanisms or usable production credentials.
+Cần triển khai các biện pháp kiểm soát mối đe dọa trước production. Route admin chỉ có UI và thông tin thanh toán mock không phải biện pháp bảo mật hay thông tin dùng thật.
 
-| Threat | Control |
+| Mối đe dọa | Biện pháp kiểm soát |
 |---|---|
-| Fake user or admin role from frontend | Derive actor/role only from verified server session; admin guard on every protected controller. Bootstrap one Mika admin from a verified configured identity; no public role assignment. |
-| Google OAuth CSRF/account mix-up | Authorization Code flow; cryptographically random state and nonce bound to short-lived secure cookie; verify code exchange, ID-token signature, issuer, audience, expiry, nonce and verified email. Allow only exact redirect URIs. Do not persist access token. |
-| Password theft/reuse | Optional email/password only if kept in scope; bcryptjs adaptive hash (cost tuned in deployment); generic login errors, minimum length, rate limits, no plaintext/logging. No password reset route until email verification/transactional email policy is ready. |
-| Session replay/theft | Short access JWT in HttpOnly, Secure, SameSite cookie; rotating opaque refresh token stored only as hash; every access request checks the referenced session record so logout/revocation takes effect immediately; narrow cookie path/domain. HTTPS. |
-| CSRF and permissive CORS | Exact origin allowlist, credentials only for configured frontend; validate Origin on unsafe browser methods; SameSite cookie; CSRF token if frontend and API are cross-site. Never wildcard credentials. |
-| NoSQL injection / mass assignment | DTO class validation, whitelist and forbid unknown fields; construct filter objects from validated values (never pass request query/body to Mongoose); avoid `$where` and raw operators. |
-| XSS/content injection | Treat CMS/user text as text; no raw HTML rendering; encode output; sanitize any future rich text; external media URLs allow only HTTP(S) allowlisted schemes and safe hosts. |
-| Brute force / abuse | Rate limits on auth, checkout and guest order access; normalized validation; bounded page size/search length; body size cap; production reverse proxy trusted configuration. |
-| Price/discount tampering | Checkout request contains product ID and quantity only; re-read current active product and recompute discount and subtotal server-side. |
-| Stock race / duplicate checkout | Idempotency key unique per actor/session; replica-set transaction; conditional stock decrement (`stock >= requested`); rollback order/payment if any line fails; deterministic replay response. |
-| Payment spoofing | Customer action records report only; admin-only paid transition; match expected/observed amount and memo/reference; append-only audit; no trusting QR return/success URL. |
-| Unauthorized order access | Member query uses authenticated user ID; guest uses high-entropy order-scoped capability with stored hash; never query by caller email alone; minimize confirmation-page PII. |
-| Sensitive data leak | Response DTO excludes hashes, tokens, database IDs, internal verification references and staff notes from customer views; logs redact cookies, auth, email/address as appropriate; owner email notification contains only the operational order data. |
-| Untrusted file upload | Not in current feature set. If added, require size/MIME/content checks, generated object keys, malware scan and private storage; do not accept arbitrary filesystem paths. |
-| Secret leakage | `.env` ignored, `.env.example` uses placeholders, deployment secret store, key rotation; never commit OAuth client secret, Mongo URI, JWT signing key, SMTP or bank credentials. |
-| Audit/data integrity | Immutable order item/address snapshots; append-only order events; admin stock/payment changes include actor and reason. Database backups and restore drill are operational prerequisites. |
+| Giả mạo user hoặc role admin từ frontend | Chỉ lấy actor/role từ phiên server đã xác minh; mọi controller được bảo vệ đều có admin guard. Khởi tạo một admin Mika từ identity đã cấu hình/xác minh; không cho gán role công khai. |
+| CSRF/nhầm tài khoản Google OAuth | Authorization Code flow; state và nonce ngẫu nhiên mật mã gắn cookie bảo mật ngắn hạn; xác minh đổi code, chữ ký ID token, issuer, audience, expiry, nonce và email đã xác minh. Chỉ cho phép redirect URI chính xác. Không lưu access token. |
+| Mất cắp/dùng lại mật khẩu | Chỉ hỗ trợ email/mật khẩu nếu còn trong phạm vi; hash thích ứng bcryptjs (điều chỉnh cost khi triển khai); lỗi đăng nhập chung, độ dài tối thiểu, giới hạn tốc độ, không lưu rõ/ghi log. Chưa mở reset mật khẩu khi chưa có quy trình xác minh email/gửi email giao dịch. |
+| Phát lại/đánh cắp phiên | JWT truy cập ngắn hạn trong cookie HttpOnly, Secure, SameSite; refresh token opaque được luân chuyển và chỉ lưu dạng hash; mỗi request kiểm tra bản ghi phiên để logout/thu hồi có hiệu lực ngay; giới hạn path/domain cookie. Dùng HTTPS. |
+| CSRF và CORS quá rộng | Allowlist origin chính xác, chỉ bật credentials cho frontend đã cấu hình; kiểm tra Origin ở phương thức ghi từ trình duyệt; cookie SameSite; dùng CSRF token nếu frontend/API khác site. Không dùng wildcard cùng credentials. |
+| NoSQL injection / mass assignment | DTO class validation, whitelist và từ chối field lạ; dựng filter từ giá trị đã kiểm tra (không chuyển nguyên query/body sang Mongoose); tránh $where và toán tử raw. |
+| XSS/chèn nội dung | Xem text CMS/user là văn bản; không render raw HTML; encode output; sanitize rich text nếu bổ sung; URL media ngoài chỉ chấp nhận HTTP(S) theo scheme/host an toàn. |
+| Brute force/lạm dụng | Giới hạn tốc độ với auth, checkout và guest order access; chuẩn hóa dữ liệu; giới hạn page size/độ dài tìm kiếm; cấu hình reverse proxy tin cậy ở production. |
+| Sửa giá/giảm giá | Request checkout chỉ chứa product ID và quantity; đọc lại sản phẩm đang hoạt động rồi tính lại giảm giá/tạm tính ở server. |
+| Tranh chấp tồn/checkout trùng | Idempotency key duy nhất theo actor/session/guest; transaction replica set; trừ tồn có điều kiện (stock >= requested); rollback đơn/payment nếu dòng nào lỗi; phát lại trả kết quả xác định. |
+| Giả mạo thanh toán | Thao tác của khách chỉ ghi nhận lời báo; chỉ admin đặt paid; đối chiếu số tiền và memo/mã tham chiếu dự kiến/thực nhận; audit chỉ thêm; không tin trang return/success của QR. |
+| Truy cập đơn trái phép | Truy vấn thành viên dùng user ID đã xác thực; khách vãng lai dùng capability entropy cao theo từng đơn và chỉ lưu hash; không cấp quyền chỉ bằng email người gọi; giảm PII trên trang xác nhận. |
+| Rò rỉ dữ liệu nhạy cảm | DTO trả cho khách loại hash, token, database ID, mã xác minh nội bộ và ghi chú nhân viên; log che cookie/auth/email/địa chỉ khi phù hợp; email cho chủ shop chỉ gồm dữ liệu vận hành cần thiết. |
+| Tải file không đáng tin | Chưa thuộc tính năng hiện tại. Nếu bổ sung, kiểm tra size/MIME/nội dung, tạo object key, quét malware và lưu private; không nhận đường dẫn filesystem tùy ý. |
+| Lộ bí mật | Bỏ qua .env trong Git, .env.example chỉ chứa placeholder, dùng secret store khi deploy và luân chuyển khóa; không commit OAuth secret, Mongo URI, JWT key, SMTP hoặc thông tin ngân hàng. |
+| Tính toàn vẹn audit/dữ liệu | Bản chụp dòng hàng/địa chỉ đơn là bất biến; sự kiện đơn chỉ thêm; thay đổi tồn/thanh toán của admin phải ghi actor và lý do. Sao lưu database và diễn tập khôi phục là điều kiện vận hành. |
 
-## Cookie and CORS deployment notes
+## Ghi chú triển khai cookie và CORS
 
-Use one same-site origin or a development proxy when possible. If frontend/API are split across sites, set `COOKIE_SAME_SITE=none` (which forces Secure cookies), use explicit CSRF protection and exact CORS origins. For local HTTP development, allow insecure cookies only under a development configuration and never in production. Validate trusted proxy settings so secure-cookie and client-IP logic cannot be spoofed.
+Ưu tiên dùng một origin cùng site hoặc proxy ở môi trường phát triển. Nếu frontend/API tách site, đặt COOKIE_SAME_SITE=none (bắt buộc cookie Secure), dùng CSRF rõ ràng và CORS origin chính xác. Chỉ cho phép cookie không Secure trong cấu hình phát triển HTTP cục bộ, không dùng production. Kiểm tra cấu hình trusted proxy để logic cookie Secure/IP client không thể bị giả mạo.
 
-## Data minimization
+## Giảm thiểu dữ liệu
 
-Keep only the guest/member name, phone, email and shipping address needed to fulfill the order. Do not store Google access/refresh tokens. Refresh-session records store a hash. Payment records store amount, memo, matched transaction reference, verification actor/time and a minimal evidence note; bank statement uploads are not implemented. Apply retention policy from `DATA_LIFECYCLE.md` once legal/operational retention is confirmed.
+Chỉ lưu tên, điện thoại, email và địa chỉ giao hàng của khách/thành viên ở mức cần cho việc giao đơn. Không lưu Google access/refresh token. Bản ghi refresh session chỉ chứa hash. Payment lưu số tiền, memo, mã giao dịch đã đối chiếu, actor/thời điểm xác minh và ghi chú bằng chứng tối thiểu; MVP chưa hỗ trợ tải sao kê ngân hàng. Áp dụng chính sách lưu giữ trong DATA_LIFECYCLE.md sau khi xác nhận yêu cầu pháp lý/vận hành.

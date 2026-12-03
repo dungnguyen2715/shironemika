@@ -1,53 +1,53 @@
-# Backend setup and handoff
+# Thiết lập backend và bàn giao
 
-## What is implemented
+## Những gì đã được triển khai
 
-The separate `backend/` project is a NestJS modular monolith using Mongoose. It implements versioned auth, public content, products, checkout/orders, manual payment verification, owner email outbox, read-only YouTube cache, protected admin operations, health checks and Swagger. Data contracts and business rules are in [`api/API_DESIGN.md`](api/API_DESIGN.md), [`analysis/BUSINESS_RULES.md`](analysis/BUSINESS_RULES.md) and [`architecture/SECURITY_DESIGN.md`](architecture/SECURITY_DESIGN.md).
+Dự án backend/ riêng là ứng dụng đơn khối theo mô-đun NestJS, sử dụng Mongoose. Dự án triển khai xác thực có phiên bản, nội dung công khai, sản phẩm, thanh toán/đơn hàng, xác minh thanh toán thủ công, hàng đợi email cho chủ sở hữu, bộ nhớ đệm YouTube chỉ đọc, các thao tác quản trị được bảo vệ, kiểm tra tình trạng dịch vụ và Swagger. Hợp đồng dữ liệu cùng quy tắc nghiệp vụ được mô tả trong [thiết kế API](api/API_DESIGN.md), [quy tắc nghiệp vụ](analysis/BUSINESS_RULES.md) và [thiết kế bảo mật](architecture/SECURITY_DESIGN.md).
 
-The React prototype remains local-storage driven. This backend does not yet connect the React pages to live API data. Follow [`api/FRONTEND_API_MAPPING.md`](api/FRONTEND_API_MAPPING.md) for that integration.
+Bản prototype React hiện vẫn dùng dữ liệu trong localStorage. Backend này chưa kết nối các trang React với dữ liệu API trực tiếp. Xem [bản đồ tích hợp frontend](api/FRONTEND_API_MAPPING.md) để thực hiện phần kết nối đó.
 
-## Local prerequisites
+## Điều kiện cần để chạy cục bộ
 
-- Node.js 20.19 or later and npm (required by the installed Mongoose 9 package).
-- MongoDB running as a replica set. MongoDB transactions need replica-set support; the checked-out configuration uses a single local replica member for development. See the [Mongoose transaction guide](https://mongoosejs.com/docs/transactions.html).
-- Google OAuth web client, SMTP credentials, bank/QR details, and YouTube credentials only for the corresponding external integrations.
+- Node.js phiên bản 20.19 trở lên và npm (bắt buộc do gói Mongoose 9 đang được cài đặt).
+- MongoDB đang chạy dưới dạng replica set. Giao dịch MongoDB cần replica set; cấu hình trong dự án dùng một thành viên replica cục bộ cho môi trường phát triển. Xem [hướng dẫn giao dịch Mongoose](https://mongoosejs.com/docs/transactions.html).
+- Google OAuth web client, thông tin SMTP, ngân hàng/mã QR và thông tin xác thực YouTube chỉ cần thiết cho các tích hợp tương ứng.
 
-Example local replica set (in a dedicated development directory):
+Ví dụ tạo replica set cục bộ (trong thư mục phát triển riêng):
 
 ```sh
 mkdir -p /tmp/shironemika-mongo
 mongod --replSet rs0 --bind_ip 127.0.0.1 --port 27017 --dbpath /tmp/shironemika-mongo --nounixsocket
 ```
 
-In another terminal, initialize it once:
+Mở terminal khác và khởi tạo replica set một lần:
 
 ```sh
 mongosh "mongodb://127.0.0.1:27017/admin" --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
 ```
 
-Wait for the node to become primary, then set `MONGODB_URI=mongodb://127.0.0.1:27017/shironemika?replicaSet=rs0` in `backend/.env`.
+Chờ node trở thành primary, sau đó đặt MONGODB_URI=mongodb://127.0.0.1:27017/shironemika?replicaSet=rs0 trong backend/.env.
 
-## Configure and run
+## Cấu hình và chạy
 
-From the repository root:
+Chạy lệnh sau từ thư mục gốc của repository:
 
 ```sh
 cp backend/.env.example backend/.env
 ```
 
-Change the placeholder `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different random values of at least 32 characters. For example, use `openssl rand -base64 48` twice. The example file is safe to commit; `.env` is ignored by Git.
+Đổi giá trị mẫu của JWT_ACCESS_SECRET và JWT_REFRESH_SECRET thành hai chuỗi ngẫu nhiên khác nhau, mỗi chuỗi dài ít nhất 32 ký tự. Ví dụ, chạy openssl rand -base64 48 hai lần. Có thể commit tệp mẫu; Git đã bỏ qua tệp .env.
 
-Minimum local development setup:
+Cấu hình tối thiểu để phát triển cục bộ:
 
-1. Set `MONGODB_URI` to the replica-set URL above.
-2. Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and the exact registered callback `http://localhost:3001/api/v1/auth/google/callback` for Google sign-in.
-3. Put Mika’s verified Google email in `ADMIN_EMAILS` to grant the first admin role at sign-in. Public registration only creates customers.
-4. Set `FRONTEND_ORIGINS` to the exact frontend origin and keep `COOKIE_SECURE=false` only for local HTTP development. `COOKIE_SAME_SITE=lax` works for same-site deployment; use `none` only for cross-site HTTPS frontend/API hosting.
-5. Leave bank variables blank until the real beneficiary and QR provider are confirmed. All five bank variables are required; `PAYMENT_QR_URL_TEMPLATE` must be HTTPS and include `{amount}` and `{memo}`. The API returns `503 PAYMENT_NOT_CONFIGURED` before writing an order or reserving stock when these values are missing.
-6. Set `MIKA_NOTIFICATION_EMAIL` and SMTP values to enable the retryable order email outbox. Without SMTP, orders still commit and notification records stay pending.
-7. Set `YOUTUBE_API_KEY` and `YOUTUBE_CHANNEL_ID` to enable live read-only Stream data. Without them, the endpoint returns cached data as stale when available or `503` when empty.
+1. Đặt MONGODB_URI thành URL replica set ở trên.
+2. Cấu hình GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET và callback đã đăng ký chính xác là http://localhost:3001/api/v1/auth/google/callback để đăng nhập bằng Google.
+3. Thêm email Google đã xác minh của Mika vào ADMIN_EMAILS để cấp vai trò quản trị đầu tiên khi đăng nhập. Đăng ký công khai chỉ tạo tài khoản khách hàng.
+4. Đặt FRONTEND_ORIGINS thành origin frontend chính xác và chỉ giữ COOKIE_SECURE=false khi phát triển cục bộ qua HTTP. COOKIE_SAME_SITE=lax phù hợp khi triển khai cùng site; chỉ dùng none khi frontend/API khác site và chạy HTTPS.
+5. Để trống các biến ngân hàng cho đến khi xác nhận người thụ hưởng thật và nhà cung cấp QR. Cần khai báo đủ cả năm biến ngân hàng; PAYMENT_QR_URL_TEMPLATE phải dùng HTTPS và có {amount} cùng {memo}. API trả 503 PAYMENT_NOT_CONFIGURED trước khi ghi đơn hàng hoặc giữ tồn kho nếu thiếu các giá trị này.
+6. Đặt MIKA_NOTIFICATION_EMAIL và thông tin SMTP để bật hàng đợi email đơn hàng có thể thử gửi lại. Nếu chưa cấu hình SMTP, đơn hàng vẫn được ghi nhận và thông báo ở trạng thái chờ.
+7. Đặt YOUTUBE_API_KEY và YOUTUBE_CHANNEL_ID để bật dữ liệu Stream chỉ đọc trực tiếp. Nếu thiếu, endpoint trả dữ liệu trong bộ nhớ đệm ở trạng thái cũ nếu có; nếu chưa có dữ liệu, trả 503.
 
-Then:
+Sau đó:
 
 ```sh
 cd backend
@@ -56,38 +56,38 @@ npm run build
 npm start
 ```
 
-The API base is `http://localhost:3001/api/v1`. Health endpoints are `/health/live` and `/health/ready`. Swagger is at `/docs`; it is enabled in development by default and can be disabled with `SWAGGER_ENABLED=false`. Production defaults Swagger off.
+Địa chỉ gốc API là http://localhost:3001/api/v1. Endpoint kiểm tra tình trạng là /health/live và /health/ready. Swagger ở /docs; mặc định Swagger bật trong môi trường phát triển và có thể tắt bằng SWAGGER_ENABLED=false. Cấu hình mặc định trên production tắt Swagger.
 
-Nest’s Mongoose integration follows the [NestJS database guide](https://docs.nestjs.com/techniques/database). Production must use a supported replica set, HTTPS, exact CORS origins, secure cookies, managed secrets and a reviewed backup/restore process.
+Tích hợp Mongoose của NestJS tuân theo [hướng dẫn cơ sở dữ liệu NestJS](https://docs.nestjs.com/techniques/database). Production cần dùng replica set được hỗ trợ, HTTPS, origin CORS cụ thể, cookie bảo mật, secret được quản lý và quy trình sao lưu/khôi phục đã được rà soát.
 
-## Initial data
+## Dữ liệu ban đầu
 
-There is no production data importer or demo seed command. A new database has no site-content singleton or catalog entries. Use the admin content/product APIs to create owner-approved content after signing in as an allowlisted admin. Prototype fixture data includes fabricated contact details, events and images and must not be treated as approved production copy. No demo customers, orders, bank details or settlement evidence are seeded.
+Hiện chưa có công cụ nhập dữ liệu production hoặc lệnh tạo dữ liệu mẫu. Cơ sở dữ liệu mới chưa có bản ghi nội dung trang đơn lẻ hoặc sản phẩm trong danh mục. Sau khi đăng nhập bằng tài khoản quản trị trong danh sách cho phép, hãy dùng API quản trị nội dung/sản phẩm để tạo nội dung đã được chủ sở hữu duyệt. Dữ liệu mẫu prototype có thông tin liên hệ, sự kiện và hình ảnh giả lập, không được xem là nội dung production đã duyệt. Không tạo sẵn khách hàng, đơn hàng, thông tin ngân hàng hoặc bằng chứng quyết toán.
 
-## Testing
+## Kiểm thử
 
-Unit tests cover discount pricing and fulfillment transitions:
+Kiểm thử unit bao gồm tính giá sau giảm và các bước chuyển trạng thái xử lý đơn:
 
 ```sh
 npm test
 ```
 
-The e2e script expects a local Mongo replica set on port `27018` by default. It only accepts loopback `MONGODB_TEST_URI`, creates uniquely named throwaway databases and drops each database during cleanup:
+Tập lệnh e2e mặc định cần replica set MongoDB cục bộ trên cổng 27018. Tập lệnh chỉ chấp nhận MONGODB_TEST_URI trỏ đến loopback, tạo cơ sở dữ liệu tạm có tên riêng và xóa từng cơ sở dữ liệu khi dọn dẹp:
 
 ```sh
 MONGODB_TEST_URI=mongodb://127.0.0.1:27018 npm run test:e2e
 ```
 
-Run it only with a disposable local replica set. It starts a local API process and exercises checkout, order scoping, payments and stock updates. The current test cases and results are in [`testing/TEST_PLAN.md`](testing/TEST_PLAN.md) and [`testing/TEST_REPORT.md`](testing/TEST_REPORT.md).
+Chỉ chạy với replica set cục bộ dùng riêng cho kiểm thử. Tập lệnh khởi động API cục bộ và kiểm tra checkout, phạm vi truy cập đơn hàng, thanh toán và cập nhật tồn kho. Các trường hợp cùng kết quả hiện tại được ghi trong [kế hoạch kiểm thử](testing/TEST_PLAN.md) và [báo cáo kiểm thử](testing/TEST_REPORT.md).
 
-## Confirm before production
+## Cần xác nhận trước khi chạy production
 
-- Bank name/BIN/account beneficiary, approved HTTPS QR provider/template, and how long unpaid stock may be reserved.
-- Google OAuth project credentials, allowed callback and owner/admin email allowlist.
-- Mika’s notification email, SMTP sender and delivery policy.
-- YouTube channel ID, API key/quota and confirmed category taxonomy.
-- Address/province/ward source and any future shipping fee rules. The current prototype only contains a mock address list and does not calculate delivery fees.
-- Approved production site/news/event/product content and image hosting. Upload management is not implemented.
-- Deployment URL/origins, HTTPS and database backup/restore procedure.
+- Tên ngân hàng/BIN/tài khoản và người thụ hưởng, mẫu hoặc nhà cung cấp QR HTTPS đã được duyệt, cùng thời gian giữ tồn kho khi chưa thanh toán.
+- Thông tin xác thực dự án Google OAuth, callback được phép và danh sách email chủ sở hữu/quản trị.
+- Email nhận thông báo của Mika, địa chỉ gửi SMTP và chính sách gửi.
+- ID kênh YouTube, API key/hạn mức và danh mục nội dung đã xác nhận.
+- Nguồn dữ liệu địa chỉ/tỉnh/phường và quy tắc phí giao hàng trong tương lai. Prototype hiện chỉ có danh sách địa chỉ giả lập và không tính phí vận chuyển.
+- Nội dung production cho trang, tin tức, thành tựu, sự kiện và sản phẩm cùng dịch vụ lưu trữ ảnh đã được duyệt. Chức năng tải ảnh chưa được triển khai.
+- URL/origin triển khai, HTTPS và quy trình sao lưu/khôi phục cơ sở dữ liệu.
 
-After configuration, connect the React UI using the mapping document. Its local mock login, localStorage product/order mutations and public admin route must not remain the production data path.
+Sau khi cấu hình, hãy kết nối giao diện React theo tài liệu ánh xạ. Đăng nhập giả lập, thao tác sản phẩm/đơn hàng qua localStorage và route quản trị công khai hiện có trong prototype không được tiếp tục làm luồng dữ liệu production.

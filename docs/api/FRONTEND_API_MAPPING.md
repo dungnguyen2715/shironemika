@@ -1,43 +1,43 @@
-# Frontend ↔ backend mapping
+# Ánh xạ frontend ↔ backend
 
-This maps actual React routes/actions to an integration contract. Calls shown below are proposed production APIs; none currently exist. Theme/language and cart remain local. Response DTOs expose `id` strings and localized content, not `_id`, `__v`, hashes or internal fields.
+Tài liệu này ánh xạ các route/thao tác React hiện có sang hợp đồng tích hợp. Các API bên dưới là đề xuất cho production và hiện chưa được triển khai. Giao diện/chủ đề/ngôn ngữ và giỏ hàng vẫn được lưu cục bộ. DTO phản hồi cung cấp chuỗi id và nội dung đã bản địa hóa, không cung cấp _id, __v, hash hoặc trường nội bộ.
 
-## Page/action mapping
+## Ánh xạ trang và thao tác
 
-| Page/component | Action / current state | API and method | Auth / data / server rules |
+| Trang/thành phần | Thao tác/trạng thái hiện tại | API và phương thức | Xác thực/dữ liệu/quy tắc phía máy chủ |
 |---|---|---|---|
-| `/` LandingPage | Load `siteContent`, products and two featured videos from fixtures/context | `GET /content/site`, `GET /products?limit=...`, `GET /stream?tab=home` | Public; featured order should be explicit/configurable only if requested. Static canvas/assets stay local. |
-| `/about` AboutEditorialChronicle | Profile, achievements, latest events, news, contact/socials | `GET /content/site`, `/content/achievements`, `/content/events`, `/content/news` | Public published records; preserve current localized field names. |
-| `/events` | Tabs all/events/news and newest-first | `GET /content/events`, `GET /content/news` | Public; date sort; current list is small. |
-| `/events/:eventId`, `/events/news/:newsId` | Detail and related items | matching public `GET` plus lists if related links needed | 404 when missing/archived. |
-| `/stream` StreamPage | Channel header, tabs, title search, category chips, outbound link | `GET /stream?tab=&q=&category=&pageToken=` | Public and read-only. UI must add loading/error/stale states; no upload/edit actions. |
-| `/shop` ShopPage | Category chips/list | `GET /products?category=&page=&limit=` | Public; current category enum; server returns `price`, `discountPrice`, calculated `effectivePrice`, `stock`, `images`. |
-| `/shop/:productId` | Detail/image gallery, quantity, add/buy now | `GET /products/:id`; cart remains local | Add uses current stock only as a display hint. |
-| CartDrawer | Update/remove/subtotal | No API | Local state; subtotal is provisional. Checkout is authoritative. |
-| `/checkout` form submit | Name, phone, email, province, ward, street | `POST /orders/checkout` (on continue to QR) | Guest/customer; server validates all input, reads product IDs/quantities, computes VND subtotal, reserves inventory, returns order and payment instructions. UI must keep returned order ID/reference; no client total. |
-| Checkout QR step CTA | “I completed transfer” | `POST /orders/:id/payment-submissions` | Guest scoped cookie or member owner. Records report only, status remains `pending_verification`; never trusts caller amount. |
-| Checkout confirmation | Display order ID, payment state, delivery note | response from checkout/submit, optionally `GET /orders/:id` | Guest access cookie or member. Avoid exposing full address on success screen. |
-| `/account` Google button | Current fixed demo sign-in | Navigate to `GET /auth/google`, callback redirect | Google OIDC; success sets secure cookies. UI then fetches `/auth/me`. Add error-return route. |
-| `/account` email form | Current login/register mocks | `POST /auth/login`, `POST /auth/register` | Optional real email/password. Password validation, generic errors, no credentials in localStorage. |
-| `/account` profile/order list/detail | Current local matching by ID/email | `GET /auth/me`, `GET /me/orders`, `GET /orders/:id` | Customer receives only own orders. Guest order association by email alone is removed. |
-| `/mika-studio-admin` overview | Current counts/recent orders/stock | `GET /admin/overview` | Admin-only. Clarify “revenue” as paid merchandise subtotal; current UI includes all non-cancelled orders and must be corrected/labeled. |
-| Admin > Content | Save site/About; news/achievement/event CRUD | `GET/PUT /admin/content/site`; collection CRUD paths in API design | Admin only; validate both locales, date/status, URLs. Archive instead of hard delete for public records. |
-| Admin > Products | Create/edit/delete, stock +/- | Admin product endpoints and `POST .../inventory-adjustments` | Admin only; stock mutation requires reason and audit. Product archive preserves snapshots. |
-| Admin > Orders | List/detail/status/payment update | `GET /admin/orders`; `PATCH /admin/orders/:id/status`; `POST /admin/orders/:id/payment-verification` | Admin only; separate commands, state transitions and audit reason. UI should not expose “paid” as an unrestricted select option. |
-| Admin > Customers | List/detail purchase history | `GET /admin/customers`, `GET /admin/customers/:id` | Admin only; minimize PII in list; no guest-access grant via email match. |
-| Admin reset demo | Reset localStorage mock state | No production endpoint | Development-only fixture reset; must not become an exposed data-wipe endpoint. |
+| `/` LandingPage | Tải siteContent, sản phẩm và hai video nổi bật từ fixtures/context | `GET /content/site`, `GET /products?limit=...`, `GET /stream?tab=home` | Công khai; chỉ đặt thứ tự video nổi bật rõ ràng/có thể cấu hình nếu được yêu cầu. Canvas/tài nguyên tĩnh vẫn ở frontend. |
+| `/about` AboutEditorialChronicle | Hồ sơ, thành tựu, sự kiện mới nhất, tin tức, liên hệ/mạng xã hội | `GET /content/site`, `/content/achievements`, `/content/events`, `/content/news` | Bản ghi đã xuất bản, công khai; giữ nguyên tên trường đa ngôn ngữ hiện tại. |
+| `/events` | Các tab tất cả/sự kiện/tin tức, sắp xếp mới nhất trước | `GET /content/events`, `GET /content/news` | Công khai; sắp xếp theo ngày; danh sách hiện tại còn nhỏ. |
+| `/events/:eventId`, `/events/news/:newsId` | Trang chi tiết và nội dung liên quan | Các lệnh `GET` công khai tương ứng, kèm danh sách nếu cần liên kết nội dung liên quan | Trả 404 nếu không tìm thấy hoặc đã lưu trữ. |
+| `/stream` StreamPage | Tiêu đề kênh, tab, tìm theo tiêu đề, chip danh mục, liên kết ngoài | `GET /stream?tab=&q=&category=&pageToken=` | Công khai và chỉ đọc. Giao diện cần có trạng thái đang tải/lỗi/dữ liệu cũ; không có thao tác tải lên/chỉnh sửa. |
+| `/shop` ShopPage | Chip danh mục/danh sách sản phẩm | `GET /products?category=&page=&limit=` | Công khai; dùng enum danh mục hiện tại; máy chủ trả price, discountPrice, effectivePrice đã tính, stock và images. |
+| `/shop/:productId` | Chi tiết/thư viện ảnh, số lượng, thêm vào giỏ/mua ngay | `GET /products/:id`; giỏ hàng vẫn lưu cục bộ | Tồn kho hiện tại chỉ dùng làm thông tin tham khảo. |
+| CartDrawer | Cập nhật/xóa/tạm tính | Không gọi API | Lưu ở trạng thái cục bộ; tạm tính chỉ để tham khảo. Checkout mới là kết quả chính thức. |
+| `/checkout` form submit | Gửi biểu mẫu họ tên, điện thoại, email, tỉnh, phường, địa chỉ đường | `POST /orders/checkout` (khi tiếp tục đến bước QR) | Khách/khách hàng; máy chủ xác thực dữ liệu, nhận ID sản phẩm/số lượng, tính tổng VND, giữ tồn kho và trả đơn hàng cùng hướng dẫn thanh toán. Giao diện cần lưu ID/mã tham chiếu được trả về; không tự tính tổng tiền. |
+| Nút xác nhận ở bước QR | “Tôi đã chuyển khoản” | `POST /orders/:id/payment-submissions` | Cookie giới hạn theo đơn của khách hoặc quyền sở hữu của thành viên. Chỉ ghi nhận báo cáo; trạng thái vẫn là pending_verification. Không tin số tiền do phía gọi gửi lên. |
+| Màn hình xác nhận checkout | Hiển thị ID đơn, trạng thái thanh toán, ghi chú giao hàng | Phản hồi từ checkout/gửi báo cáo; tùy chọn `GET /orders/:id` | Khách cần cookie truy cập đơn hoặc là thành viên sở hữu đơn. Tránh hiển thị toàn bộ địa chỉ trên màn hình thành công. |
+| Nút Google tại `/account` | Đăng nhập demo cố định hiện tại | Điều hướng đến `GET /auth/google` và xử lý chuyển hướng callback | Google OIDC; khi thành công sẽ đặt cookie bảo mật. Sau đó giao diện gọi `/auth/me`. Bổ sung route trả lỗi. |
+| Biểu mẫu email tại `/account` | Các luồng đăng nhập/đăng ký giả lập hiện tại | `POST /auth/login`, `POST /auth/register` | Có thể bật email/mật khẩu thật. Cần xác thực mật khẩu, thông báo lỗi chung và không lưu thông tin đăng nhập trong localStorage. |
+| Hồ sơ/danh sách/chi tiết đơn tại `/account` | Hiện tìm dữ liệu cục bộ theo ID/email | `GET /auth/me`, `GET /me/orders`, `GET /orders/:id` | Khách hàng chỉ nhận đơn của chính họ. Không cấp quyền truy cập đơn khách chỉ dựa trên email. |
+| Tổng quan `/mika-studio-admin` | Số liệu hiện tại/số đơn mới/tồn kho | `GET /admin/overview` | Chỉ quản trị viên. Cần xác định “doanh thu” là tổng phụ sản phẩm đã thanh toán; giao diện hiện tính cả đơn chưa hủy nên cần sửa hoặc gắn nhãn. |
+| Quản trị > Nội dung | Lưu trang/Giới thiệu; CRUD tin tức/thành tựu/sự kiện | `GET/PUT /admin/content/site`; các đường dẫn CRUD bộ sưu tập trong thiết kế API | Chỉ quản trị viên; xác thực cả hai ngôn ngữ, ngày/trạng thái và URL. Lưu trữ bản ghi công khai thay vì xóa cứng. |
+| Quản trị > Sản phẩm | Tạo/sửa/xóa, tăng giảm tồn kho | Các endpoint sản phẩm quản trị và `POST .../inventory-adjustments` | Chỉ quản trị viên; thay đổi tồn kho cần lý do và nhật ký kiểm toán. Lưu trữ sản phẩm để giữ snapshot. |
+| Quản trị > Đơn hàng | Danh sách/chi tiết/cập nhật trạng thái và thanh toán | `GET /admin/orders`; `PATCH /admin/orders/:id/status`; `POST /admin/orders/:id/payment-verification` | Chỉ quản trị viên; dùng lệnh riêng, kiểm tra chuyển trạng thái và ghi lý do kiểm toán. Không hiển thị “đã thanh toán” như một lựa chọn trạng thái tùy ý. |
+| Quản trị > Khách hàng | Danh sách/chi tiết/lịch sử mua hàng | `GET /admin/customers`, `GET /admin/customers/:id` | Chỉ quản trị viên; hạn chế dữ liệu cá nhân trong danh sách; không cấp quyền truy cập đơn khách bằng cách khớp email. |
+| Đặt lại dữ liệu demo quản trị | Đặt lại trạng thái giả lập trong localStorage | Không có endpoint production | Chỉ dùng để đặt lại dữ liệu mẫu trong môi trường phát triển; không biến thành endpoint xóa dữ liệu công khai. |
 
-## Critical contracts
+## Các hợp đồng quan trọng
 
-### 1. Google login
+### 1. Đăng nhập Google
 
-Begin by navigating the browser to `GET /api/v1/auth/google`. The backend creates state/nonce, redirects to Google and validates the callback. It sets HttpOnly cookies and redirects to the configured React account route. The frontend then calls `GET /api/v1/auth/me` with credentials. Failure returns to a configured error route with a non-sensitive code. Never send Google access token or role from React.
+Bắt đầu bằng cách điều hướng trình duyệt đến `GET /api/v1/auth/google`. Backend tạo state/nonce, chuyển hướng đến Google rồi xác thực callback. Backend đặt cookie HttpOnly và chuyển hướng về route tài khoản React đã cấu hình. Sau đó frontend gọi `GET /api/v1/auth/me` kèm thông tin xác thực. Khi thất bại, người dùng được chuyển về route lỗi đã cấu hình cùng mã lỗi không nhạy cảm. Không gửi Google access token hoặc vai trò từ React.
 
-### 2. Product listing
+### 2. Danh sách sản phẩm
 
-Request: `GET /api/v1/products?category=prints&page=1&limit=20&sort=createdAt&order=desc`.
+Yêu cầu: `GET /api/v1/products?category=prints&page=1&limit=20&sort=createdAt&order=desc`.
 
-Response:
+Phản hồi:
 
     {
       "data": [{
@@ -50,17 +50,17 @@ Response:
       "meta": {"page": 1, "limit": 20, "total": 1, "pages": 1}
     }
 
-### 3. Product detail
+### 3. Chi tiết sản phẩm
 
-Request: `GET /api/v1/products/:id`. Response is one Product DTO with the same fields and no audit actor, `__v`, or database metadata. Archived/unknown products return `404`.
+Yêu cầu: `GET /api/v1/products/:id`. Phản hồi là một Product DTO có cùng trường, không có audit actor, __v hoặc metadata cơ sở dữ liệu. Sản phẩm đã lưu trữ/không xác định trả về `404`.
 
-### 4. Cart operations
+### 4. Thao tác giỏ hàng
 
-No cart endpoint. Browser stores `[{ productId, quantity }]`. Checkout sends only those values. This preserves the current guest cart without inventing cross-device persistence.
+Không có endpoint giỏ hàng. Trình duyệt lưu `[{ productId, quantity }]`. Checkout chỉ gửi các giá trị này. Cách làm này giữ được giỏ hàng khách hiện tại mà không tự bổ sung tính năng đồng bộ giữa nhiều thiết bị.
 
-### 5. Checkout/create order
+### 5. Checkout/tạo đơn hàng
 
-Request headers: `Idempotency-Key: <random UUID generated once per submission>`, credentials when a customer is signed in, and `X-Guest-Order-Key: <high-entropy random value>` for a guest. Reuse both keys when retrying the same submission after a network timeout; keep the guest key in transient client state until checkout completes, not in persistent local storage. The API grants future guest access with an order-scoped HttpOnly cookie.
+Header yêu cầu: Idempotency-Key là UUID ngẫu nhiên tạo một lần cho mỗi lần gửi; gửi thông tin xác thực nếu khách hàng đã đăng nhập và X-Guest-Order-Key là chuỗi ngẫu nhiên có độ entropy cao nếu là khách. Dùng lại cả hai khóa khi thử lại cùng yêu cầu sau timeout mạng; giữ guest key trong state tạm của client đến khi checkout hoàn tất, không lưu vào localStorage bền vững. API cấp quyền truy cập đơn của khách trong cookie HttpOnly giới hạn theo đơn. Body yêu cầu:
 
     {
       "items": [{"productId": "...", "quantity": 2}],
@@ -71,37 +71,37 @@ Request headers: `Idempotency-Key: <random UUID generated once per submission>`,
       }
     }
 
-Server ignores unknown totals/prices (strict DTO rejects them), calculates each effective unit price, discount and subtotal, creates immutable snapshots and decrements stock atomically. Response includes `{ data: { id, orderNumber, fulfillmentStatus: "pending", payment: { status: "unpaid", expectedAmount, transferMemo, bank: { bankName, bankBin, accountNumber, accountName, qrUrl } }, items, subtotal, currency } }`. Guest access is granted in a scoped HttpOnly cookie; member ownership comes from the session. Do not show payment instructions unless real bank configuration exists.
+Máy chủ bỏ qua tổng tiền/giá không được phép (DTO nghiêm ngặt sẽ từ chối chúng), tự tính giá mỗi sản phẩm sau giảm giá và tổng phụ, tạo snapshot bất biến, đồng thời trừ tồn kho trong một giao dịch. Phản hồi có `{ data: { id, orderNumber, fulfillmentStatus: "pending", payment: { status: "unpaid", expectedAmount, transferMemo, bank: { bankName, bankBin, accountNumber, accountName, qrUrl } }, items, subtotal, currency } }`. Khách được cấp cookie HttpOnly giới hạn theo đơn; quyền thành viên lấy từ phiên đăng nhập. Không hiển thị hướng dẫn thanh toán nếu chưa có cấu hình ngân hàng thật.
 
-The prototype currently shows a QR step before order creation; integration moves server order creation to the existing “Continue to QR” form action so a real unique reference/amount can be produced. The final “I completed transfer” action becomes the payment-submission endpoint.
+Prototype hiện hiển thị bước QR trước khi tạo đơn; khi tích hợp, hãy tạo đơn ngay từ thao tác “Tiếp tục đến QR” trên biểu mẫu để có mã tham chiếu/số tiền riêng do máy chủ tạo. Nút cuối “Tôi đã chuyển khoản” sẽ gọi endpoint gửi báo cáo thanh toán.
 
-### 6. Payment status / self-report
+### 6. Trạng thái thanh toán / khách tự báo
 
-Request: `POST /api/v1/orders/:id/payment-submissions` with an empty body and scoped ownership. Response includes `payment.status = pending_verification`, `buyerReportedAt` and `expectedAmount`. It does not accept amount, transaction reference or `paid` from the browser. Repeating the command returns the existing state.
+Yêu cầu: `POST /api/v1/orders/:id/payment-submissions` với nội dung rỗng và quyền sở hữu trong phạm vi đơn. Phản hồi có payment.status = pending_verification, buyerReportedAt và expectedAmount. API không nhận số tiền, mã giao dịch hoặc trạng thái paid từ trình duyệt. Gọi lặp lại sẽ trả trạng thái hiện tại.
 
-Admin verification: `POST /api/v1/admin/orders/:id/payment-verification` body `{ "amountPaid": 550000, "transactionReference": "bank-reference", "note": "Matched statement entry" }`. If amount does not match, return `409 PAYMENT_AMOUNT_MISMATCH` and leave status pending. Successful command adds verifier, timestamp and audit entry.
+Xác minh của quản trị viên: `POST /api/v1/admin/orders/:id/payment-verification` với body `{ "amountPaid": 550000, "transactionReference": "bank-reference", "note": "Đã đối soát với sao kê" }`. Nếu số tiền không khớp, trả `409 PAYMENT_AMOUNT_MISMATCH` và giữ trạng thái chờ. Lệnh thành công ghi người xác minh, thời gian và mục kiểm toán.
 
-### 7. Customer order history
+### 7. Lịch sử đơn hàng khách hàng
 
-Request: `GET /api/v1/me/orders?page=1&limit=20`, session required. Response contains only orders whose `userId` equals the session user ID. Do not filter on request-provided email. Guest access uses the order-specific cookie set at checkout; it can view only the matching order and cannot verify payment.
+Yêu cầu: `GET /api/v1/me/orders?page=1&limit=20`; cần có phiên đăng nhập. Phản hồi chỉ gồm đơn có userId trùng với ID người dùng trong phiên. Không lọc theo email do request cung cấp. Khách dùng cookie riêng của đơn được đặt khi checkout; cookie chỉ cho phép xem đơn tương ứng và không thể xác minh thanh toán.
 
-### 8. Admin product management
+### 8. Quản lý sản phẩm của quản trị viên
 
-Create request example: `POST /api/v1/admin/products` body `{ "category":"standee", "name":{"vi":"...","en":"..."}, "description":{"vi":"...","en":"..."}, "price":260000, "stock":24, "images":["/mock/merch-standee.jpg"] }`. Discount, dimensions and accent tag are optional. Backend rejects negative/fractional price/stock and discount >= base. Update is `PATCH /admin/products/:id`; delete button maps to archive (`DELETE` returns a JSON status response), not destructive removal.
+Ví dụ yêu cầu tạo: `POST /api/v1/admin/products` với body `{ "category":"standee", "name":{"vi":"...","en":"..."}, "description":{"vi":"...","en":"..."}, "price":260000, "stock":24, "images":["/mock/merch-standee.jpg"] }`. Discount, dimensions và accent tag là tùy chọn. Backend từ chối giá/tồn kho âm hoặc không nguyên và discount >= giá gốc. Cập nhật dùng `PATCH /admin/products/:id`; nút xóa sẽ chuyển thành lưu trữ (`DELETE` trả JSON trạng thái), không xóa dữ liệu.
 
-### 9. Admin order management
+### 9. Quản lý đơn hàng của quản trị viên
 
-`GET /admin/orders?fulfillmentStatus=pending&paymentStatus=pending_verification&page=1&limit=20` returns operational list DTOs. `PATCH /admin/orders/:id/status` body `{ "status":"packing", "reason":"Packed for shipment" }`. Invalid jumps return 409. Payment is a separate verification command; never patch payment status generically.
+`GET /admin/orders?fulfillmentStatus=pending&paymentStatus=pending_verification&page=1&limit=20` trả DTO danh sách vận hành. `PATCH /admin/orders/:id/status` dùng body `{ "status":"packing", "reason":"Đã đóng gói để giao hàng" }`. Bước chuyển không hợp lệ trả 409. Xác minh thanh toán là lệnh riêng; không cập nhật chung payment status.
 
-### 10. Admin customer management
+### 10. Quản lý khách hàng của quản trị viên
 
-`GET /admin/customers?page=1&limit=20` returns safe fields `{ id, name, email, phone, role, createdAt, orderCount, paidSubtotal }`. Detail endpoint may return paginated order summaries. Protect both with admin guard; never expose password hash, refresh hash or guest token.
+`GET /admin/customers?page=1&limit=20` trả các trường an toàn `{ id, name, email, phone, role, createdAt, orderCount, paidSubtotal }`. Endpoint chi tiết có thể trả tóm tắt đơn hàng theo trang. Bảo vệ cả hai endpoint bằng admin guard; không để lộ password hash, refresh hash hoặc guest token.
 
-## Frontend changes required for integration
+## Các thay đổi frontend cần có để tích hợp
 
-1. Replace context mutation methods for business data with API calls; keep theme/language/local cart local.
-2. Add API loading/error/stale states, including YouTube and public content outage behavior.
-3. Create order when moving to QR; use returned QR/reference rather than local generated values; record buyer report on final CTA.
-4. Add CSRF/credentials support and remove mock login/demo prefills.
-5. Add server pagination where data is unbounded and update status controls to explicit actions.
-6. Correct overview revenue metric to paid merchandise subtotal; order subtotal excludes shipping.
+1. Thay các phương thức thay đổi dữ liệu nghiệp vụ trong context bằng lệnh gọi API; giữ chủ đề/ngôn ngữ/giỏ hàng cục bộ.
+2. Bổ sung trạng thái đang tải/lỗi/dữ liệu cũ cho API, gồm cả tình huống nội dung công khai hoặc YouTube không khả dụng.
+3. Tạo đơn khi chuyển sang bước QR; dùng QR/mã tham chiếu máy chủ trả về thay cho giá trị tự tạo cục bộ; ghi nhận báo cáo của người mua ở nút cuối.
+4. Bổ sung hỗ trợ CSRF/thông tin xác thực và xóa đăng nhập giả lập/dữ liệu điền sẵn demo.
+5. Bổ sung phân trang phía máy chủ cho dữ liệu không giới hạn và đổi điều khiển trạng thái thành các thao tác rõ ràng.
+6. Sửa chỉ số doanh thu tổng quan thành tổng phụ sản phẩm đã thanh toán; tổng phụ đơn hàng chưa bao gồm phí vận chuyển.

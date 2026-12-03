@@ -1,36 +1,36 @@
-# User roles and permissions
+# Vai trò người dùng và quyền hạn
 
-Confirmed actors from the prototype and project brief: visitor/guest, customer (registered), and Mika as the single manager. No other role is evidenced.
+Những vai trò được xác nhận từ prototype và bản mô tả dự án: khách vãng lai, khách hàng đã đăng ký và Mika với tư cách người quản lý duy nhất. Không có bằng chứng về vai trò nào khác.
 
-## Actor goals and data boundary
+## Mục tiêu của từng vai trò và ranh giới dữ liệu
 
-| Role | Goals | Read | Create | Update/delete | Forbidden |
+| Vai trò | Mục tiêu | Đọc | Tạo | Cập nhật/xóa | Không được phép |
 |---|---|---|---|---|---|
-| Guest | Browse the brand, stream and store; place an order without signup. | Published site content, products, stream cache, own guest order through an unguessable guest access token. | Checkout order; report that transfer was initiated. | Own guest contact details only before final order submission (future API policy). | Any other guest/customer order; user profiles; admin data/actions; payment verification. |
-| Customer | Browse and buy; see own order history. | Public content/catalog; own profile and orders. | Checkout order; optional account registration. | Own profile fields supported by UI; self-report payment on own order. | Other customers/orders; prices/stock/payment result; admin content/catalog/order operations. |
-| Admin (Mika) | Manage content/products/inventory, customers and orders. | All operational data required by current dashboard, including PII and order/payment history. | Content, product, inventory adjustment and order admin actions. | Published site content, events, news, achievements, product status/price/stock, payment verification and fulfillment status. | Password hashes, raw refresh tokens, OAuth client secrets; creating additional roles in the MVP. |
+| Khách | Duyệt thương hiệu, stream và cửa hàng; đặt hàng không cần đăng ký. | Nội dung đã xuất bản, sản phẩm, cache stream, đơn khách của mình qua guest access token khó đoán. | Tạo đơn checkout; báo đã bắt đầu chuyển tiền. | Chỉ sửa thông tin liên hệ của đơn mình trước khi gửi đơn cuối (chính sách API tương lai). | Đơn của khách/người dùng khác; hồ sơ người dùng; dữ liệu/thao tác admin; xác minh thanh toán. |
+| Khách hàng | Duyệt và mua hàng; xem lịch sử đơn của mình. | Nội dung/danh mục công khai; hồ sơ và đơn của mình. | Tạo đơn checkout; đăng ký tài khoản tùy chọn. | Trường hồ sơ của mình mà UI hỗ trợ; tự báo thanh toán cho đơn của mình. | Khách/đơn khác; giá/tồn/kết quả thanh toán; thao tác admin với nội dung/danh mục/đơn. |
+| Admin (Mika) | Quản lý nội dung/sản phẩm/tồn kho, khách hàng và đơn. | Toàn bộ dữ liệu vận hành dashboard cần, gồm PII và lịch sử đơn/thanh toán. | Nội dung, sản phẩm, điều chỉnh tồn và thao tác admin trên đơn. | Nội dung site/sự kiện/tin/thành tựu đã xuất bản, trạng thái/giá/tồn sản phẩm, xác minh thanh toán và trạng thái xử lý. | Hash mật khẩu, refresh token thô, OAuth client secret; tạo thêm vai trò trong MVP. |
 
-## Role-permission matrix
+## Ma trận vai trò và quyền
 
-| Capability | Guest | Customer | Admin |
+| Khả năng | Khách | Khách hàng | Admin |
 |---|:---:|:---:|:---:|
-| Read published site content/events/news/achievements | ✓ | ✓ | ✓ |
-| Read published product list/detail | ✓ | ✓ | ✓ |
-| Read YouTube cache | ✓ | ✓ | ✓ |
-| Place checkout order | ✓ | ✓ | ✓ (admin also may shop, but this has no special privilege) |
-| Read order detail/history | guest capability token only | own orders | all orders |
-| Report transfer submitted | own guest capability token | own order | no need; may annotate admin verification |
-| Verify payment / set fulfillment state | — | — | ✓ |
-| View customer directory / purchase summaries | — | — | ✓ |
-| Create/edit/archive product and inventory | — | — | ✓ |
-| Edit public site content/events/news/achievements | — | — | ✓ |
-| Assign role / manage admin users | — | — | — (bootstrap sole Mika admin from configuration) |
+| Đọc nội dung/sự kiện/tin/thành tựu đã xuất bản | ✓ | ✓ | ✓ |
+| Đọc danh sách/chi tiết sản phẩm đã xuất bản | ✓ | ✓ | ✓ |
+| Đọc cache YouTube | ✓ | ✓ | ✓ |
+| Đặt đơn checkout | ✓ | ✓ | ✓ (admin cũng có thể mua, không có quyền đặc biệt) |
+| Đọc chi tiết/lịch sử đơn | Chỉ qua guest capability token | Đơn của mình | Tất cả đơn |
+| Báo đã chuyển tiền | Guest capability token của đơn mình | Đơn của mình | Không cần; có thể ghi chú khi admin xác minh |
+| Xác minh thanh toán / đặt trạng thái xử lý | — | — | ✓ |
+| Xem danh sách khách / tóm tắt mua hàng | — | — | ✓ |
+| Tạo/sửa/lưu trữ sản phẩm và tồn kho | — | — | ✓ |
+| Sửa nội dung site/sự kiện/tin/thành tựu công khai | — | — | ✓ |
+| Gán role / quản lý admin | — | — | — (chỉ khởi tạo admin Mika từ cấu hình) |
 
-## Authorization rules
+## Quy tắc phân quyền
 
-1. Role and user ID come from a validated server session, never request fields or client localStorage.
-2. Every customer order read uses the authenticated user ID; matching an email supplied by the caller is insufficient.
-3. Guest access uses a high-entropy one-time-visible capability, stored hashed, scoped to exactly one order, and never accepted as a payment-verification credential.
-4. Admin endpoints require both authentication and `role=admin`; the hidden route name does not protect an endpoint.
-5. Admin creation is limited to a configured, verified Google identity for Mika. Public registration always creates a customer.
-6. Payment verification and order status writes are separate, audited commands with explicit transition validation.
+1. Role và user ID lấy từ phiên server đã xác minh, không lấy từ request hoặc localStorage của client.
+2. Mọi truy vấn đơn của khách hàng dùng user ID đã xác thực; email do caller gửi lên không đủ.
+3. Guest access dùng capability entropy cao, chỉ hiển thị một lần, lưu dưới dạng hash, giới hạn cho đúng một đơn và không bao giờ dùng để xác minh thanh toán.
+4. Endpoint admin cần cả xác thực lẫn role=admin; tên route ẩn không bảo vệ endpoint.
+5. Chỉ tạo admin từ danh tính Google của Mika đã xác minh và được cấu hình. Đăng ký công khai luôn tạo customer.
+6. Xác minh thanh toán và cập nhật trạng thái đơn là hai lệnh riêng, có audit và kiểm tra chuyển trạng thái rõ ràng.

@@ -1,45 +1,45 @@
-# Database relationships
+# Quan hệ cơ sở dữ liệu
 
 ```mermaid
 erDiagram
-  USERS ||--o{ SESSIONS : owns
-  USERS ||--o{ ORDERS : places
-  USERS ||--o{ CONTENT_RECORDS : authors
-  USERS ||--o{ AUDIT_LOGS : performs
-  PRODUCTS ||--o{ ORDERS : referenced_by_snapshot
-  ORDERS ||--|| PAYMENTS : has_one
-  ORDERS ||--o{ NOTIFICATION_LOGS : emits
-  PRODUCTS ||--o{ AUDIT_LOGS : stock_changes
-  ORDERS ||--o{ AUDIT_LOGS : lifecycle_changes
+  USERS ||--o{ SESSIONS : sở_hữu
+  USERS ||--o{ ORDERS : đặt
+  USERS ||--o{ CONTENT_RECORDS : tạo
+  USERS ||--o{ AUDIT_LOGS : thực_hiện
+  PRODUCTS ||--o{ ORDERS : được_tham_chiếu_trong_snapshot
+  ORDERS ||--|| PAYMENTS : có_một
+  ORDERS ||--o{ NOTIFICATION_LOGS : phát_sinh
+  PRODUCTS ||--o{ AUDIT_LOGS : đổi_tồn
+  ORDERS ||--o{ AUDIT_LOGS : đổi_vòng_đời
   SITE_CONTENTS ||--|| SITE_CONTENTS : singleton
 ```
 
-The ER-style view above shows references only. Embedded snapshots are represented separately:
+Sơ đồ kiểu ER phía trên chỉ thể hiện các tham chiếu. Snapshot nhúng được mô tả riêng:
 
 ```mermaid
 flowchart LR
-  U[(users)] -->|ObjectId reference, optional for guest| O[(orders)]
-  P[(products)] -->|productId reference for traceability| O
-  O -->|embedded immutable buyer + address + item + statusHistory snapshots| O
-  O -->|ObjectId, unique one-to-one| PAY[(payments)]
-  O -->|ObjectId reference, outbox event| N[(notification_logs)]
-  O -->|ObjectId reference, audit target| A[(audit_logs)]
-  P -->|cached source IDs, no ownership reference| S[(stream_cache)]
+  U[(users)] -->|Tham chiếu ObjectId, tùy chọn với khách| O[(orders)]
+  P[(products)] -->|Tham chiếu productId để truy xuất| O
+  O -->|nhúng snapshot bất biến người mua + địa chỉ + dòng hàng + statusHistory| O
+  O -->|ObjectId, duy nhất một-một| PAY[(payments)]
+  O -->|tham chiếu ObjectId, sự kiện outbox| N[(notification_logs)]
+  O -->|tham chiếu ObjectId, đối tượng audit| A[(audit_logs)]
+  P -->|ID nguồn được cache, không tham chiếu quyền sở hữu| S[(stream_cache)]
 ```
 
-`SITE_CONTENTS` has a unique fixed key of `default`; the self-arrow indicates singleton identity, not a recursive user relationship. `CONTENT_RECORDS` in the first diagram is shorthand for `news`, `events` and `achievements`; each stores `createdBy`/`updatedBy` ObjectId references.
+SITE_CONTENTS có key cố định duy nhất là default; mũi tên quay lại biểu thị singleton, không phải quan hệ user đệ quy. CONTENT_RECORDS ở sơ đồ đầu là cách gọi chung cho news, events và achievements; mỗi loại lưu createdBy/updatedBy dạng ObjectId reference.
 
-## Embedded fields versus references
+## Trường nhúng và tham chiếu
 
-| Relationship | Storage | Reason |
+| Quan hệ | Cách lưu | Lý do |
 |---|---|---|
-| User → sessions | reference | Sessions expire/revoke independently and need user invalidation. |
-| User → orders | optional reference | Member history query; guest orders have no user. Buyer details are separately snapshotted in order. |
-| Product → order line | product ObjectId reference plus embedded snapshot | Reference aids admin analysis; snapshot preserves exact historic title/SKU/price/discount if product is edited or archived. Never hydrate historical price from Product. |
-| Order → payment | separate one-to-one payment collection | Payment has distinct status, query, verification actor/history and operational retention. Unique `orderId` enforces the MVP cardinality. |
-| Order → status history | embedded bounded append-only events | Usually read with order; history size is low for a single small store. |
-| Payment → verification history | embedded bounded events | Read with payment; prevents separate transaction collection for current low-volume manual payment workflow. |
-| CMS item → localized strings/images | embedded values/URLs | Form and public page consume content atomically; static/media binary is not needed in DB. |
-| Product → category | enum string | Only four fixed product categories, no category CRUD. |
-| Notification → order | reference | Avoid duplicate sensitive order data; renderer fetches the immutable snapshot. |
-| Stream cache → YouTube | external source ID fields | Cache is disposable; YouTube remains owner/source of truth. |
+| User → sessions | Tham chiếu | Session hết hạn/thu hồi độc lập và cần vô hiệu hóa theo user. |
+| User → orders | Tham chiếu tùy chọn | Truy vấn lịch sử thành viên; đơn khách không có user. Thông tin người mua được snapshot riêng trong order. |
+| Product → order line | Tham chiếu Product ObjectId và snapshot nhúng | Tham chiếu hỗ trợ admin tra cứu; snapshot giữ tên/SKU/giá/giảm giá lịch sử kể cả khi sản phẩm bị sửa/lưu trữ. Không hydrate giá lịch sử từ Product. |
+| Order → payment | Collection payment riêng, quan hệ một-một | Payment có status, truy vấn, actor/lịch sử xác minh và thời gian lưu nghiệp vụ riêng. orderId duy nhất đảm bảo cardinality MVP. |
+| Order → status history | Event nhúng, chỉ thêm và có giới hạn | Thường đọc cùng order; một cửa hàng nhỏ có ít sự kiện lịch sử. |
+| Payment → verification history | Event nhúng, có giới hạn | Đọc cùng payment; quy trình xác minh thủ công lưu lượng thấp chưa cần collection transaction riêng. |
+| CMS item → chuỗi đa ngôn ngữ/ảnh | Giá trị/URL nhúng | Form và trang công khai dùng nội dung đồng bộ; không cần lưu binary trong DB. |
+| Product → category | Chuỗi enum | Chỉ có bốn danh mục cố định, không có CRUD danh mục. |
+| Notification → order | Tham chiếu | Tránh nhân đôi dữ liệu đơn nhạy cảm; renderer đọc snapshot bất biến. |
+| Stream cache → YouTube | Trường ID nguồn ngoài | Cache có thể xóa; YouTube vẫn là nguồn dữ liệu chuẩn. |
