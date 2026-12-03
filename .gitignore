@@ -14,3 +14,10 @@ pnpm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Backend local configuration and generated artifacts
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/dist/
+backend/coverage/
