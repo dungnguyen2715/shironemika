@@ -14,7 +14,7 @@
 ## Verification still needed
 
 - Extend the isolated BE E2E smoke script for public CMS reads, member order-list reads, admin customer summaries/details, and admin product update/archive/inventory adjustment. See coverage gaps in `TEST_REPORT.md`.
-- Run a browser-driven checkout/account/admin smoke test against a seeded local or staging BE and verify records render and update through the FE.
+- Add browser smoke coverage for account/member history, admin/CMS, and inventory flows against isolated test data. Shop → cart → guest checkout → payment report was verified locally; production/staging data remains unverified.
 - Repeat that smoke test using only approved staging data after bank, OAuth, YouTube, SMTP, media, and allowed-origin configuration has been supplied.
 - Review the Vite bundle-size warning for the existing 3D scene chunks; it does not fail the current build.
 

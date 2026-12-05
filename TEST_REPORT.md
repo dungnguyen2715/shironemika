@@ -15,7 +15,7 @@
 
 ## API end-to-end checks
 
-Command previously run in this task: `MONGODB_TEST_URI=mongodb://127.0.0.1:27018 npm run backend:test:e2e`.
+Command run in this task: `MONGODB_TEST_URI=mongodb://127.0.0.1:27018 npm run backend:test:e2e`.
 
 | Area | Result |
 |---|---|
@@ -39,6 +39,8 @@ The E2E runner seeds only random test records in separate temporary databases an
 ## UI verification limits
 
 - The FE typechecks and builds, and the FE API service/mappers match the exercised BE DTO contracts.
-- A browser-driven FE-to-BE run displaying approved real or staging database data was not performed. Production content/catalog are not seeded, and no staging dataset was provided. The UI's loading/error/empty paths are present, but successful rendering of real production records remains unverified.
+- Browser smoke test through Vite proxy to the BE on port 3002: PASS for `/shop` product rendering, adding the API-backed product to cart, guest checkout, server-supplied payment instructions, and payment-submission confirmation. A disposable MongoDB fixture product and test-only bank settings were used; the order was created only in the temporary DB and removed during cleanup.
+- The UI displayed the expected `CONTENT_NOT_SEEDED` message because the disposable database had no site-content fixture. No approved production/staging content was supplied, so rendering real business records remains unverified.
+- The browser smoke test did not cover account/member history, admin screens, Google OAuth, YouTube, or SMTP. These and real bank QR generation remain unverified because they need additional test records or owner-approved external configuration.
 - Google OAuth, YouTube stream, owner notifications, bank transfer QR generation with real details, media upload, and real delivery/address handling remain unverified because required owner-approved configuration/endpoints are absent.
 - No failing build, unit, or backend E2E case is currently known. Remaining work is listed in `REMAINING_TASKS.md`.
