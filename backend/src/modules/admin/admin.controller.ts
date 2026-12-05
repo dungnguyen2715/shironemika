@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AccessTokenGuard, CurrentUser, RequestActor, Roles, RolesGuard, AuthenticatedRequest } from '../../common/auth';
 import { PaginationQuery } from '../../common/pagination';
 import { AdminOrderQuery, UpdateOrderStatusDto } from '../orders/orders.dto';
@@ -30,6 +30,7 @@ export class AdminController {
   orderDetail(@Param('id') id: string) { return this.orders.adminDetail(id); }
 
   @Patch('orders/:id/status') @ApiOperation({ summary: 'Advance fulfillment status with an audit reason' })
+  @ApiConflictResponse({ description: 'The transition is invalid or payment has not been verified.' })
   updateOrderStatus(@Param('id') id: string, @Body() input: UpdateOrderStatusDto, @CurrentUser() actor: RequestActor, @Req() request: AuthenticatedRequest) {
     return this.orders.updateStatus(id, input, actor, request.requestId);
   }

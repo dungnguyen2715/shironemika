@@ -14,7 +14,13 @@ REST API NestJS cho website Shirone Mika và quy trình bán merch. Đây là d�
    npm start
    ```
 
-API lắng nghe tại http://localhost:3001/api/v1. Swagger ở /docs khi SWAGGER_ENABLED=true.
+API lắng nghe tại http://localhost:3001/api/v1. Swagger UI ở http://localhost:3001/docs và OpenAPI JSON ở http://localhost:3001/docs-json khi `SWAGGER_ENABLED=true` (mặc định bật trong development).
+
+Tệp OpenAPI đã xuất để dùng trong review/client generation nằm ở `backend/openapi.json`. Tạo lại tệp sau khi thay đổi controller hoặc DTO:
+
+```sh
+npm run openapi:export
+```
 
 Checkout tiếp tục bị tắt cho đến khi cấu hình tên ngân hàng, BIN, số và tên tài khoản cùng mẫu URL QR HTTPS thật. Không sao chép thông tin người thụ hưởng giả lập từ prototype.
 

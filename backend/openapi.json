@@ -1,0 +1,2698 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The API process is alive."
+          }
+        },
+        "summary": "Check that the API process is running",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "MongoDB is connected and responding to ping."
+          },
+          "503": {
+            "description": "MongoDB is unavailable."
+          }
+        },
+        "summary": "Check database readiness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The registration payload failed validation."
+          },
+          "401": {
+            "description": "Registration is unavailable or the account is not eligible."
+          }
+        },
+        "summary": "Register an email/password customer account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "The email/password pair is invalid or the account is disabled."
+          }
+        },
+        "summary": "Sign in with email and password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google": {
+      "get": {
+        "operationId": "AuthController_googleStart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Begin Google OIDC login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "operationId": "AuthController_googleCallback",
+        "parameters": [
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "description": "OAuth state value issued by this API.",
+            "schema": {}
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "description": "Authorization code returned by Google.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Complete Google OIDC login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "The refresh cookie is missing, expired, or revoked."
+          }
+        },
+        "summary": "Rotate the refresh token session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "An authenticated session is required."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Revoke this session and clear cookies",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "An authenticated session is required."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Read the current account profile",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/content/site": {
+      "get": {
+        "operationId": "ContentController_site",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read public homepage and About content",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/news": {
+      "get": {
+        "operationId": "ContentController_news",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List published news",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/news/{id}": {
+      "get": {
+        "operationId": "ContentController_newsDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "The published item does not exist."
+          }
+        },
+        "summary": "Read one published news item",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/achievements": {
+      "get": {
+        "operationId": "ContentController_achievements",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List published milestones",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/events": {
+      "get": {
+        "operationId": "ContentController_events",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List published events",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/events/{id}": {
+      "get": {
+        "operationId": "ContentController_eventDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "The published event does not exist."
+          }
+        },
+        "summary": "Read one published event",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/site": {
+      "get": {
+        "operationId": "AdminContentController_site",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "tags": [
+          "admin content"
+        ]
+      },
+      "put": {
+        "operationId": "AdminContentController_siteUpdate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Replace public site content",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/news": {
+      "get": {
+        "operationId": "AdminContentController_news",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "tags": [
+          "admin content"
+        ]
+      },
+      "post": {
+        "operationId": "AdminContentController_newsCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNewsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload failed validation."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Create a news item",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/news/{id}": {
+      "patch": {
+        "operationId": "AdminContentController_newsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNewsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload failed validation."
+          },
+          "404": {
+            "description": "The item does not exist or is archived."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Update a news item",
+        "tags": [
+          "admin content"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminContentController_newsArchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Archive a news item",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/achievements": {
+      "get": {
+        "operationId": "AdminContentController_achievements",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "tags": [
+          "admin content"
+        ]
+      },
+      "post": {
+        "operationId": "AdminContentController_achievementCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAchievementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload failed validation."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Create an achievement",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/achievements/{id}": {
+      "patch": {
+        "operationId": "AdminContentController_achievementUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAchievementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload failed validation."
+          },
+          "404": {
+            "description": "The item does not exist or is archived."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Update an achievement",
+        "tags": [
+          "admin content"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminContentController_achievementArchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Archive an achievement",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/events": {
+      "get": {
+        "operationId": "AdminContentController_events",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "tags": [
+          "admin content"
+        ]
+      },
+      "post": {
+        "operationId": "AdminContentController_eventCreate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload failed validation."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Create an event",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/events/{id}": {
+      "patch": {
+        "operationId": "AdminContentController_eventUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload failed validation."
+          },
+          "404": {
+            "description": "The item does not exist or is archived."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Update an event",
+        "tags": [
+          "admin content"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminContentController_eventArchive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Archive an event",
+        "tags": [
+          "admin content"
+        ]
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "operationId": "ProductsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "albums",
+                "standee",
+                "prints",
+                "keychains"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "example": "album",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "price",
+                "createdAt",
+                "name.vi",
+                "name.en"
+              ]
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List active products",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "operationId": "ProductsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "The active product does not exist."
+          }
+        },
+        "summary": "Read one active product",
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "operationId": "AdminProductsController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "albums",
+                "standee",
+                "prints",
+                "keychains"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "example": "album",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "price",
+                "createdAt",
+                "name.vi",
+                "name.en"
+              ]
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "tags": [
+          "admin products"
+        ]
+      },
+      "post": {
+        "operationId": "AdminProductsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload or discount price failed validation."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Create a product",
+        "tags": [
+          "admin products"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "patch": {
+        "operationId": "AdminProductsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The payload or discount price failed validation."
+          },
+          "404": {
+            "description": "The product does not exist or is archived."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Update product content and price",
+        "tags": [
+          "admin products"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminProductsController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "The product does not exist."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Archive product without deleting order snapshots",
+        "tags": [
+          "admin products"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/inventory-adjustments": {
+      "post": {
+        "operationId": "AdminProductsController_adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The quantity adjustment or reason failed validation."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Apply audited stock adjustment",
+        "tags": [
+          "admin products"
+        ]
+      }
+    },
+    "/api/v1/orders/checkout": {
+      "post": {
+        "operationId": "OrdersController_checkout",
+        "parameters": [
+          {
+            "name": "X-Guest-Order-Key",
+            "in": "header",
+            "description": "Required for guest checkout; use a random value with at least 32 characters.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Stable key reused when retrying the same checkout request.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The checkout payload or required idempotency/guest key is invalid."
+          },
+          "409": {
+            "description": "A product is unavailable, stock is insufficient, or the idempotency key was reused with another request."
+          },
+          "503": {
+            "description": "Payment instructions are not configured, so no order or inventory reservation was created."
+          }
+        },
+        "summary": "Create checkout order with server-calculated prices and stock reservation",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "The requester does not have valid access to the order."
+          }
+        },
+        "summary": "Read one owned member or guest order",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/me/orders": {
+      "get": {
+        "operationId": "OrdersController_mine",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "An authenticated customer session is required."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "List only orders for the current account",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/payment-submissions": {
+      "post": {
+        "operationId": "PaymentsController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "The order is not found or cannot be accessed."
+          }
+        },
+        "summary": "Record buyer transfer self-report; does not mark payment paid",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/payment-verification": {
+      "post": {
+        "operationId": "PaymentsController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "The verification payload failed validation."
+          },
+          "401": {
+            "description": "An authenticated administrator session is required."
+          },
+          "409": {
+            "description": "The payment was not reported, is already verified, or the paid amount does not match."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Manually verify a reported bank transfer",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/stream": {
+      "get": {
+        "operationId": "StreamController_read",
+        "parameters": [
+          {
+            "name": "tab",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "home",
+              "type": "string",
+              "enum": [
+                "home",
+                "videos",
+                "shorts",
+                "live",
+                "playlists"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "example": "singing stream",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "singing",
+                "gaming",
+                "chatting",
+                "cover",
+                "collab",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "pageToken",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation token returned by the YouTube provider.",
+            "schema": {
+              "maxLength": 500,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "503": {
+            "description": "YouTube is not configured and no usable cached response is available."
+          }
+        },
+        "summary": "Read YouTube channel/video data from the server-side cache",
+        "tags": [
+          "stream"
+        ]
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "AdminController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Read dashboard counts and paid merchandise subtotal",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "operationId": "AdminController_orderList",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "fulfillmentStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "confirmed",
+                "packing",
+                "shipped",
+                "completed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "paymentStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unpaid",
+                "pending_verification",
+                "paid"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "example": "MIKA-2026",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "List/filter operational orders",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}": {
+      "get": {
+        "operationId": "AdminController_orderDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Read full order and payment detail",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/status": {
+      "patch": {
+        "operationId": "AdminController_updateOrderStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "409": {
+            "description": "The transition is invalid or payment has not been verified."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Advance fulfillment status with an audit reason",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "operationId": "AdminController_customers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "List registered customers and deduplicated guest buyers",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "operationId": "AdminController_customer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Read one member or guest customer history",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "List pending or failed owner email notifications",
+        "tags": [
+          "admin notifications"
+        ]
+      }
+    },
+    "/api/v1/admin/notifications/{id}/retry": {
+      "post": {
+        "operationId": "NotificationsController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "The notification does not exist."
+          }
+        },
+        "security": [
+          {
+            "mika_access": []
+          }
+        ],
+        "summary": "Retry one failed/pending owner notification",
+        "tags": [
+          "admin notifications"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Shirone Mika API",
+    "description": "REST API for the Shirone Mika website and merchandise workflow.\n\nBrowser sessions use HttpOnly cookies. Admin operations require an authenticated admin account.\nCheckout totals and inventory are calculated by the server. A buyer payment submission does not mark an order as paid.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "mika_access": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "mika_access"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Minh Anh Nguyen"
+          },
+          "email": {
+            "type": "string",
+            "example": "you@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "example": "Use-a-long-unique-passphrase"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "you@example.com"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "LocalizedTextDto": {
+        "type": "object",
+        "properties": {
+          "vi": {
+            "type": "string",
+            "description": "Vietnamese content",
+            "example": "Nội dung tiếng Việt"
+          },
+          "en": {
+            "type": "string",
+            "description": "English content",
+            "example": "English content"
+          }
+        },
+        "required": [
+          "vi",
+          "en"
+        ]
+      },
+      "CharacterMetaDto": {
+        "type": "object",
+        "properties": {
+          "debutDate": {
+            "type": "string",
+            "example": "2024-06-01"
+          },
+          "birthday": {
+            "type": "string",
+            "example": "2000-05-25"
+          },
+          "height": {
+            "type": "string",
+            "example": "160 cm"
+          },
+          "oshiMark": {
+            "type": "string",
+            "example": "⭐"
+          },
+          "fanName": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "languages": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "affiliation": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          }
+        },
+        "required": [
+          "debutDate",
+          "birthday",
+          "height",
+          "oshiMark",
+          "fanName",
+          "languages",
+          "affiliation"
+        ]
+      },
+      "SocialLinksDto": {
+        "type": "object",
+        "properties": {
+          "youtube": {
+            "type": "string",
+            "example": "https://www.youtube.com/@shirone-mika"
+          },
+          "x": {
+            "type": "string",
+            "example": "https://x.com/shirone_mika"
+          },
+          "facebook": {
+            "type": "string",
+            "example": "https://www.facebook.com/"
+          },
+          "tiktok": {
+            "type": "string",
+            "example": "https://www.tiktok.com/@shirone.mika"
+          }
+        },
+        "required": [
+          "youtube",
+          "x",
+          "facebook",
+          "tiktok"
+        ]
+      },
+      "SiteContentDto": {
+        "type": "object",
+        "properties": {
+          "heroEyebrow": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "heroTitle": {
+            "type": "string",
+            "example": "A Star Beyond the Sky"
+          },
+          "heroJapaneseName": {
+            "type": "string",
+            "example": "白音ミカ"
+          },
+          "heroTagline": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "heroStatusBadge": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "aboutIntro": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "aboutLoreTitle": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "aboutLore": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "aboutGoalsTitle": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "aboutGoals": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "aboutDirection": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "characterMeta": {
+            "$ref": "#/components/schemas/CharacterMetaDto"
+          },
+          "contactEmail": {
+            "type": "string",
+            "example": "hello@example.com"
+          },
+          "contactNote": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "socials": {
+            "$ref": "#/components/schemas/SocialLinksDto"
+          }
+        },
+        "required": [
+          "heroEyebrow",
+          "heroTitle",
+          "heroJapaneseName",
+          "heroTagline",
+          "heroStatusBadge",
+          "aboutIntro",
+          "aboutLoreTitle",
+          "aboutLore",
+          "aboutGoalsTitle",
+          "aboutGoals",
+          "aboutDirection",
+          "characterMeta",
+          "contactEmail",
+          "contactNote",
+          "socials"
+        ]
+      },
+      "CreateNewsDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T10:00:00.000Z"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "default": "published"
+          }
+        },
+        "required": [
+          "date",
+          "tag",
+          "title",
+          "summary"
+        ]
+      },
+      "UpdateNewsDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T10:00:00.000Z"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "default": "published"
+          }
+        }
+      },
+      "CreateAchievementDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T10:00:00.000Z"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "imageLabel": {
+            "type": "string",
+            "example": "First live concert"
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/achievement.jpg"
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "default": "published"
+          }
+        },
+        "required": [
+          "date",
+          "title",
+          "description"
+        ]
+      },
+      "UpdateAchievementDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T10:00:00.000Z"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "imageLabel": {
+            "type": "string",
+            "example": "First live concert"
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/achievement.jpg"
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "default": "published"
+          }
+        }
+      },
+      "CreateEventDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T10:00:00.000Z"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline",
+              "festival"
+            ]
+          },
+          "eventStatus": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "completed"
+            ]
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "imageLabel": {
+            "type": "string",
+            "example": "Summer live"
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/event.jpg"
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "default": "published"
+          }
+        },
+        "required": [
+          "name",
+          "date",
+          "location",
+          "category",
+          "eventStatus",
+          "description"
+        ]
+      },
+      "UpdateEventDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-05T10:00:00.000Z"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline",
+              "festival"
+            ]
+          },
+          "eventStatus": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "completed"
+            ]
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "imageLabel": {
+            "type": "string",
+            "example": "Summer live"
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/event.jpg"
+          },
+          "publishState": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "default": "published"
+          }
+        }
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "MIKA-ALBUM-01"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "albums",
+              "standee",
+              "prints",
+              "keychains"
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 1,
+            "example": 150000,
+            "description": "Price in VND before any discount."
+          },
+          "discountPrice": {
+            "type": "number",
+            "minimum": 1,
+            "example": 120000,
+            "description": "Optional discounted price in VND; must be lower than price."
+          },
+          "stock": {
+            "type": "number",
+            "minimum": 0,
+            "example": 24,
+            "default": 0
+          },
+          "images": {
+            "minItems": 1,
+            "maxItems": 12,
+            "example": [
+              "/mock/merch-album.jpg"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "accentTag": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "dimensions": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "20 x 30 cm"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "description",
+          "price",
+          "images"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "MIKA-ALBUM-01"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "albums",
+              "standee",
+              "prints",
+              "keychains"
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 1,
+            "example": 150000,
+            "description": "Price in VND before any discount."
+          },
+          "discountPrice": {
+            "type": "number",
+            "minimum": 1,
+            "example": 120000,
+            "description": "Optional discounted price in VND; must be lower than price."
+          },
+          "images": {
+            "minItems": 1,
+            "maxItems": 12,
+            "example": [
+              "/mock/merch-album.jpg"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "accentTag": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "dimensions": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "20 x 30 cm"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          }
+        }
+      },
+      "InventoryAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": "number",
+            "description": "Non-zero signed quantity adjustment"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "example": "Received new stock shipment"
+          }
+        },
+        "required": [
+          "delta",
+          "reason"
+        ]
+      },
+      "CheckoutLineDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "65b4e1900000000000000001"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50,
+            "example": 2
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "CheckoutCustomerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Minh Anh Nguyen"
+          },
+          "email": {
+            "type": "string",
+            "example": "you@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+84901234567"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone"
+        ]
+      },
+      "CheckoutAddressDto": {
+        "type": "object",
+        "properties": {
+          "province": {
+            "type": "string",
+            "example": "Ho Chi Minh City"
+          },
+          "ward": {
+            "type": "string",
+            "example": "Ben Nghe Ward"
+          },
+          "addressDetail": {
+            "type": "string",
+            "example": "42 Le Loi Street"
+          },
+          "deliveryMethod": {
+            "type": "string",
+            "enum": [
+              "standard"
+            ],
+            "example": "standard"
+          }
+        },
+        "required": [
+          "province",
+          "ward",
+          "addressDetail",
+          "deliveryMethod"
+        ]
+      },
+      "CheckoutDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckoutLineDto"
+            }
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CheckoutCustomerDto"
+          },
+          "shippingAddress": {
+            "$ref": "#/components/schemas/CheckoutAddressDto"
+          }
+        },
+        "required": [
+          "items",
+          "customer",
+          "shippingAddress"
+        ]
+      },
+      "VerifyPaymentDto": {
+        "type": "object",
+        "properties": {
+          "amountPaid": {
+            "type": "number",
+            "minimum": 1,
+            "example": 550000,
+            "description": "Amount received in VND; must match the expected order amount."
+          },
+          "transactionReference": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "example": "BANK-REFERENCE-123"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "example": "Đã đối soát với sao kê ngân hàng"
+          }
+        },
+        "required": [
+          "amountPaid",
+          "transactionReference",
+          "note"
+        ]
+      },
+      "UpdateOrderStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "packing",
+              "shipped",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "example": "Đã đóng gói để giao hàng"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      }
+    }
+  }
+}

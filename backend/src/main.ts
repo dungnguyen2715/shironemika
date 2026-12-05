@@ -51,11 +51,17 @@ async function bootstrap(): Promise<void> {
   if (config.get<string>('SWAGGER_ENABLED', config.get<string>('NODE_ENV') !== 'production' ? 'true' : 'false') === 'true') {
     const swagger = new DocumentBuilder()
       .setTitle('Shirone Mika API')
-      .setDescription('Versioned REST API for the Shirone Mika website and merchandise workflow.')
+      .setDescription([
+        'Versioned REST API for the Shirone Mika website and merchandise workflow.',
+        '',
+        'Browser sessions use HttpOnly cookies. Admin operations require an authenticated admin account.',
+        'Checkout totals and inventory are calculated by the server. A buyer payment submission does not mark an order as paid.',
+      ].join('\n'))
       .setVersion('1.0.0')
-      .addCookieAuth('mika_access', { type: 'apiKey', in: 'cookie' })
+      .addCookieAuth('mika_access', { type: 'apiKey', in: 'cookie' }, 'mika_access')
       .build();
-    SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swagger));
+    const document = SwaggerModule.createDocument(app, swagger);
+    SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs-json' });
   }
 
   await app.listen(config.get<number>('PORT', 3001), '0.0.0.0');
