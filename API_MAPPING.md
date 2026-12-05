@@ -2,68 +2,74 @@
 
 ## Audit snapshot
 
-- Frontend: React 19, TypeScript, Vite, React Router 7. Source and routes are under `frontend/src/`.
-- Backend: NestJS 11, TypeScript, Mongoose, MongoDB. Source is under `backend/src/`; REST prefix is `/api/v1`.
-- Frontend currently has no HTTP client or API calls. Business state, demo authentication, orders, products and CMS edits are loaded from fixture files and persisted to `localStorage` by `AppContext`.
-- Backend Swagger currently describes 41 paths and 50 operations in `backend/openapi.json`.
-- Frontend and backend are not yet integrated. Every row below starts as `NOT INTEGRATED` unless noted otherwise.
-
-## Database collections
-
-Mongoose registers `users`, `guest_customers`, `sessions`, `site_contents`, `news`, `achievements`, `events`, `products`, `orders`, `payments`, `notification_logs`, `stream_cache` and `audit_logs`. The runtime database must be seeded with approved site content and products before those public screens can show business data. The repo has no production seed command.
+- FE: React 19, TypeScript, Vite, React Router 7; source under `frontend/src/`.
+- BE: NestJS 11, TypeScript, Mongoose/MongoDB; source under `backend/src/`, REST prefix `/api/v1`.
+- Collections registered by Mongoose: `users`, `guest_customers`, `sessions`, `site_contents`, `news`, `achievements`, `events`, `products`, `orders`, `payments`, `notification_logs`, `stream_cache`, and `audit_logs`.
+- Swagger describes 50 operations in `backend/openapi.json`.
+- FE now calls the existing BE routes through `frontend/src/shared/api/`. This status records source integration and isolated API tests separately from live production data verification.
 
 ## Integration conventions
 
-- Base URL: `VITE_API_BASE_URL`; browser calls must use `credentials: 'include'` because the backend issues HttpOnly cookies. The browser must not store bearer or refresh tokens.
-- Success responses are JSON wrappers. Lists generally use `{ data, meta: { page, limit, total, pages } }`; detail and command responses generally use `{ data }`.
-- Backend errors use `{ error: { code, message, requestId } }`. The frontend must preserve HTTP status/code and show an actionable message without exposing secrets.
-- Public/admin list APIs accept pagination. The current UI has no pagination controls; integration should request pages until exhausted or add controls only where the existing screen can accommodate them.
-- Checkout requires a fresh `Idempotency-Key`; guest checkout also requires a high-entropy `X-Guest-Order-Key`. Reuse the same keys only when retrying the same pending request. Never persist the guest key in `localStorage`.
-- Browser write requests need an allowed `Origin`; configure `FRONTEND_ORIGINS` for the running frontend origin.
+- Base URL is `VITE_API_BASE_URL` (default `/api/v1`); Vite's `/api` proxy target is configurable with `VITE_API_PROXY_TARGET`.
+- The client sends `credentials: 'include'` for HttpOnly cookie sessions, has a 15-second timeout, typed HTTP/network errors, single-flight refresh for authenticated requests, and paginated-list helpers.
+- Success payloads use `{ data }`; paginated lists use `{ data, meta: { page, limit, total, pages } }`. Error payloads use `{ error: { code, message, requestId } }`.
+- Checkout sends only product IDs/quantities. The server calculates prices and stock reservation. FE generates a new idempotency key and an in-memory guest capability key for each checkout attempt; neither key is written to local storage.
+- Persistent browser state is limited to theme, language, cart contents, and the last guest order ID pointer. Session cookies remain HttpOnly.
+- Configure `FRONTEND_ORIGINS` on BE to include the browser origin. Do not place live credentials in the repository.
 
 ## FE screen to API mapping
 
-| FE screen / function | Current FE source and behavior | Existing BE API | Data mapping / issue | Status |
-|---|---|---|---|---|
-| Home `/` | `frontend/src/features/home/pages/LandingPage.tsx`; reads local site content and products, uses local media/visual assets | `GET /content/site`, `GET /products`, optionally `GET /stream?tab=home` | Site DTO mostly matches. Product list is paginated. Home featured stream/media ordering is not a persisted backend field; retain static visual assets, but do not present fixture video records as live API data. | NOT INTEGRATED |
-| About `/about` | `frontend/src/features/about/pages/AboutPage.tsx` and components; local site content, achievements, events and news | `GET /content/site`, `/content/achievements`, `/content/events`, `/content/news` | Localized content fields align. API dates serialize as ISO strings. | NOT INTEGRATED |
-| Events/news `/events`, `/events/:id`, `/events/news/:id` | `frontend/src/features/events/pages/*`; context arrays and client sorting | `GET /content/events`, `GET /content/news`, `GET /content/events/:id`, `GET /content/news/:id` | FE uses `EventItem.status`; API DTO uses `eventStatus`. Add an explicit mapper. API returns published entries only and uses `id` strings. | NOT INTEGRATED |
-| Stream `/stream` | `frontend/src/features/stream/pages/StreamPage.tsx`; hardcoded channel/video records in `mockStream.ts` | `GET /stream?tab=&q=&category=&pageToken=` | API returns `{data:{channel,items,nextPageToken},meta:{fetchedAt,stale}}`; item title is a string and views are numeric, while FE expects localized title and string views. Map fields for presentation and surface stale/error state. YouTube credentials are required for live data. | NOT INTEGRATED |
-| Shop `/shop`, `/shop/:id` | `frontend/src/features/shop/pages/*`; local fixture products and client filters | `GET /products`, `GET /products/:id` | API IDs are Mongo ObjectId strings; map nullable `discountPrice` to optional FE values. API includes `effectivePrice`. Product images accept approved `/mock/...` or HTTPS URLs; there is no upload endpoint. | NOT INTEGRATED |
-| Cart drawer | `frontend/src/shared/components/CartDrawer.tsx`; local product IDs/quantities and local subtotal | No cart API by design | Keep cart local. Treat subtotal as display-only; send only product IDs and quantities to checkout. Reconcile removed products and changed stock/prices from the server catalog. | LOCAL BY DESIGN |
-| Checkout/payment | `frontend/src/features/checkout/pages/CheckoutPage.tsx`; currently creates a local order only after the buyer clicks “I transferred”; QR/bank details are fake | `POST /orders/checkout`, `GET /orders/:id`, `POST /orders/:id/payment-submissions` | Create the order when moving from address form to payment so the server supplies amount, transfer memo, bank snapshot and order ID. The final button only submits the buyer report; it must not set `paid`. Backend blocks checkout when bank/QR config is missing. Delivery fee is not calculated by the API. | NOT INTEGRATED |
-| Account/auth | `frontend/src/features/account/pages/AccountPage.tsx`; demo Google login, email lookup ignores password, registration is local | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout`, browser redirect through `GET /auth/google`, `GET /me/orders` | Backend uses HttpOnly session cookies. Register requires name/email/password and optional phone. FE currently defaults to demo credentials; clear them. The OAuth callback returns to the configured frontend URL. | NOT INTEGRATED |
-| Customer order history | Account page filters local orders by user ID or email | `GET /me/orders`; `GET /orders/:id` for a specifically authorized order | Member history must be scoped by the session, never by a caller-supplied email. Guest access is restricted to the per-order cookie set by checkout. | NOT INTEGRATED |
-| Admin route/overview | `frontend/src/features/admin/pages/AdminPage.tsx`; route is currently public and uses local demo reset | `GET /admin/overview` | Backend enforces admin role. Overview returns server-calculated counts and paid merchandise subtotal; replace local revenue calculation. The local reset action has no production endpoint. | NOT INTEGRATED |
-| Admin site/news/achievements/events | `frontend/src/features/admin/components/AdminContentManager.tsx`; local CRUD | `GET/PUT /admin/content/site`; `GET/POST/PATCH/DELETE /admin/content/{news,achievements,events}` | `DELETE` archives entries. FE event `status` maps to API `eventStatus`. Create uses POST; edit uses PATCH. Preserve draft/published status. | NOT INTEGRATED |
-| Admin products/stock | `frontend/src/features/admin/components/AdminProductManager.tsx` and `AdminOverview.tsx`; local CRUD and direct stock increments | `GET/POST /admin/products`, `PATCH/DELETE /admin/products/:id`, `POST /admin/products/:id/inventory-adjustments` | Product PATCH deliberately excludes stock. Every stock adjustment requires a nonzero delta and audit reason; current plus/minus controls have no reason input. DELETE archives. Product image upload is not implemented. | NOT INTEGRATED |
-| Admin orders/payment | `frontend/src/features/admin/components/AdminOrderManager.tsx`; local unrestricted status/payment dropdowns | `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status`, `POST /admin/orders/:id/payment-verification` | FE order shape is flat (`orderStatus`, `customerName`, `addressDetail`, `paymentStatus`); API shape is nested (`fulfillmentStatus`, `customer`, `shippingAddress`, `payment`) with `statusHistory`. Map explicitly. Fulfillment update requires a reason. Payment verification is a separate command requiring amount, bank reference and note; the current UI has no fields for that evidence. | NOT INTEGRATED |
-| Admin customers | `frontend/src/features/admin/components/AdminCustomerManager.tsx`; derives orders/spend by matching email | `GET /admin/customers`, `GET /admin/customers/:id` | Use backend member/guest summaries and detail history; do not reconstruct totals by email. API distinguishes `accountType: member|guest`, not FE `provider`. | NOT INTEGRATED |
-
-## Other FE hardcoded data and service gaps
-
-- `frontend/src/shared/data/mockLocations.ts` supplies a short province/ward list. BE checkout accepts strings but has no address catalog endpoint. No authoritative address source has been selected.
-- `frontend/src/shared/data/mockMedia.ts` and local `/mock` images are presentation/static assets, not API records. BE has no media upload/storage endpoint.
-- Payment requires owner-approved `BANK_*` and `PAYMENT_QR_URL_TEMPLATE` configuration. Google login, YouTube stream and owner email notifications each require their own credentials/configuration.
-- Existing documents state checkout has no delivery fee and no automatic unpaid-order expiration/reservation release. Integration must preserve that current backend behavior and report these as operational follow-ups.
-
-## Compatibility findings to handle in FE mappers
-
-| Concept | FE shape | BE shape | Required mapping |
+| FE screen/function | Existing BE endpoints | Mapping and handling | Current status |
 |---|---|---|---|
-| Event status | `status` | `eventStatus` | Rename in both directions for admin writes. |
-| Order fulfillment | `orderStatus` | `fulfillmentStatus` | Convert response and send `{status, reason}` to fulfillment endpoint. |
-| Order customer/address | Flat order fields | Nested `customer` and `shippingAddress` | Map at API boundary; do not alter backend business rules. |
-| Payment | `paymentStatus`, local transactions | Nested `payment.status`, `payment.history` and `statusHistory` | Map for display; only admin verification endpoint can set paid. |
-| Stream item | Localized title, string views, required thumbnail tone | String title, numeric views, nullable dates/thumbnail URL | Map values and provide display-only formatting. |
-| Customer kind | `provider: google|email|guest` | `accountType: member|guest` in admin summary | Map to a neutral account kind; auth profile does not report provider. |
-| List responses | Plain in-memory arrays | `data` array plus `meta` | Unwrap and paginate. |
+| Home `/` | `GET /content/site`, `GET /products`, `GET /stream?tab=home` | Site and product data load through AppContext; product pagination is exhausted. Featured videos map string titles/numeric views/nullable thumbnails into the FE view model. Static stage art remains presentation assets. | Integrated in source; production content and browser rendering are not verified. |
+| About `/about` | `GET /content/site`, `/content/achievements`, `/content/events`, `/content/news` | Reads persisted site fields and published lists; derives social links from API URLs. Empty records render empty content instead of fixture business data. | Integrated in source; production content and browser rendering are not verified. |
+| Events/news `/events`, `/events/:id`, `/events/news/:id` | `GET /content/events`, `GET /content/news` | Lists are loaded page by page; details resolve from those server-backed lists. Maps BE `eventStatus` to FE `status`, normalizes date strings and nullable image fields. Detail URLs are not individually requested by FE. | Integrated in source; production content and browser rendering are not verified. |
+| Stream `/stream` | `GET /stream?tab=&q=&category=&pageToken=` | Tab, search, category, next-page token and stale response metadata come from BE. UI shows loading, empty and error states. | Integrated in source; YouTube live credentials/data are not verified. |
+| Shop `/shop`, `/shop/:id` | `GET /products` | The paginated catalog supplies both listing and detail screens; product mapping normalizes nullable discount/tag/dimension values. The standalone `GET /products/:id` route is not needed by the current FE flow. | Integrated in source; catalog route coverage in isolated E2E. |
+| Cart drawer | No BE cart endpoint | Cart IDs and quantities stay local. Display subtotal is indicative; checkout sends IDs and quantities for authoritative price/stock validation. | Local by design. |
+| Checkout/payment | `POST /orders/checkout`, `GET /orders/:id`, `POST /orders/:id/payment-submissions` | Order is created before payment instructions are shown. FE uses returned amount, memo, bank snapshot and QR URL; report action only records the buyer's transfer claim and does not mark payment paid. Order DTO is flattened at the API boundary. | Integrated in source; checkout/payment behavior covered by isolated BE E2E. Real bank configuration is intentionally unverified. |
+| Account/auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/google` | Uses BE credentials and HttpOnly cookies; no demo login or browser-stored token. OAuth begins with a full-page redirect. | Integrated in source; email auth covered by isolated BE E2E. Google OAuth awaits owner credentials. |
+| Customer order history | `GET /me/orders`, `GET /orders/:id` | Member history is scoped by the BE session. Guest order restoration uses the per-order HttpOnly cookie and a local order-ID pointer; DTO mapper preserves guest/member distinction. | Integrated in source; privacy boundaries covered by isolated BE E2E. |
+| Admin route and overview | `GET /admin/overview` | FE checks the current session role before rendering the admin console; KPI totals come from BE. Unauthorized API access remains enforced by BE guards. | Integrated in source; unauthorized access and dashboard totals are covered by isolated E2E. |
+| Admin site/news/achievements/events | `GET/PUT /admin/content/site`; `GET/POST/PATCH/DELETE /admin/content/{news,achievements,events}` | Create uses POST, edits use PATCH, delete archives. Event `status` maps to `eventStatus`; API errors are shown in the admin screen. | Integrated in source; admin news create is covered by isolated BE E2E. Other CMS operations and browser rendering remain unverified. |
+| Admin products/stock | `GET/POST /admin/products`, `PATCH/DELETE /admin/products/:id`, `POST /admin/products/:id/inventory-adjustments` | Product edits exclude stock; audited stock changes require a reason. Images use an HTTPS or `/mock/` URL because BE has no upload service. | Integrated in source; admin product create is covered by isolated BE E2E. Update/archive and audited inventory adjustment remain untested. |
+| Admin orders/payment | `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status`, `POST /admin/orders/:id/payment-verification` | Maps nested customer/address/payment/status-history response to the FE order type. Status changes require a reason. Payment verification collects exact received amount, bank transaction reference and note. | Integrated in source; checkout, payment and fulfillment covered by isolated BE E2E. |
+| Admin customers | `GET /admin/customers`, `GET /admin/customers/:id?page=&limit=` | Uses BE member/guest summaries and paginated order history instead of matching arbitrary email addresses. Maps `accountType` to a display provider value. | Integrated in source; these customer endpoints have not been exercised by the current E2E script. |
 
-## Planned integration order
+## Compatibility decisions
 
-1. Add the FE environment-based API client, credentials, typed errors and response helpers.
-2. Connect public content, product catalog and YouTube stream; remove business fixtures from those runtime paths and add loading/error/empty feedback.
-3. Replace demo account behavior with cookie-session auth, account order history and an admin route guard.
-4. Connect checkout and payment-report flow using server prices and idempotency keys.
-5. Connect admin overview, content, catalog/stock, orders/payment verification and customer summaries; add only the inputs required by existing audited backend commands.
-6. Verify with builds and the existing isolated backend test setup; document unavailable live services/data instead of marking them complete.
+| Concept | FE shape | BE shape | Mapping |
+|---|---|---|---|
+| Event state | `status` | `eventStatus` | Rename in `contentApi` on reads/writes. |
+| Order state | `orderStatus` | `fulfillmentStatus` | Flatten in `toOrder`; send `{ status, reason }` to the existing command. |
+| Order identity | flat fields | nested `customer`, `shippingAddress` | Flatten only in `mappers.ts`; no schema change. |
+| Payment | `paymentStatus`, `transactions` | nested payment and status history | Map to display history; only admin verification can set paid. |
+| Stream | localized title, string views, non-null presentation tone | plain title, numeric views, nullable date/thumbnail | Convert at the view boundary; no fixture video records. |
+| Product optionals | optional discount/tag/dimensions | nullable fields | Convert `null` to `undefined`. |
+| Customer kind | `provider` | `accountType: member\|guest` | Map at the admin API boundary. |
+| Lists | arrays | paginated envelope | Fetch all pages where the existing screen displays one combined list; customer details retain page controls. |
+| Guest order marker | FE `isGuest` | formerly omitted from order DTO | BE now includes a derived boolean; no private guest capability key is returned. |
+
+## API functions without a current FE screen
+
+- `GET /health/live` and `/health/ready` are operational probes.
+- Admin notification list/retry routes have no notification-management screen in the current FE.
+- Public `GET /content/events/:id` and `/content/news/:id` exist; the FE currently uses the paginated list for detail pages.
+
+## Constraints and remaining integrations
+
+- Public CMS and catalog pages require approved records. The repository has no production seed data; `/content/site` may report `CONTENT_NOT_SEEDED` on a fresh database.
+- No address catalog endpoint exists. Checkout uses free-text province/ward fields rather than the old partial location fixture.
+- No media upload/storage endpoint exists. Admin accepts an approved HTTPS asset URL or existing `/mock/` path.
+- Real checkout requires owner-approved `BANK_*` and `PAYMENT_QR_URL_TEMPLATE`. No bank account or QR details are supplied in source.
+- Google login, YouTube stream, and owner email notifications require their own external credentials/configuration.
+- BE does not calculate delivery fees or automatically expire unpaid stock reservations; those business/operations policies remain unchanged.
+
+## Implementation plan and outcome
+
+1. Add a typed environment-based API client, credential handling, error parsing, refresh handling, and pagination helpers — done.
+2. Connect public CMS, products, and stream; remove mock business records from their runtime paths and show request states — done in source.
+3. Replace demo auth, connect member/guest order history, and protect the admin screen — done in source.
+4. Connect checkout and transfer reporting to server-calculated order/payment instructions — done in source.
+5. Connect admin overview, CMS, products/inventory, orders/payment verification, and customers — done in source.
+6. Build and exercise the BE API with isolated local MongoDB fixtures — passed. A FE browser run against approved real/staging content remains outstanding; see `TEST_REPORT.md` and `REMAINING_TASKS.md`.
