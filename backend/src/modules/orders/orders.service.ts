@@ -22,6 +22,7 @@ const equalHash = (left: string, right: string) => {
 };
 
 function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdminNotes = false) {
+  const isGuest = !order.userId;
   const { _id, __v: _version, userId: _user, guestCustomerId: _guestCustomer, guestAccessHash: _guestHash, idempotencyKey: _idem, requestHash: _requestHash, ...fields } = order as unknown as OrderWithId & { __v?: number; guestCustomerId?: Types.ObjectId };
   const statusHistory = (fields.statusHistory ?? []).map(({ actorId: _actorId, reason, ...event }) => ({
     ...event,
@@ -38,7 +39,7 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
       history: payment.history.map(({ actorId: _actorId, ...event }) => event),
     } : {}),
   } : undefined;
-  return { id: _id.toString(), ...fields, statusHistory, ...(paymentValue ? { payment: paymentValue } : {}) };
+  return { id: _id.toString(), ...fields, isGuest, statusHistory, ...(paymentValue ? { payment: paymentValue } : {}) };
 }
 
 @Injectable()

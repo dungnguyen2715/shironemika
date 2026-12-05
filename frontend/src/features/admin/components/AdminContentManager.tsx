@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, ImagePlus, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { ModalDialog } from '@/shared/components/ModalDialog';
 import {
@@ -31,6 +31,10 @@ import type { AchievementItem, EventItem, NewsItem } from '@/shared/types';
 import { pickText } from '@/shared/utils/format';
 
 type ContentSubTab = 'homepage' | 'about' | 'news' | 'achievements' | 'events';
+const today = () => {
+  const value = new Date();
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+};
 
 export const AdminContentManager: React.FC = () => {
   const {
@@ -45,23 +49,30 @@ export const AdminContentManager: React.FC = () => {
     events,
     saveEvent,
     deleteEvent,
+    resourceStatus,
     lang,
     t,
   } = useApp();
 
   const [subTab, setSubTab] = useState<ContentSubTab>('homepage');
   const [savedToast, setSavedToast] = useState(false);
+  const [operationError, setOperationError] = useState('');
   const [draftContent, setDraftContent] = useState(siteContent);
+
+  useEffect(() => { setDraftContent(siteContent); }, [siteContent]);
 
   const [editingNews, setEditingNews] = useState<NewsItem | null>(null);
   const [editingAch, setEditingAch] = useState<AchievementItem | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
-  const handleSaveSiteContent = (e: React.FormEvent) => {
+  const handleSaveSiteContent = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSiteContent(draftContent);
-    setSavedToast(true);
-    window.setTimeout(() => setSavedToast(false), 2000);
+    setOperationError('');
+    try {
+      await updateSiteContent(draftContent);
+      setSavedToast(true);
+      window.setTimeout(() => setSavedToast(false), 2000);
+    } catch (error) { setOperationError(error instanceof Error ? error.message : 'Could not save content.'); }
   };
 
   const subTabs: Array<{ id: ContentSubTab; label: string }> = [
@@ -74,6 +85,7 @@ export const AdminContentManager: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {operationError && <p role="alert" className="border border-[var(--border-strong)] bg-[var(--accent-surface)] px-4 py-2 text-sm">{operationError}</p>}
       <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-muted)]">
         {t('admin.streamNotice')}
       </div>
@@ -308,9 +320,9 @@ export const AdminContentManager: React.FC = () => {
               type="button"
               onClick={() =>
                 setEditingNews({
-                  id: `news-${Date.now()}`,
-                  date: '2026-12-02',
-                  tag: { vi: 'Thông báo', en: 'Notice' },
+                  id: '',
+                  date: today(),
+                  tag: { vi: '', en: '' },
                   title: { vi: '', en: '' },
                   summary: { vi: '', en: '' },
                 })
@@ -322,6 +334,7 @@ export const AdminContentManager: React.FC = () => {
           </div>
 
           <div className="space-y-3">
+            {news.length === 0 && <p className="border border-dashed border-[var(--border-strong)] p-5 text-sm text-[var(--text-muted)]">{resourceStatus.news.loading ? (lang === 'vi' ? 'Đang tải tin tức…' : 'Loading news…') : (lang === 'vi' ? 'Chưa có tin tức.' : 'No news yet.')}</p>}
             {news.map((item) => (
               <Card key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
                 <div>
@@ -353,7 +366,7 @@ export const AdminContentManager: React.FC = () => {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => deleteNewsItem(item.id)}>
+                        <AlertDialogAction onClick={() => void deleteNewsItem(item.id).catch((error) => setOperationError(error instanceof Error ? error.message : 'Request failed'))}>
                           {t('common.delete')}
                         </AlertDialogAction>
                       </AlertDialogFooter>
@@ -372,11 +385,11 @@ export const AdminContentManager: React.FC = () => {
               type="button"
               onClick={() =>
                 setEditingAch({
-                  id: `ach-${Date.now()}`,
-                  date: '2026-12-02',
+                  id: '',
+                  date: today(),
                   title: { vi: '', en: '' },
                   description: { vi: '', en: '' },
-                  imageLabel: 'MILESTONE',
+                  imageLabel: '',
                 })
               }
             >
@@ -386,6 +399,7 @@ export const AdminContentManager: React.FC = () => {
           </div>
 
           <div className="space-y-3">
+            {achievements.length === 0 && <p className="border border-dashed border-[var(--border-strong)] p-5 text-sm text-[var(--text-muted)]">{resourceStatus.achievements.loading ? (lang === 'vi' ? 'Đang tải thành tựu…' : 'Loading achievements…') : (lang === 'vi' ? 'Chưa có thành tựu.' : 'No achievements yet.')}</p>}
             {achievements.map((ach) => (
               <Card key={ach.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
                 <div>
@@ -415,7 +429,7 @@ export const AdminContentManager: React.FC = () => {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => deleteAchievement(ach.id)}>
+                        <AlertDialogAction onClick={() => void deleteAchievement(ach.id).catch((error) => setOperationError(error instanceof Error ? error.message : 'Request failed'))}>
                           {t('common.delete')}
                         </AlertDialogAction>
                       </AlertDialogFooter>
@@ -434,15 +448,15 @@ export const AdminContentManager: React.FC = () => {
               type="button"
               onClick={() =>
                 setEditingEvent({
-                  id: `evt-${Date.now()}`,
+                  id: '',
                   name: { vi: '', en: '' },
-                  date: '2026-12-20',
-                  location: { vi: 'Trực tuyến', en: 'Online' },
+                  date: today(),
+                  location: { vi: '', en: '' },
                   category: 'online',
                   status: 'upcoming',
                   description: { vi: '', en: '' },
-                  imageLabel: 'EVENT',
-                  imageUrl: MOCK_MEDIA.celestialStage,
+                  imageLabel: '',
+                  imageUrl: '',
                 })
               }
             >
@@ -452,6 +466,7 @@ export const AdminContentManager: React.FC = () => {
           </div>
 
           <div className="space-y-3">
+            {events.length === 0 && <p className="border border-dashed border-[var(--border-strong)] p-5 text-sm text-[var(--text-muted)]">{resourceStatus.events.loading ? (lang === 'vi' ? 'Đang tải sự kiện…' : 'Loading events…') : (lang === 'vi' ? 'Chưa có sự kiện.' : 'No events yet.')}</p>}
             {events.map((evt) => (
               <Card key={evt.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
                 <div className="flex items-center gap-4">
@@ -498,7 +513,7 @@ export const AdminContentManager: React.FC = () => {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => deleteEvent(evt.id)}>
+                        <AlertDialogAction onClick={() => void deleteEvent(evt.id).catch((error) => setOperationError(error instanceof Error ? error.message : 'Request failed'))}>
                           {t('common.delete')}
                         </AlertDialogAction>
                       </AlertDialogFooter>
@@ -521,8 +536,8 @@ export const AdminContentManager: React.FC = () => {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveNewsItem(editingNews);
-              setEditingNews(null);
+              setOperationError('');
+              void saveNewsItem(editingNews).then(() => setEditingNews(null)).catch((error) => setOperationError(error instanceof Error ? error.message : 'Could not save news.'));
             }}
             className="space-y-4"
           >
@@ -624,8 +639,8 @@ export const AdminContentManager: React.FC = () => {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveAchievement(editingAch);
-              setEditingAch(null);
+              setOperationError('');
+              void saveAchievement(editingAch).then(() => setEditingAch(null)).catch((error) => setOperationError(error instanceof Error ? error.message : 'Could not save achievement.'));
             }}
             className="space-y-4"
           >
@@ -721,8 +736,8 @@ export const AdminContentManager: React.FC = () => {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveEvent(editingEvent);
-              setEditingEvent(null);
+              setOperationError('');
+              void saveEvent(editingEvent).then(() => setEditingEvent(null)).catch((error) => setOperationError(error instanceof Error ? error.message : 'Could not save event.'));
             }}
             className="space-y-4"
           >

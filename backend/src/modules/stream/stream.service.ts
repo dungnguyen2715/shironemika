@@ -87,8 +87,8 @@ export class StreamService {
     const channel = result.items?.[0];
     if (!channel) throw new ServiceUnavailableException('YOUTUBE_CHANNEL_NOT_FOUND');
     return {
-      name: channel.snippet?.title ?? 'Shirone Mika',
-      handle: '@shironemika',
+      name: String(channel.snippet?.title ?? ''),
+      handle: String(channel.snippet?.customUrl ?? ''),
       url: `https://www.youtube.com/channel/${encodeURIComponent(channelId)}`,
       subscriberCount: channel.statistics?.hiddenSubscriberCount ? null : Number(channel.statistics?.subscriberCount ?? 0),
       description: channel.snippet?.description ?? '',

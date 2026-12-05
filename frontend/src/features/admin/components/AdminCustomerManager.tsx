@@ -12,21 +12,40 @@ import {
   TableRow,
 } from '@/shared/components/ui/table';
 import { useApp } from '@/shared/context/AppContext';
-import type { CustomerAccount } from '@/shared/types';
+import { adminApi, type AdminCustomerDetail } from '@/shared/api/admin';
+import type { Order } from '@/shared/types';
 import { formatVND } from '@/shared/utils/format';
 
 export const AdminCustomerManager: React.FC = () => {
-  const { customers, orders, lang } = useApp();
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerAccount | null>(null);
+  const { customers, resourceStatus, lang } = useApp();
+  const [selectedCustomer, setSelectedCustomer] = useState<AdminCustomerDetail | null>(null);
+  const [detailOrders, setDetailOrders] = useState<Order[]>([]);
+  const [detailMeta, setDetailMeta] = useState<{ page: number; limit: number; total: number; pages: number } | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
-  const getCustomerOrders = (cust: CustomerAccount) =>
-    orders.filter(
-      (o) =>
-        o.customerId === cust.id || o.email.toLowerCase() === cust.email.toLowerCase()
-    );
+  const openCustomer = async (id: string) => {
+    setDetailLoading(true); setDetailError(''); setSelectedCustomer(null); setDetailOrders([]); setDetailMeta(null);
+    try {
+      const detail = await adminApi.customer(id);
+      setSelectedCustomer(detail); setDetailOrders(detail.orders); setDetailMeta(detail.meta);
+    } catch (error) { setDetailError(error instanceof Error ? error.message : 'Could not load customer details.'); }
+    finally { setDetailLoading(false); }
+  };
+
+  const loadMoreOrders = async () => {
+    if (!selectedCustomer || !detailMeta || detailMeta.page >= detailMeta.pages) return;
+    setDetailLoading(true); setDetailError('');
+    try {
+      const detail = await adminApi.customer(selectedCustomer.id, detailMeta.page + 1, detailMeta.limit);
+      setDetailOrders((prev) => [...prev, ...detail.orders]); setDetailMeta(detail.meta);
+    } catch (error) { setDetailError(error instanceof Error ? error.message : 'Could not load more orders.'); }
+    finally { setDetailLoading(false); }
+  };
 
   return (
     <div className="space-y-5">
+      {customers.length === 0 && <p role={resourceStatus.customers.error ? 'alert' : 'status'} className="border border-dashed border-[var(--border-strong)] p-5 text-sm text-[var(--text-muted)]">{resourceStatus.customers.loading ? (lang === 'vi' ? 'Đang tải khách hàng…' : 'Loading customers…') : resourceStatus.customers.error ?? (lang === 'vi' ? 'Chưa có khách hàng.' : 'No customers yet.')}</p>}
       <Table className="min-w-[680px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -40,10 +59,6 @@ export const AdminCustomerManager: React.FC = () => {
         </TableHeader>
         <TableBody>
           {customers.map((cust) => {
-            const custOrders = getCustomerOrders(cust);
-            const spent = custOrders
-              .filter((o) => o.orderStatus !== 'cancelled')
-              .reduce((acc, o) => acc + o.subtotal, 0);
             return (
               <TableRow key={cust.id}>
                 <TableCell className="font-semibold">{cust.name}</TableCell>
@@ -52,16 +67,16 @@ export const AdminCustomerManager: React.FC = () => {
                   <span>{cust.phone}</span>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline">{cust.provider}</Badge>
+                  <Badge variant="outline">{cust.accountType}</Badge>
                 </TableCell>
-                <TableCell className="font-medium">{custOrders.length}</TableCell>
-                <TableCell className="font-semibold">{formatVND(spent)}</TableCell>
+                <TableCell className="font-medium">{cust.orderCount}</TableCell>
+                <TableCell className="font-semibold">{formatVND(cust.paidSubtotal)}</TableCell>
                 <TableCell className="text-right">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setSelectedCustomer(cust)}
+                    onClick={() => void openCustomer(cust.id)}
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <span>{lang === 'vi' ? 'Xem' : 'View'}</span>
@@ -74,11 +89,11 @@ export const AdminCustomerManager: React.FC = () => {
       </Table>
 
       <ModalDialog
-        open={selectedCustomer !== null}
-        onClose={() => setSelectedCustomer(null)}
+        open={selectedCustomer !== null || detailLoading || Boolean(detailError)}
+        onClose={() => { setSelectedCustomer(null); setDetailError(''); }}
         title={selectedCustomer ? selectedCustomer.name : ''}
       >
-        {selectedCustomer && (
+        {detailLoading ? <p role="status" className="p-6 text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải chi tiết khách hàng…' : 'Loading customer details…'}</p> : detailError ? <p role="alert" className="p-6 text-sm">{detailError}</p> : selectedCustomer && (
           <div className="space-y-5 text-sm">
             <div className="border-b border-[var(--border-hairline)] pb-4">
               <p>
@@ -88,7 +103,7 @@ export const AdminCustomerManager: React.FC = () => {
                 <strong>Phone:</strong> {selectedCustomer.phone}
               </p>
               <p>
-                <strong>Account Type:</strong> {selectedCustomer.provider.toUpperCase()} · Joined{' '}
+                <strong>Account Type:</strong> {selectedCustomer.accountType.toUpperCase()} · Joined{' '}
                 {selectedCustomer.joinedAt}
               </p>
             </div>
@@ -97,11 +112,11 @@ export const AdminCustomerManager: React.FC = () => {
               <h3 className="mb-3 font-display text-xl font-semibold">
                 {lang === 'vi' ? 'Lịch sử đơn hàng' : 'Order History'}
               </h3>
-              {getCustomerOrders(selectedCustomer).length === 0 ? (
+              {detailOrders.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">No orders yet.</p>
               ) : (
                 <div className="space-y-2.5">
-                  {getCustomerOrders(selectedCustomer).map((ord) => (
+                  {detailOrders.map((ord) => (
                     <div
                       key={ord.id}
                       className="flex items-center justify-between border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3"
@@ -117,6 +132,7 @@ export const AdminCustomerManager: React.FC = () => {
                   ))}
                 </div>
               )}
+              {detailMeta && detailMeta.page < detailMeta.pages && <Button type="button" variant="outline" size="sm" className="mt-3" disabled={detailLoading} onClick={() => void loadMoreOrders()}>{lang === 'vi' ? 'Tải thêm đơn hàng' : 'Load more orders'}</Button>}
             </div>
           </div>
         )}

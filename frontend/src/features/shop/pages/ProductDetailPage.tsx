@@ -12,7 +12,7 @@ import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '@/sh
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
   const navigate = useNavigate();
-  const { products, addToCart, cartCount, setIsCartOpen, lang, t } = useApp();
+  const { products, addToCart, cartCount, setIsCartOpen, lang, t, resourceStatus } = useApp();
 
   const product = products.find((p) => p.id === productId);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -24,6 +24,10 @@ export const ProductDetailPage: React.FC = () => {
     setQty(1);
     setAddedFeedback(false);
   }, [productId]);
+
+  if (!product && resourceStatus.products.loading) {
+    return <main className="min-h-screen bg-[var(--bg-page)] p-10 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải sản phẩm…' : 'Loading product…'}</main>;
+  }
 
   if (!product) {
     return (

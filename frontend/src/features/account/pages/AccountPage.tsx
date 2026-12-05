@@ -18,10 +18,12 @@ export const AccountPage: React.FC = () => {
   const {
     currentUser,
     orders,
-    loginMockGoogle,
-    loginMockEmail,
-    registerMockEmail,
+    loginGoogle,
+    loginEmail,
+    registerEmail,
     logoutCustomer,
+    authStatus,
+    currentUserRole,
     lang,
     t,
   } = useApp();
@@ -29,33 +31,35 @@ export const AccountPage: React.FC = () => {
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('linh.tran@example.com');
-  const [password, setPassword] = useState('demo1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const googleAuthFailed = new URLSearchParams(window.location.search).get('authError') === 'google';
 
   const userOrders = useMemo(() => {
-    if (!currentUser) return [];
-    return orders.filter(
-      (o) =>
-        o.customerId === currentUser.id ||
-        o.email.toLowerCase() === currentUser.email.toLowerCase()
-    );
+    return currentUser ? orders : orders.filter((order) => order.isGuest);
   }, [currentUser, orders]);
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (authTab === 'login') {
-      const res = loginMockEmail(email);
-      if (!res.ok) setAuthError(res.error ?? 'Error');
-    } else {
-      if (!name.trim() || !email.trim() || !phone.trim()) {
-        setAuthError(t('checkout.errRequired'));
-        return;
+    setIsSubmitting(true);
+    try {
+      if (authTab === 'login') {
+        await loginEmail(email, password);
+      } else {
+        if (!name.trim() || !email.trim() || !phone.trim()) {
+          setAuthError(t('checkout.errRequired'));
+          return;
+        }
+        await registerEmail(name, email, password, phone);
       }
-      const res = registerMockEmail(name, email, phone);
-      if (!res.ok) setAuthError(res.error ?? 'Error');
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Could not authenticate.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -80,17 +84,20 @@ export const AccountPage: React.FC = () => {
       </section>
 
       <main className="mx-auto max-w-5xl px-4 pt-10 pb-16 sm:px-6 lg:px-8">
-        {!currentUser ? (
+        {authStatus === 'loading' ? (
+          <Card className="mx-auto max-w-lg p-8 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang kiểm tra phiên đăng nhập…' : 'Checking your session…'}</Card>
+        ) : !currentUser ? (
+          <>
           <Card className="mx-auto max-w-lg border-2 p-6 sm:p-8">
             <Button
               type="button"
               variant="accent"
               size="lg"
-              onClick={loginMockGoogle}
+              onClick={loginGoogle}
               className="w-full"
             >
               <User className="h-4 w-4" strokeWidth={1.7} />
-              <span>{t('account.googleBtn')}</span>
+              <span>{t('account.googleBtn').replace(/\s*\(Mock\)/i, '')}</span>
             </Button>
 
             <div className="my-6 flex items-center gap-3 text-[11px] tracking-[0.18em] uppercase text-[var(--text-muted)]">
@@ -117,9 +124,9 @@ export const AccountPage: React.FC = () => {
               </TabsList>
             </Tabs>
 
-            {authError && (
+            {(authError || googleAuthFailed) && (
               <div className="mb-4 border border-[var(--border-strong)] bg-[var(--accent-surface)] px-3 py-2 text-xs font-medium">
-                {authError}
+                {authError || (lang === 'vi' ? 'Đăng nhập Google thất bại hoặc chưa được cấu hình.' : 'Google sign-in failed or is not configured.')}
               </div>
             )}
 
@@ -174,22 +181,33 @@ export const AccountPage: React.FC = () => {
                   id="acc-pass"
                   type="password"
                   required
+                  minLength={authTab === 'register' ? 12 : 1}
+                  maxLength={128}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
 
-              <Button type="submit" size="lg" className="w-full">
-                {authTab === 'login' ? t('account.loginBtn') : t('account.registerBtn')}
+              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? (lang === 'vi' ? 'Đang xử lý…' : 'Working…') : authTab === 'login' ? t('account.loginBtn') : t('account.registerBtn')}
               </Button>
             </form>
           </Card>
+          {userOrders.length > 0 && <section className="mx-auto mt-10 max-w-3xl">
+            <h2 className="font-display text-2xl font-semibold">{lang === 'vi' ? 'Đơn hàng khách' : 'Guest order'}</h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">{lang === 'vi' ? 'Đơn hàng này được khôi phục bằng cookie bảo mật trên thiết bị hiện tại.' : 'This order is restored from the secure cookie on this device.'}</p>
+            {userOrders.map((order) => <div key={order.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-4">
+              <div><strong>{order.orderNumber}</strong><p className="text-xs text-[var(--text-muted)]">{order.orderStatus} · {order.paymentStatus}</p></div>
+              <div className="flex items-center gap-3"><strong>{formatVND(order.subtotal)}</strong><Button type="button" size="sm" onClick={() => setSelectedOrder(order)}>{t('account.viewDetail')}</Button></div>
+            </div>)}
+          </section>}
+          </>
         ) : (
           <section className="space-y-8">
             <Card tone="contrast" className="flex flex-wrap items-center justify-between gap-4 p-6">
               <div>
                 <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--accent)]">
-                  {t('account.signedInAs')} · {currentUser.provider.toUpperCase()}
+                  {t('account.signedInAs')} · {(currentUserRole ?? 'customer').toUpperCase()}
                 </span>
                 <h2 className="mt-1 font-display text-3xl font-semibold">{currentUser.name}</h2>
                 <p className="text-sm text-[var(--text-contrast-muted)]">

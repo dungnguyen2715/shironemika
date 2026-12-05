@@ -1,16 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, ListVideo, Play, Radio, Search } from 'lucide-react';
 import { AnimeCornerReticles, StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { SiteHeader } from '@/shared/components/SiteHeader';
-import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/shared/components/ui/avatar';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { useApp } from '@/shared/context/AppContext';
-import { MOCK_MEDIA } from '@/shared/data/mockMedia';
-import { channelInfo, mockVideos } from '@/shared/data/mockStream';
+import { readStream, toVideoItem, type StreamResponse } from '@/shared/api/stream';
 import type { StreamTab, VideoCategory, VideoItem } from '@/shared/types';
 import { pickText } from '@/shared/utils/format';
 
@@ -19,6 +18,21 @@ export const StreamPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<StreamTab>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<VideoCategory>('all');
+  const [streamData, setStreamData] = useState<StreamResponse['data'] | null>(null);
+  const [streamError, setStreamError] = useState('');
+  const [streamLoading, setStreamLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextPageToken, setNextPageToken] = useState<string | undefined>();
+
+  useEffect(() => {
+    let active = true;
+    setStreamLoading(true); setStreamError(''); setNextPageToken(undefined);
+    void readStream({ tab: activeTab, q: searchQuery.trim() || undefined, category: categoryFilter })
+      .then((response) => { if (active) { setStreamData(response.data); setNextPageToken(response.data.nextPageToken); } })
+      .catch((error) => { if (active) setStreamError(error instanceof Error ? error.message : 'Could not load stream data.'); })
+      .finally(() => { if (active) setStreamLoading(false); });
+    return () => { active = false; };
+  }, [activeTab, searchQuery, categoryFilter]);
 
   const tabs: Array<{ id: StreamTab; label: string }> = [
     { id: 'home', label: t('stream.tab.home') },
@@ -37,21 +51,19 @@ export const StreamPage: React.FC = () => {
     { id: 'collab', label: t('stream.filter.collab') },
   ];
 
-  const filteredVideos = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return mockVideos.filter((v) => {
-      if (activeTab === 'videos' && v.type !== 'video') return false;
-      if (activeTab === 'shorts' && v.type !== 'short') return false;
-      if (activeTab === 'live' && v.type !== 'live') return false;
-      if (activeTab === 'playlists' && v.type !== 'playlist') return false;
-      if (categoryFilter !== 'all' && v.category !== categoryFilter) return false;
-      if (q) {
-        const title = pickText(v.title, lang).toLowerCase();
-        if (!title.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [activeTab, categoryFilter, searchQuery, lang]);
+  const filteredVideos = useMemo(() => (streamData?.items ?? []).map(toVideoItem), [streamData]);
+  const channelInfo = streamData?.channel;
+
+  const loadMore = async () => {
+    if (!nextPageToken) return;
+    setLoadingMore(true); setStreamError('');
+    try {
+      const response = await readStream({ tab: activeTab, q: searchQuery.trim() || undefined, category: categoryFilter, pageToken: nextPageToken });
+      setStreamData((prev) => prev ? { ...prev, items: [...prev.items, ...response.data.items] } : response.data);
+      setNextPageToken(response.data.nextPageToken);
+    } catch (error) { setStreamError(error instanceof Error ? error.message : 'Could not load more items.'); }
+    finally { setLoadingMore(false); }
+  };
 
   const toneStyles: Record<VideoItem['thumbnailTone'], string> = {
     starlight: 'bg-[#F0F5FF] text-[#202A56]',
@@ -141,11 +153,6 @@ export const StreamPage: React.FC = () => {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Avatar className="relative h-24 w-24">
-                <AvatarImage
-                  src={MOCK_MEDIA.characterKeyVisual}
-                  alt={channelInfo.name}
-                  className="object-cover object-top"
-                />
                 <AvatarFallback className="relative">
                   <StarOrnament size={30} />
                   <span className="font-jp absolute right-1.5 bottom-1 text-[9px] tracking-widest text-[var(--text-contrast-muted)]">
@@ -161,21 +168,21 @@ export const StreamPage: React.FC = () => {
                   </span>
                   <Badge variant="accent">
                     <Radio className="h-3 w-3" strokeWidth={1.8} />
-                    {t('stream.lastActive')}: {t('stream.lastActiveValue')}
+                    {lang === 'vi' ? 'Đồng bộ từ YouTube' : 'Synced from YouTube'}
                   </Badge>
                 </div>
 
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
                   <h1 className="font-display text-4xl font-semibold sm:text-5xl">
-                    {channelInfo.name}
+                    {channelInfo?.name ?? 'YouTube'}
                   </h1>
                   <span className="text-sm text-[var(--text-contrast-muted)]">
-                    {channelInfo.handle}
+                    {channelInfo?.handle ?? ''}
                   </span>
                 </div>
 
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-contrast-muted)]">
-                  {pickText(channelInfo.description, lang)}
+                  {channelInfo?.description ?? ''}
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs">
@@ -184,15 +191,7 @@ export const StreamPage: React.FC = () => {
                       {t('stream.subscribers')}:{' '}
                     </span>
                     <strong className="font-semibold text-[var(--accent)]">
-                      ~{channelInfo.subscribers}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-[var(--text-contrast-muted)]">
-                      {t('stream.debut')}:{' '}
-                    </span>
-                    <strong className="font-semibold">
-                      {lang === 'vi' ? channelInfo.debutDate : channelInfo.debutDateEn}
+                      {channelInfo?.subscriberCount == null ? '—' : new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US').format(channelInfo.subscriberCount)}
                     </strong>
                   </div>
                 </div>
@@ -201,7 +200,7 @@ export const StreamPage: React.FC = () => {
 
             <div className="shrink-0">
               <Button asChild variant="accent" size="lg">
-                <a href={channelInfo.url} target="_blank" rel="noopener noreferrer">
+                <a href={channelInfo?.url ?? '#'} target="_blank" rel="noopener noreferrer">
                   <Play className="h-4 w-4" strokeWidth={1.8} />
                   <span>{t('stream.visitChannel')}</span>
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -272,7 +271,11 @@ export const StreamPage: React.FC = () => {
 
         {/* C. Video Grid */}
         <section className="mt-8">
-          {filteredVideos.length === 0 ? (
+          {streamLoading ? (
+            <p role="status" className="border border-dashed border-[var(--border-strong)] p-8 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải nội dung từ YouTube…' : 'Loading YouTube content…'}</p>
+          ) : streamError && filteredVideos.length === 0 ? (
+            <p role="alert" className="border border-[var(--border-strong)] bg-[var(--accent-surface)] p-8 text-center text-sm">{streamError}</p>
+          ) : filteredVideos.length === 0 ? (
             <div className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)] p-12 text-center">
               <p className="font-display text-2xl font-medium text-[var(--text-main)]">
                 {t('stream.empty')}
@@ -342,9 +345,11 @@ export const StreamPage: React.FC = () => {
                   : 'sm:grid-cols-2 lg:grid-cols-3'
               }`}
             >
-              {filteredVideos.map((v) => renderVideoCard(v, v.type === 'short'))}
+                  {filteredVideos.map((v) => renderVideoCard(v, v.type === 'short'))}
             </div>
           )}
+          {!streamLoading && nextPageToken && <div className="mt-8 text-center"><Button type="button" variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? (lang === 'vi' ? 'Đang tải…' : 'Loading…') : (lang === 'vi' ? 'Tải thêm' : 'Load more')}</Button></div>}
+          {streamError && filteredVideos.length > 0 && <p role="alert" className="mt-4 text-center text-xs text-[var(--text-muted)]">{streamError}</p>}
         </section>
       </main>
 

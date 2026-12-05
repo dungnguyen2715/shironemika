@@ -1,4 +1,5 @@
 import { apiRequest, type ApiEnvelope } from './client';
+import { toOrder, type ApiOrder } from './mappers';
 import type { CartItem, Order } from '../types';
 
 export interface CheckoutInput {
@@ -29,9 +30,13 @@ export const ordersApi = {
       ...(guestOrderKey ? { 'X-Guest-Order-Key': guestOrderKey } : {}),
     },
     authenticated: true,
-  }).then((r) => r.data),
-  get: (id: string) => apiRequest<ApiEnvelope<CheckoutOrder>>(`/orders/${encodeURIComponent(id)}`, { authenticated: true }).then((r) => r.data),
-  reportTransfer: (id: string) => apiRequest<ApiEnvelope<CheckoutOrder>>(`/orders/${encodeURIComponent(id)}/payment-submissions`, { method: 'POST', authenticated: true }).then((r) => r.data),
+  }).then((r) => ({ raw: r.data, order: toOrder(r.data as ApiOrder) })),
+  get: (id: string) => apiRequest<ApiEnvelope<ApiOrder>>(`/orders/${encodeURIComponent(id)}`, { authenticated: true }).then((r) => toOrder(r.data)),
+  reportTransfer: async (id: string) => {
+    await apiRequest<ApiEnvelope<{ id: string; orderId: string; status: Order['paymentStatus'] }>>(`/orders/${encodeURIComponent(id)}/payment-submissions`, { method: 'POST', authenticated: true });
+    const response = await apiRequest<ApiEnvelope<ApiOrder>>(`/orders/${encodeURIComponent(id)}`);
+    return toOrder(response.data);
+  },
   updateStatus: (id: string, status: Order['orderStatus'], reason: string) => apiRequest<ApiEnvelope<unknown>>(
     `/admin/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status, reason }, authenticated: true },
   ),

@@ -1,545 +1,281 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  initialAchievements,
-  initialEvents,
-  initialNews,
-  initialSiteContent,
-} from '../data/mockContent';
-import { initialCustomers, initialOrders, initialProducts } from '../data/mockShop';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { translations } from '../i18n/translations';
 import type {
-  AchievementItem,
-  CartItem,
-  CustomerAccount,
-  EventItem,
-  Language,
-  NewsItem,
-  Order,
-  OrderStatus,
-  PaymentStatus,
-  Product,
-  SiteContent,
-  ThemeMode,
+  AchievementItem, CartItem, CustomerAccount, EventItem, Language, NewsItem, Order,
+  OrderStatus, Product, SiteContent, ThemeMode,
 } from '../types';
-import { getEffectivePrice, getNowTimestamp } from '../utils/format';
+import { getEffectivePrice } from '../utils/format';
+import { adminApi, type AdminCustomer, type AdminOverview } from '../api/admin';
+import { authApi, type AuthUser, type LoginInput, type RegisterInput } from '../api/auth';
+import { contentApi } from '../api/content';
+import { ordersApi } from '../api/orders';
+import { productsApi } from '../api/products';
+import { toCustomer } from '../api/mappers';
 
-const STORAGE_KEY = 'shironemika_prototype_v3';
+type ResourceKey = 'site' | 'news' | 'achievements' | 'events' | 'products' | 'stream' | 'auth' | 'orders' | 'admin' | 'customers';
+type ResourceStatus = Record<ResourceKey, { loading: boolean; error: string | null }>;
+const initialResourceStatus: ResourceStatus = {
+  site: { loading: true, error: null }, news: { loading: true, error: null },
+  achievements: { loading: true, error: null }, events: { loading: true, error: null },
+  products: { loading: true, error: null }, stream: { loading: false, error: null },
+  auth: { loading: true, error: null }, orders: { loading: false, error: null },
+  admin: { loading: false, error: null }, customers: { loading: false, error: null },
+};
 
-interface PersistedState {
-  siteContent: SiteContent;
-  news: NewsItem[];
-  achievements: AchievementItem[];
-  events: EventItem[];
-  products: Product[];
-  orders: Order[];
-  customers: CustomerAccount[];
-  cart: CartItem[];
-  currentUserId: string | null;
-}
-
-function loadInitialPersisted(): PersistedState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw) as PersistedState;
-    }
-  } catch {
-    // fallback to defaults
-  }
-  return {
-    siteContent: initialSiteContent,
-    news: initialNews,
-    achievements: initialAchievements,
-    events: initialEvents,
-    products: initialProducts,
-    orders: initialOrders,
-    customers: initialCustomers,
-    cart: [],
-    currentUserId: null,
-  };
-}
+const emptySiteContent: SiteContent = {
+  heroEyebrow: { vi: '', en: '' }, heroTitle: '', heroJapaneseName: '',
+  heroTagline: { vi: '', en: '' }, heroStatusBadge: { vi: '', en: '' },
+  aboutIntro: { vi: '', en: '' }, aboutLoreTitle: { vi: '', en: '' }, aboutLore: { vi: '', en: '' },
+  aboutGoalsTitle: { vi: '', en: '' }, aboutGoals: { vi: '', en: '' }, aboutDirection: { vi: '', en: '' },
+  characterMeta: { debutDate: '', birthday: '', height: '', oshiMark: '', fanName: { vi: '', en: '' }, languages: { vi: '', en: '' }, affiliation: { vi: '', en: '' } },
+  contactEmail: '', contactNote: { vi: '', en: '' }, socials: { youtube: '', x: '', facebook: '', tiktok: '' },
+};
 
 export interface PlaceOrderInput {
-  customerName: string;
-  phone: string;
-  email: string;
-  province: string;
-  ward: string;
-  addressDetail: string;
-  transferMemo: string;
+  customerName: string; phone: string; email: string; province: string; ward: string; addressDetail: string;
 }
 
 interface AppContextValue {
-  theme: ThemeMode;
-  toggleTheme: () => void;
-  setTheme: (mode: ThemeMode) => void;
-  lang: Language;
-  setLang: (lang: Language) => void;
-  toggleLang: () => void;
+  theme: ThemeMode; toggleTheme: () => void; setTheme: (mode: ThemeMode) => void;
+  lang: Language; setLang: (lang: Language) => void; toggleLang: () => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
+  resourceStatus: ResourceStatus;
+  refreshPublic: () => Promise<void>;
+  refreshOrders: () => Promise<void>;
+  refreshAdmin: () => Promise<void>;
 
-  siteContent: SiteContent;
-  updateSiteContent: (next: SiteContent) => void;
+  siteContent: SiteContent; updateSiteContent: (next: SiteContent) => Promise<void>;
+  news: NewsItem[]; saveNewsItem: (item: NewsItem) => Promise<void>; deleteNewsItem: (id: string) => Promise<void>;
+  achievements: AchievementItem[]; saveAchievement: (item: AchievementItem) => Promise<void>; deleteAchievement: (id: string) => Promise<void>;
+  events: EventItem[]; saveEvent: (item: EventItem) => Promise<void>; deleteEvent: (id: string) => Promise<void>;
+  products: Product[]; saveProduct: (product: Product) => Promise<void>; deleteProduct: (id: string) => Promise<void>;
+  adjustInventory: (id: string, delta: number, reason: string) => Promise<void>;
 
-  news: NewsItem[];
-  saveNewsItem: (item: NewsItem) => void;
-  deleteNewsItem: (id: string) => void;
+  cart: CartItem[]; cartCount: number; cartSubtotal: number; isCartOpen: boolean; setIsCartOpen: (open: boolean) => void;
+  addToCart: (productId: string, qty?: number) => void; updateCartQty: (productId: string, qty: number) => void;
+  removeFromCart: (productId: string) => void; clearCart: () => void;
 
-  achievements: AchievementItem[];
-  saveAchievement: (item: AchievementItem) => void;
-  deleteAchievement: (id: string) => void;
-
-  events: EventItem[];
-  saveEvent: (item: EventItem) => void;
-  deleteEvent: (id: string) => void;
-
-  products: Product[];
-  saveProduct: (product: Product) => void;
-  deleteProduct: (id: string) => void;
-
-  cart: CartItem[];
-  cartCount: number;
-  cartSubtotal: number;
-  isCartOpen: boolean;
-  setIsCartOpen: (open: boolean) => void;
-  addToCart: (productId: string, qty?: number) => void;
-  updateCartQty: (productId: string, qty: number) => void;
-  removeFromCart: (productId: string) => void;
-  clearCart: () => void;
-
-  orders: Order[];
-  placeOrder: (input: PlaceOrderInput) => Order;
-  updateOrderStatus: (orderId: string, orderStatus: OrderStatus, paymentStatus?: PaymentStatus) => void;
-
-  customers: CustomerAccount[];
-  currentUser: CustomerAccount | null;
-  loginMockGoogle: () => void;
-  loginMockEmail: (email: string) => { ok: boolean; error?: string };
-  registerMockEmail: (name: string, email: string, phone: string) => { ok: boolean; error?: string };
-  logoutCustomer: () => void;
-
-  resetDemoData: () => void;
+  orders: Order[]; recordOrder: (order: Order) => void; reportOrderTransfer: (id: string) => Promise<Order>;
+  updateOrderStatus: (orderId: string, orderStatus: OrderStatus, reason: string) => Promise<void>;
+  verifyOrderPayment: (orderId: string, input: { amountPaid: number; transactionReference: string; note: string }) => Promise<void>;
+  customers: AdminCustomer[]; adminOverview: AdminOverview | null;
+  currentUser: CustomerAccount | null; currentUserRole: AuthUser['role'] | null; authStatus: 'loading' | 'signed-out' | 'signed-in';
+  loginGoogle: () => void; loginEmail: (email: string, password: string) => Promise<void>;
+  registerEmail: (name: string, email: string, password: string, phone: string) => Promise<void>;
+  logoutCustomer: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    try {
-      return localStorage.getItem('mika_theme') === 'dark' ? 'dark' : 'light';
-    } catch {
-      return 'light';
-    }
+  const [theme, setThemeState] = useState<ThemeMode>(() => localStorage.getItem('mika_theme') === 'dark' ? 'dark' : 'light');
+  const [lang, setLangState] = useState<Language>(() => localStorage.getItem('mika_lang') === 'en' ? 'en' : 'vi');
+  const [siteContent, setSiteContent] = useState<SiteContent>(emptySiteContent);
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [achievements, setAchievements] = useState<AchievementItem[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [customers, setCustomers] = useState<AdminCustomer[]>([]);
+  const [adminOverview, setAdminOverview] = useState<AdminOverview | null>(null);
+  const [currentUser, setCurrentUser] = useState<CustomerAccount | null>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<AuthUser['role'] | null>(null);
+  const [authStatus, setAuthStatus] = useState<AppContextValue['authStatus']>('loading');
+  const [resourceStatus, setResourceStatus] = useState<ResourceStatus>(initialResourceStatus);
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try { return JSON.parse(localStorage.getItem('mika_cart') ?? '[]') as CartItem[]; } catch { return []; }
   });
-
-  const [lang, setLangState] = useState<Language>(() => {
-    try {
-      return localStorage.getItem('mika_lang') === 'en' ? 'en' : 'vi';
-    } catch {
-      return 'vi';
-    }
-  });
-
-  const [state, setState] = useState<PersistedState>(loadInitialPersisted);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
+  const setResource = useCallback((key: ResourceKey, next: Partial<ResourceStatus[ResourceKey]>) => {
+    setResourceStatus((prev) => ({ ...prev, [key]: { ...prev[key], ...next } }));
+  }, []);
+
   useEffect(() => {
-    try {
-      localStorage.setItem('mika_theme', theme);
-    } catch {
-      // ignore
-    }
+    localStorage.setItem('mika_theme', theme);
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.setAttribute('content', theme);
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('mika_lang', lang);
-    } catch {
-      // ignore
-    }
-    document.documentElement.lang = lang;
-  }, [lang]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore
-    }
-  }, [state]);
-
-  const setTheme = (mode: ThemeMode) => setThemeState(mode);
-  const toggleTheme = () => setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));
-
-  const setLang = (next: Language) => setLangState(next);
-  const toggleLang = () => setLangState((prev) => (prev === 'vi' ? 'en' : 'vi'));
+  useEffect(() => { localStorage.setItem('mika_lang', lang); document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { localStorage.setItem('mika_cart', JSON.stringify(cart)); }, [cart]);
 
   const t = (key: string, vars?: Record<string, string | number>) => {
     let value = translations[lang][key] ?? translations.en[key] ?? key;
-    if (vars) {
-      for (const [k, v] of Object.entries(vars)) {
-        value = value.replace(`{${k}}`, String(v));
-      }
-    }
+    for (const [k, v] of Object.entries(vars ?? {})) value = value.replace(`{${k}}`, String(v));
     return value;
   };
 
-  const updateSiteContent = (next: SiteContent) => {
-    setState((prev) => ({ ...prev, siteContent: next }));
-  };
-
-  const saveNewsItem = (item: NewsItem) => {
-    setState((prev) => {
-      const exists = prev.news.some((n) => n.id === item.id);
-      const news = exists
-        ? prev.news.map((n) => (n.id === item.id ? item : n))
-        : [item, ...prev.news];
-      return { ...prev, news };
-    });
-  };
-
-  const deleteNewsItem = (id: string) => {
-    setState((prev) => ({ ...prev, news: prev.news.filter((n) => n.id !== id) }));
-  };
-
-  const saveAchievement = (item: AchievementItem) => {
-    setState((prev) => {
-      const exists = prev.achievements.some((a) => a.id === item.id);
-      const achievements = exists
-        ? prev.achievements.map((a) => (a.id === item.id ? item : a))
-        : [item, ...prev.achievements];
-      return { ...prev, achievements };
-    });
-  };
-
-  const deleteAchievement = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      achievements: prev.achievements.filter((a) => a.id !== id),
-    }));
-  };
-
-  const saveEvent = (item: EventItem) => {
-    setState((prev) => {
-      const exists = prev.events.some((e) => e.id === item.id);
-      const events = exists
-        ? prev.events.map((e) => (e.id === item.id ? item : e))
-        : [item, ...prev.events];
-      return { ...prev, events };
-    });
-  };
-
-  const deleteEvent = (id: string) => {
-    setState((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== id) }));
-  };
-
-  const saveProduct = (product: Product) => {
-    setState((prev) => {
-      const exists = prev.products.some((p) => p.id === product.id);
-      const products = exists
-        ? prev.products.map((p) => (p.id === product.id ? product : p))
-        : [product, ...prev.products];
-      return { ...prev, products };
-    });
-  };
-
-  const deleteProduct = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.filter((p) => p.id !== id),
-      cart: prev.cart.filter((c) => c.productId !== id),
-    }));
-  };
-
-  const addToCart = (productId: string, qty = 1) => {
-    setState((prev) => {
-      const product = prev.products.find((p) => p.id === productId);
-      if (!product || product.stock <= 0) return prev;
-      const existing = prev.cart.find((c) => c.productId === productId);
-      const nextQty = Math.min(product.stock, (existing?.quantity ?? 0) + qty);
-      const cart = existing
-        ? prev.cart.map((c) => (c.productId === productId ? { ...c, quantity: nextQty } : c))
-        : [...prev.cart, { productId, quantity: nextQty }];
-      return { ...prev, cart };
-    });
-  };
-
-  const updateCartQty = (productId: string, qty: number) => {
-    setState((prev) => {
-      const product = prev.products.find((p) => p.id === productId);
-      if (!product) return prev;
-      if (qty <= 0) {
-        return { ...prev, cart: prev.cart.filter((c) => c.productId !== productId) };
-      }
-      const clamped = Math.min(product.stock, qty);
-      return {
-        ...prev,
-        cart: prev.cart.map((c) => (c.productId === productId ? { ...c, quantity: clamped } : c)),
-      };
-    });
-  };
-
-  const removeFromCart = (productId: string) => {
-    setState((prev) => ({ ...prev, cart: prev.cart.filter((c) => c.productId !== productId) }));
-  };
-
-  const clearCart = () => {
-    setState((prev) => ({ ...prev, cart: [] }));
-  };
-
-  const cartCount = useMemo(
-    () => state.cart.reduce((sum, item) => sum + item.quantity, 0),
-    [state.cart]
-  );
-
-  const cartSubtotal = useMemo(() => {
-    return state.cart.reduce((sum, item) => {
-      const product = state.products.find((p) => p.id === item.productId);
-      if (!product) return sum;
-      return sum + getEffectivePrice(product.price, product.discountPrice) * item.quantity;
-    }, 0);
-  }, [state.cart, state.products]);
-
-  const currentUser = useMemo(
-    () => state.customers.find((c) => c.id === state.currentUserId) ?? null,
-    [state.customers, state.currentUserId]
-  );
-
-  const placeOrder = (input: PlaceOrderInput): Order => {
-    const orderNum = `MK-2026-${Math.floor(1050 + Math.random() * 8900)}`;
-    const timestamp = getNowTimestamp();
-    const orderItems = state.cart
-      .map((ci) => {
-        const prod = state.products.find((p) => p.id === ci.productId);
-        if (!prod) return null;
-        return {
-          productId: prod.id,
-          name: prod.name,
-          unitPrice: getEffectivePrice(prod.price, prod.discountPrice),
-          quantity: ci.quantity,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-
-    const subtotal = orderItems.reduce((acc, i) => acc + i.unitPrice * i.quantity, 0);
-
-    const newOrder: Order = {
-      id: `ord-${Date.now()}`,
-      orderNumber: orderNum,
-      createdAt: timestamp,
-      customerId: currentUser?.id,
-      isGuest: !currentUser,
-      customerName: input.customerName.trim(),
-      phone: input.phone.trim(),
-      email: input.email.trim(),
-      province: input.province,
-      ward: input.ward,
-      addressDetail: input.addressDetail.trim(),
-      deliveryMethod: 'standard',
-      items: orderItems,
-      subtotal,
-      paymentStatus: 'pending_verification',
-      orderStatus: 'pending',
-      transferMemo: input.transferMemo,
-      transactions: [
-        {
-          id: `tx-${Date.now()}`,
-          timestamp,
-          note: {
-            vi: 'Khách xác nhận đã chuyển khoản QR · Chờ Mika kiểm tra',
-            en: 'Customer confirmed QR bank transfer · Awaiting Mika verification',
-          },
-          amount: subtotal,
-          status: 'pending_verification',
-        },
-      ],
-    };
-
-    setState((prev) => {
-      const updatedProducts = prev.products.map((p) => {
-        const ordered = orderItems.find((oi) => oi.productId === p.id);
-        if (!ordered) return p;
-        return { ...p, stock: Math.max(0, p.stock - ordered.quantity) };
-      });
-
-      const existingCustomer = prev.customers.find(
-        (c) => c.email.toLowerCase() === input.email.trim().toLowerCase()
-      );
-      const updatedCustomers = existingCustomer
-        ? prev.customers
-        : [
-            ...prev.customers,
-            {
-              id: `cust-guest-${Date.now()}`,
-              name: input.customerName.trim(),
-              email: input.email.trim(),
-              phone: input.phone.trim(),
-              provider: 'guest' as const,
-              joinedAt: timestamp.slice(0, 10),
-            },
-          ];
-
-      return {
-        ...prev,
-        products: updatedProducts,
-        orders: [newOrder, ...prev.orders],
-        customers: updatedCustomers,
-        cart: [],
-      };
-    });
-
-    return newOrder;
-  };
-
-  const updateOrderStatus = (
-    orderId: string,
-    orderStatus: OrderStatus,
-    paymentStatus?: PaymentStatus
-  ) => {
-    const timestamp = getNowTimestamp();
-    setState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((ord) => {
-        if (ord.id !== orderId) return ord;
-        const nextPayment = paymentStatus ?? ord.paymentStatus;
-        const logEntry = {
-          id: `tx-${Date.now()}`,
-          timestamp,
-          note: {
-            vi: `Cập nhật bởi Mika: Đơn hàng [${orderStatus}] · Thanh toán [${nextPayment}]`,
-            en: `Updated by Mika: Order [${orderStatus}] · Payment [${nextPayment}]`,
-          },
-          status: orderStatus,
-        };
-        return {
-          ...ord,
-          orderStatus,
-          paymentStatus: nextPayment,
-          transactions: [...ord.transactions, logEntry],
-        };
-      }),
-    }));
-  };
-
-  const loginMockGoogle = () => {
-    setState((prev) => ({ ...prev, currentUserId: 'cust-demo-1' }));
-  };
-
-  const loginMockEmail = (email: string) => {
-    const found = state.customers.find(
-      (c) => c.email.toLowerCase() === email.trim().toLowerCase() && c.provider !== 'guest'
-    );
-    if (!found) {
-      return {
-        ok: false,
-        error:
-          lang === 'vi'
-            ? 'Không tìm thấy tài khoản demo với email này (thử linh.tran@example.com hoặc đăng ký mới).'
-            : 'No demo account found with this email (try linh.tran@example.com or register).',
-      };
+  const loadResource = useCallback(async <T,>(key: ResourceKey, request: () => Promise<T>, commit: (value: T) => void) => {
+    setResource(key, { loading: true, error: null });
+    try { commit(await request()); setResource(key, { loading: false, error: null }); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : 'Request failed';
+      setResource(key, { loading: false, error: message });
+      throw error;
     }
-    setState((prev) => ({ ...prev, currentUserId: found.id }));
-    return { ok: true };
+  }, [setResource]);
+
+  const refreshPublic = useCallback(async () => {
+    const jobs = [
+      loadResource('site', contentApi.getSite, setSiteContent),
+      loadResource('news', contentApi.listNews, setNews),
+      loadResource('achievements', contentApi.listAchievements, setAchievements),
+      loadResource('events', contentApi.listEvents, setEvents),
+      loadResource('products', productsApi.list, setProducts),
+    ];
+    await Promise.allSettled(jobs);
+  }, [loadResource]);
+
+  const refreshOrders = useCallback(async () => {
+    if (!currentUserRole) { setOrders([]); return; }
+    await loadResource('orders', currentUserRole === 'admin' ? adminApi.orders : authApi.myOrders, setOrders);
+  }, [currentUserRole, loadResource]);
+
+  const refreshAdmin = useCallback(async () => {
+    if (currentUserRole !== 'admin') return;
+    const jobs = [
+      loadResource('admin', adminApi.overview, setAdminOverview),
+      loadResource('orders', adminApi.orders, setOrders),
+      loadResource('customers', adminApi.customers, setCustomers),
+      loadResource('products', productsApi.adminList, setProducts),
+      loadResource('site', contentApi.adminGetSite, setSiteContent),
+      loadResource('news', contentApi.adminListNews, setNews),
+      loadResource('achievements', contentApi.adminListAchievements, setAchievements),
+      loadResource('events', contentApi.adminListEvents, setEvents),
+    ];
+    await Promise.allSettled(jobs);
+  }, [currentUserRole, loadResource]);
+
+  const applyUser = useCallback((user: AuthUser) => {
+    setCurrentUser(toCustomer({ ...user, provider: 'email' }));
+    setCurrentUserRole(user.role);
+    setAuthStatus('signed-in');
+  }, []);
+
+  useEffect(() => { void refreshPublic(); }, [refreshPublic]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      setResource('auth', { loading: true, error: null });
+      try {
+        let user: AuthUser;
+        try { user = await authApi.me(); }
+        catch { user = await authApi.refresh(); }
+        if (active) applyUser(user);
+      } catch {
+        if (active) {
+          setCurrentUser(null); setCurrentUserRole(null); setAuthStatus('signed-out');
+          const guestOrderId = localStorage.getItem('mika_last_guest_order_id');
+          if (guestOrderId) {
+            try { setOrders([await ordersApi.get(guestOrderId)]); }
+            catch { localStorage.removeItem('mika_last_guest_order_id'); }
+          }
+        }
+      } finally { if (active) setResource('auth', { loading: false, error: null }); }
+    })();
+    return () => { active = false; };
+  }, [applyUser, setResource]);
+  useEffect(() => { if (currentUserRole === 'customer') void refreshOrders(); }, [currentUserRole, refreshOrders]);
+  useEffect(() => { if (currentUserRole === 'admin') void refreshAdmin(); }, [currentUserRole, refreshAdmin]);
+
+  const updateSiteContent = async (next: SiteContent) => {
+    await loadResource('site', () => contentApi.saveSite(next), setSiteContent);
+  };
+  const saveNewsItem = async (item: NewsItem) => {
+    const saved = await contentApi.saveNews(item, news.some((entry) => entry.id === item.id));
+    setNews((prev) => [saved, ...prev.filter((entry) => entry.id !== saved.id)]);
+  };
+  const deleteNewsItem = async (id: string) => { await contentApi.archiveNews(id); setNews((prev) => prev.filter((item) => item.id !== id)); };
+  const saveAchievement = async (item: AchievementItem) => {
+    const saved = await contentApi.saveAchievement(item, achievements.some((entry) => entry.id === item.id));
+    setAchievements((prev) => [saved, ...prev.filter((entry) => entry.id !== saved.id)]);
+  };
+  const deleteAchievement = async (id: string) => { await contentApi.archiveAchievement(id); setAchievements((prev) => prev.filter((item) => item.id !== id)); };
+  const saveEvent = async (item: EventItem) => {
+    const saved = await contentApi.saveEvent(item, events.some((entry) => entry.id === item.id));
+    setEvents((prev) => [saved, ...prev.filter((entry) => entry.id !== saved.id)]);
+  };
+  const deleteEvent = async (id: string) => { await contentApi.archiveEvent(id); setEvents((prev) => prev.filter((item) => item.id !== id)); };
+  const saveProduct = async (product: Product) => {
+    const exists = products.some((item) => item.id === product.id);
+    const saved = exists ? await productsApi.update(product) : await productsApi.create(product);
+    setProducts((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+    if (currentUserRole === 'admin') await refreshAdmin();
+  };
+  const deleteProduct = async (id: string) => {
+    await productsApi.archive(id);
+    setProducts((prev) => prev.filter((product) => product.id !== id));
+    setCart((prev) => prev.filter((item) => item.productId !== id));
+    if (currentUserRole === 'admin') await refreshAdmin();
+  };
+  const adjustInventory = async (id: string, delta: number, reason: string) => {
+    const saved = await productsApi.adjustInventory(id, delta, reason);
+    setProducts((prev) => prev.map((product) => product.id === id ? saved : product));
+    if (currentUserRole === 'admin') await refreshAdmin();
   };
 
-  const registerMockEmail = (name: string, email: string, phone: string) => {
-    const normalized = email.trim().toLowerCase();
-    const existing = state.customers.find((c) => c.email.toLowerCase() === normalized);
-    if (existing && existing.provider !== 'guest') {
-      return {
-        ok: false,
-        error: lang === 'vi' ? 'Email này đã được đăng ký.' : 'This email is already registered.',
-      };
-    }
-    const newId = existing ? existing.id : `cust-${Date.now()}`;
-    const newAccount: CustomerAccount = {
-      id: newId,
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      provider: 'email',
-      joinedAt: getNowTimestamp().slice(0, 10),
-    };
-    setState((prev) => ({
-      ...prev,
-      customers: existing
-        ? prev.customers.map((c) => (c.id === existing.id ? newAccount : c))
-        : [...prev.customers, newAccount],
-      currentUserId: newId,
+  const addToCart = (productId: string, qty = 1) => setCart((prev) => {
+    const product = products.find((item) => item.id === productId);
+    if (!product || product.stock <= 0) return prev;
+    const existing = prev.find((item) => item.productId === productId);
+    const quantity = Math.min(product.stock, (existing?.quantity ?? 0) + qty);
+    return existing ? prev.map((item) => item.productId === productId ? { ...item, quantity } : item) : [...prev, { productId, quantity }];
+  });
+  const updateCartQty = (productId: string, quantity: number) => setCart((prev) => {
+    const product = products.find((item) => item.id === productId);
+    if (!product || quantity <= 0) return prev.filter((item) => item.productId !== productId);
+    return prev.map((item) => item.productId === productId ? { ...item, quantity: Math.min(product.stock, quantity) } : item);
+  });
+  const removeFromCart = (productId: string) => setCart((prev) => prev.filter((item) => item.productId !== productId));
+  const clearCart = () => setCart([]);
+  const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+  const cartSubtotal = useMemo(() => cart.reduce((sum, item) => {
+    const product = products.find((productItem) => productItem.id === item.productId);
+    return product ? sum + getEffectivePrice(product.price, product.discountPrice) * item.quantity : sum;
+  }, 0), [cart, products]);
+
+  const recordOrder = (order: Order) => {
+    const isNew = !orders.some((item) => item.id === order.id);
+    setOrders((prev) => [order, ...prev.filter((item) => item.id !== order.id)]);
+    if (isNew) setProducts((items) => items.map((product) => {
+      const ordered = order.items.find((line) => line.productId === product.id);
+      return ordered ? { ...product, stock: Math.max(0, product.stock - ordered.quantity) } : product;
     }));
-    return { ok: true };
+    if (order.isGuest) {
+      try { localStorage.setItem('mika_last_guest_order_id', order.id); } catch { /* optional order history pointer */ }
+    }
+  };
+  const reportOrderTransfer = async (id: string) => { const order = await ordersApi.reportTransfer(id); recordOrder(order); return order; };
+  const updateOrderStatus = async (orderId: string, orderStatus: OrderStatus, reason: string) => {
+    await ordersApi.updateStatus(orderId, orderStatus, reason);
+    await refreshAdmin();
+  };
+  const verifyOrderPayment = async (orderId: string, input: { amountPaid: number; transactionReference: string; note: string }) => {
+    await ordersApi.verifyPayment(orderId, input);
+    await refreshAdmin();
   };
 
-  const logoutCustomer = () => {
-    setState((prev) => ({ ...prev, currentUserId: null }));
+  const loginEmail = async (email: string, password: string) => applyUser(await authApi.login({ email, password } satisfies LoginInput));
+  const registerEmail = async (name: string, email: string, password: string, phone: string) => applyUser(await authApi.register({ name, email, password, phone } satisfies RegisterInput));
+  const loginGoogle = () => authApi.beginGoogle();
+  const logoutCustomer = async () => {
+    try { await authApi.logout(); } finally {
+      setCurrentUser(null); setCurrentUserRole(null); setOrders([]); setAuthStatus('signed-out');
+    }
   };
 
-  const resetDemoData = () => {
-    const fresh: PersistedState = {
-      siteContent: initialSiteContent,
-      news: initialNews,
-      achievements: initialAchievements,
-      events: initialEvents,
-      products: initialProducts,
-      orders: initialOrders,
-      customers: initialCustomers,
-      cart: [],
-      currentUserId: null,
-    };
-    setState(fresh);
-  };
-
-  return (
-    <AppContext.Provider
-      value={{
-        theme,
-        toggleTheme,
-        setTheme,
-        lang,
-        setLang,
-        toggleLang,
-        t,
-        siteContent: state.siteContent,
-        updateSiteContent,
-        news: state.news,
-        saveNewsItem,
-        deleteNewsItem,
-        achievements: state.achievements,
-        saveAchievement,
-        deleteAchievement,
-        events: state.events,
-        saveEvent,
-        deleteEvent,
-        products: state.products,
-        saveProduct,
-        deleteProduct,
-        cart: state.cart,
-        cartCount,
-        cartSubtotal,
-        isCartOpen,
-        setIsCartOpen,
-        addToCart,
-        updateCartQty,
-        removeFromCart,
-        clearCart,
-        orders: state.orders,
-        placeOrder,
-        updateOrderStatus,
-        customers: state.customers,
-        currentUser,
-        loginMockGoogle,
-        loginMockEmail,
-        registerMockEmail,
-        logoutCustomer,
-        resetDemoData,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
-  );
+  return <AppContext.Provider value={{
+    theme, toggleTheme: () => setThemeState((prev) => prev === 'light' ? 'dark' : 'light'), setTheme: setThemeState,
+    lang, setLang: setLangState, toggleLang: () => setLangState((prev) => prev === 'vi' ? 'en' : 'vi'), t,
+    resourceStatus, refreshPublic, refreshOrders, refreshAdmin,
+    siteContent, updateSiteContent, news, saveNewsItem, deleteNewsItem,
+    achievements, saveAchievement, deleteAchievement, events, saveEvent, deleteEvent,
+    products, saveProduct, deleteProduct, adjustInventory,
+    cart, cartCount, cartSubtotal, isCartOpen, setIsCartOpen, addToCart, updateCartQty, removeFromCart, clearCart,
+    orders, recordOrder, reportOrderTransfer, updateOrderStatus, verifyOrderPayment,
+    customers, adminOverview, currentUser, currentUserRole, authStatus, loginGoogle, loginEmail, registerEmail, logoutCustomer,
+  }}>{children}</AppContext.Provider>;
 };
 
 export function useApp(): AppContextValue {

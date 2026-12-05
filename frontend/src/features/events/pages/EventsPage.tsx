@@ -14,7 +14,7 @@ import { pickText } from '@/shared/utils/format';
 type EventsTab = 'all' | 'events' | 'news';
 
 export const EventsPage: React.FC = () => {
-  const { events, news, lang, theme, t } = useApp();
+  const { events, news, lang, theme, t, resourceStatus } = useApp();
   const isDark = theme === 'dark';
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -53,6 +53,8 @@ export const EventsPage: React.FC = () => {
       </div>
 
       <div className="space-y-6">
+        {resourceStatus.events.loading && <p role="status" className="border border-dashed border-[var(--border-strong)] p-8 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải sự kiện…' : 'Loading events…'}</p>}
+        {!resourceStatus.events.loading && sortedEvents.length === 0 && <p className="border border-dashed border-[var(--border-strong)] p-8 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Hiện chưa có sự kiện.' : 'No events are available.'}</p>}
         {sortedEvents.map((evt) => {
           const imgSrc =
             isDark && evt.imageUrl === MOCK_MEDIA.celestialStage
@@ -137,7 +139,7 @@ export const EventsPage: React.FC = () => {
       </div>
 
       <div className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-strong)] bg-[var(--bg-elevated)]">
-        {sortedNews.map((item, idx) => (
+        {resourceStatus.news.loading ? <p role="status" className="p-8 text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải tin tức…' : 'Loading news…'}</p> : sortedNews.length === 0 ? <p className="p-8 text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Hiện chưa có tin tức.' : 'No news is available.'}</p> : sortedNews.map((item, idx) => (
           <Link
             key={item.id}
             to={`/events/news/${item.id}`}

@@ -48,11 +48,19 @@ export const AboutEditorialChronicle: React.FC = () => {
     window.setTimeout(() => setCopied(false), 2200);
   };
 
+  const socialHandle = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      const segment = parsed.pathname.split('/').filter(Boolean).pop() ?? parsed.hostname;
+      return segment.startsWith('@') ? segment : `@${segment}`;
+    } catch { return ''; }
+  };
+
   const socialItems = [
-    { name: 'YouTube', handle: '@shironemika', jp: '動画チャンネル', url: siteContent.socials.youtube },
-    { name: 'X (Twitter)', handle: '@shironemika', jp: '最新情報', url: siteContent.socials.x },
-    { name: 'Facebook', handle: 'Shirone Mika Official', jp: 'コミュニティ', url: siteContent.socials.facebook },
-    { name: 'TikTok', handle: '@shironemika', jp: 'ショート動画', url: siteContent.socials.tiktok },
+    { name: 'YouTube', handle: socialHandle(siteContent.socials.youtube), jp: '動画チャンネル', url: siteContent.socials.youtube },
+    { name: 'X (Twitter)', handle: socialHandle(siteContent.socials.x), jp: '最新情報', url: siteContent.socials.x },
+    { name: 'Facebook', handle: socialHandle(siteContent.socials.facebook), jp: 'コミュニティ', url: siteContent.socials.facebook },
+    { name: 'TikTok', handle: socialHandle(siteContent.socials.tiktok), jp: 'ショート動画', url: siteContent.socials.tiktok },
   ];
 
   return (
@@ -134,7 +142,7 @@ export const AboutEditorialChronicle: React.FC = () => {
             </ScrollReveal>
 
             <div className="divide-y divide-[var(--border-contrast)] border-y border-[var(--border-contrast-strong)] lg:col-span-8">
-              {news.map((item, idx) => (
+              {news.length === 0 ? <p className="py-6 text-sm text-[var(--text-contrast-muted)]">{lang === 'vi' ? 'Chưa có tin tức được công bố.' : 'No news has been published.'}</p> : news.map((item, idx) => (
                 <ScrollReveal key={item.id} direction="up" delayMs={idx * 75}>
                   <Link
                     to={`/events/news/${item.id}`}
@@ -191,7 +199,7 @@ export const AboutEditorialChronicle: React.FC = () => {
           </ScrollReveal>
 
           <ol className="mt-12 space-y-10 lg:mt-16 lg:space-y-14">
-            {achievements.map((ach, index) => {
+            {achievements.length === 0 ? <p className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-page)]/90 p-6 text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Chưa có thành tựu được công bố.' : 'No achievements have been published.'}</p> : achievements.map((ach, index) => {
               const reversed = index % 2 === 1;
               const imgSrc = resolveThemeImage(ach.imageUrl);
               const isPortrait = imgSrc?.includes('mika-character');
@@ -393,7 +401,7 @@ export const AboutEditorialChronicle: React.FC = () => {
                 </h2>
 
                 <div className="mt-6 border-t-2 border-[var(--border-strong)]">
-                  {socialItems.map((item) => (
+                  {socialItems.filter((item) => Boolean(item.url)).map((item) => (
                     <a
                       key={item.name}
                       href={item.url}

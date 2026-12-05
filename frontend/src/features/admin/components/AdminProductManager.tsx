@@ -37,25 +37,28 @@ import type { Product, ProductCategory } from '@/shared/types';
 import { formatVND, pickText } from '@/shared/utils/format';
 
 export const AdminProductManager: React.FC = () => {
-  const { products, saveProduct, deleteProduct, lang, t } = useApp();
+  const { products, saveProduct, deleteProduct, adjustInventory, resourceStatus, lang, t } = useApp();
   const [editing, setEditing] = useState<Product | null>(null);
+  const [actionError, setActionError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const openNewProduct = () => {
     setEditing({
-      id: `prod-${Date.now()}`,
+      id: '',
       category: 'standee',
       name: { vi: '', en: '' },
       description: { vi: '', en: '' },
-      price: 200000,
+      price: 0,
       discountPrice: undefined,
-      stock: 10,
-      images: ['custom-item'],
+      stock: 0,
+      images: [''],
       dimensions: '',
     });
   };
 
   return (
     <div className="space-y-5">
+      {actionError && <p role="alert" className="border border-[var(--border-strong)] bg-[var(--accent-surface)] px-4 py-2 text-sm">{actionError}</p>}
       <div className="flex items-center justify-between">
         <p className="text-sm text-[var(--text-muted)]">
           {lang === 'vi'
@@ -80,6 +83,7 @@ export const AdminProductManager: React.FC = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
+          {products.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-sm text-[var(--text-muted)]">{resourceStatus.products.loading ? (lang === 'vi' ? 'Đang tải sản phẩm…' : 'Loading products…') : (lang === 'vi' ? 'Chưa có sản phẩm.' : 'No products yet.')}</TableCell></TableRow>}
           {products.map((prod) => {
             const statusLabel =
               prod.stock <= 0
@@ -105,7 +109,10 @@ export const AdminProductManager: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => saveProduct({ ...prod, stock: Math.max(0, prod.stock - 1) })}
+                      onClick={() => {
+                        const reason = window.prompt(lang === 'vi' ? 'Lý do điều chỉnh tồn kho:' : 'Inventory adjustment reason:');
+                        if (reason?.trim()) void adjustInventory(prod.id, -1, reason.trim()).catch((error) => setActionError(error instanceof Error ? error.message : 'Request failed'));
+                      }}
                       className="h-6 w-6 border border-[var(--border-hairline)] text-xs"
                       aria-label="Decrease stock"
                     >
@@ -114,7 +121,10 @@ export const AdminProductManager: React.FC = () => {
                     <span className="min-w-[2rem] text-center font-semibold">{prod.stock}</span>
                     <button
                       type="button"
-                      onClick={() => saveProduct({ ...prod, stock: prod.stock + 1 })}
+                      onClick={() => {
+                        const reason = window.prompt(lang === 'vi' ? 'Lý do điều chỉnh tồn kho:' : 'Inventory adjustment reason:');
+                        if (reason?.trim()) void adjustInventory(prod.id, 1, reason.trim()).catch((error) => setActionError(error instanceof Error ? error.message : 'Request failed'));
+                      }}
                       className="h-6 w-6 border border-[var(--border-hairline)] text-xs"
                       aria-label="Increase stock"
                     >
@@ -147,7 +157,7 @@ export const AdminProductManager: React.FC = () => {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => deleteProduct(prod.id)}>
+                          <AlertDialogAction onClick={() => void deleteProduct(prod.id).catch((error) => setActionError(error instanceof Error ? error.message : 'Request failed'))}>
                             {t('common.delete')}
                           </AlertDialogAction>
                         </AlertDialogFooter>
@@ -171,11 +181,16 @@ export const AdminProductManager: React.FC = () => {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveProduct(editing);
-              setEditing(null);
+              setSaving(true);
+              setActionError('');
+              void saveProduct(editing).then(() => setEditing(null)).catch((error) => setActionError(error instanceof Error ? error.message : 'Request failed')).finally(() => setSaving(false));
             }}
             className="space-y-4"
           >
+            <div>
+              <Label className="mb-1">SKU (optional)</Label>
+              <Input value={editing.sku ?? ''} onChange={(e) => setEditing({ ...editing, sku: e.target.value })} />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label className="mb-1">Name (VI)</Label>
@@ -223,7 +238,7 @@ export const AdminProductManager: React.FC = () => {
                 <Label className="mb-1">Price (VND)</Label>
                 <Input
                   type="number"
-                  min={0}
+                  min={1}
                   step={1000}
                   required
                   value={editing.price}
@@ -247,14 +262,7 @@ export const AdminProductManager: React.FC = () => {
                 />
               </div>
               <div>
-                <Label className="mb-1">Stock</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  required
-                  value={editing.stock}
-                  onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })}
-                />
+                {editing.id ? <><Label className="mb-1">Stock</Label><Input type="number" value={editing.stock} disabled /></> : <><Label className="mb-1">Initial stock</Label><Input type="number" min={0} required value={editing.stock} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></>}
               </div>
             </div>
 
@@ -288,11 +296,16 @@ export const AdminProductManager: React.FC = () => {
               />
             </div>
 
+            <div>
+              <Label className="mb-1">Image URL</Label>
+              <Input required type="text" pattern="^(?:/mock/[A-Za-z0-9._/-]+|https://\S+)$" value={editing.images[0] ?? ''} placeholder="https://… or /mock/..." onChange={(e) => setEditing({ ...editing, images: [e.target.value, ...editing.images.slice(1)] })} />
+            </div>
+
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit">{t('common.save')}</Button>
+              <Button type="submit" disabled={saving}>{saving ? (lang === 'vi' ? 'Đang lưu…' : 'Saving…') : t('common.save')}</Button>
             </div>
           </form>
         )}

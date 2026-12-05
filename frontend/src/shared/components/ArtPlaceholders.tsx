@@ -99,7 +99,9 @@ export const ProductVisualPlaceholder: React.FC<{
     keychains: 'キーホルダー',
   };
 
-  const resolvedSrc = imageCode.startsWith('/') ? imageCode : MOCK_MEDIA.merch[category];
+  const resolvedSrc = imageCode.startsWith('/') || /^https?:\/\//i.test(imageCode) || imageCode.startsWith('data:image/')
+    ? imageCode
+    : MOCK_MEDIA.merch[category];
 
   return (
     <div

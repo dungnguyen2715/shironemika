@@ -9,17 +9,28 @@ import { Landing3DStage } from '@/features/home/components/Landing3DStage';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { useApp } from '@/shared/context/AppContext';
+import { readStream, toVideoItem } from '@/shared/api/stream';
 import { MOCK_MEDIA } from '@/shared/data/mockMedia';
-import { mockVideos } from '@/shared/data/mockStream';
+import type { VideoItem } from '@/shared/types';
 import { formatVND, getEffectivePrice, pickText } from '@/shared/utils/format';
 
 export const LandingPage: React.FC = () => {
   const { siteContent, products, theme, lang, t, cartCount, setIsCartOpen } = useApp();
   const [scrollChapter, setScrollChapter] = useState<number>(0);
   const [hoverChapter, setHoverChapter] = useState<number | null>(null);
+  const [featuredVideos, setFeaturedVideos] = useState<VideoItem[]>([]);
+  const [streamError, setStreamError] = useState('');
 
   const chapterRefs = useRef<Array<HTMLElement | null>>([]);
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    let active = true;
+    void readStream({ tab: 'home' })
+      .then((response) => { if (active) setFeaturedVideos(response.data.items.slice(0, 2).map(toVideoItem)); })
+      .catch((error) => { if (active) setStreamError(error instanceof Error ? error.message : 'Could not load stream content.'); });
+    return () => { active = false; };
+  }, []);
 
   const visualStages: ArchVisualStage[] = useMemo(
     () => [
@@ -119,7 +130,6 @@ export const LandingPage: React.FC = () => {
     { label: 'TikTok', href: siteContent.socials.tiktok, short: 'TT' },
   ];
 
-  const featuredVideos = useMemo(() => mockVideos.slice(0, 2), []);
   const featuredProducts = useMemo(() => products.slice(0, 2), [products]);
 
   const scrollToChapters = () => {
@@ -142,7 +152,7 @@ export const LandingPage: React.FC = () => {
             <span className="hidden truncate sm:inline">
               {pickText(siteContent.heroStatusBadge, lang)}
             </span>
-            <span className="truncate sm:hidden">25.07.2023</span>
+            <span className="truncate sm:hidden">{siteContent.characterMeta.debutDate}</span>
             <span className="hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)]/80 px-2 py-0.5 text-[10px] tracking-[0.2em] text-[var(--text-main)] md:inline-block">
               CH.{String(activeStageIndex).padStart(2, '0')}
             </span>
@@ -430,6 +440,7 @@ export const LandingPage: React.FC = () => {
               </p>
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {streamError && featuredVideos.length === 0 && <p role="alert" className="text-xs text-[var(--text-muted)]">{streamError}</p>}
                 {featuredVideos.map((vid) => (
                   <a
                     key={vid.id}
@@ -439,15 +450,7 @@ export const LandingPage: React.FC = () => {
                     className="group border border-[var(--border-strong)]/60 bg-[var(--bg-elevated)]/55 p-3 backdrop-blur-xs transition hover:border-[var(--accent)] hover:bg-[var(--bg-elevated)]/85"
                   >
                     <div className="relative aspect-video overflow-hidden bg-[#202A56]">
-                      <img
-                        src={
-                          isDark && vid.thumbnailUrl === MOCK_MEDIA.celestialStage
-                            ? MOCK_MEDIA.celestialStageGalaxy
-                            : vid.thumbnailUrl || MOCK_MEDIA.celestialStage
-                        }
-                        alt={pickText(vid.title, lang)}
-                        className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
-                      />
+                      {vid.thumbnailUrl ? <img src={vid.thumbnailUrl} alt={pickText(vid.title, lang)} className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-[#F7E4A4]"><Play className="h-8 w-8" /></div>}
                       <span className="absolute right-2 bottom-2 bg-[#202A56]/90 px-2 py-0.5 text-[10px] font-semibold text-[#F7E4A4]">
                         {vid.durationOrCount}
                       </span>

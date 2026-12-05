@@ -11,7 +11,7 @@ import type { Product, ProductCategory } from '@/shared/types';
 import { formatVND, getDiscountPercent, getEffectivePrice, pickText } from '@/shared/utils/format';
 
 export const ShopPage: React.FC = () => {
-  const { products, addToCart, lang, t } = useApp();
+  const { products, addToCart, lang, t, resourceStatus } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<'all' | ProductCategory>('all');
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
@@ -91,6 +91,8 @@ export const ShopPage: React.FC = () => {
       <main className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 lg:px-8">
         {/* Custom Editorial Merchandise Grid */}
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {resourceStatus.products.loading && <p role="status" className="col-span-full border border-dashed border-[var(--border-strong)] p-10 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải sản phẩm…' : 'Loading products…'}</p>}
+          {!resourceStatus.products.loading && filteredProducts.length === 0 && <p className="col-span-full border border-dashed border-[var(--border-strong)] p-10 text-center text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Hiện chưa có sản phẩm trong danh mục này.' : 'No products are available in this category.'}</p>}
           {filteredProducts.map((product) => {
             const discountPct = getDiscountPercent(product.price, product.discountPrice);
             const finalPrice = getEffectivePrice(product.price, product.discountPrice);

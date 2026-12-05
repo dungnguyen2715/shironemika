@@ -5,7 +5,7 @@ import {
   FileText,
   LayoutDashboard,
   Package,
-  RotateCcw,
+  RefreshCw,
   ShoppingCart,
   Users,
 } from 'lucide-react';
@@ -16,25 +16,27 @@ import { AdminCustomerManager } from '@/features/admin/components/AdminCustomerM
 import { AdminOrderManager } from '@/features/admin/components/AdminOrderManager';
 import { AdminOverview } from '@/features/admin/components/AdminOverview';
 import { AdminProductManager } from '@/features/admin/components/AdminProductManager';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
 import { Button } from '@/shared/components/ui/button';
 import { useApp } from '@/shared/context/AppContext';
 
 type AdminTab = 'overview' | 'content' | 'products' | 'orders' | 'customers';
 
 export const AdminPage: React.FC = () => {
-  const { resetDemoData, lang, t } = useApp();
+  const { lang, t, authStatus, currentUserRole, refreshAdmin } = useApp();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+
+  if (authStatus === 'loading') {
+    return <main className="min-h-screen bg-[var(--bg-page)] p-10 text-center">{lang === 'vi' ? 'Đang kiểm tra quyền truy cập…' : 'Checking access…'}</main>;
+  }
+  if (currentUserRole !== 'admin') {
+    return (
+      <main className="min-h-screen bg-[var(--bg-page)] p-10 text-center text-[var(--text-main)]">
+        <h1 className="font-display text-3xl font-semibold">{lang === 'vi' ? 'Bạn cần quyền quản trị' : 'Admin access required'}</h1>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đăng nhập bằng tài khoản quản trị được cấp quyền để tiếp tục.' : 'Sign in with an authorized administrator account to continue.'}</p>
+        <Button asChild className="mt-5"><Link to="/account">{lang === 'vi' ? 'Đến đăng nhập' : 'Sign in'}</Link></Button>
+      </main>
+    );
+  }
 
   const navItems: Array<{
     id: AdminTab;
@@ -75,30 +77,10 @@ export const AdminPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button type="button" variant="contrastOutline" size="sm">
-                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-                  <span className="hidden sm:inline">{t('admin.resetDemo')}</span>
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t('admin.resetDemo')}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {lang === 'vi'
-                      ? 'Thao tác này sẽ khôi phục toàn bộ nội dung, sản phẩm, đơn hàng và khách hàng về dữ liệu mẫu ban đầu.'
-                      : 'This will restore all CMS content, products, orders, and customers back to initial mock data.'}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                  <AlertDialogAction onClick={resetDemoData}>
-                    {t('admin.resetDemo')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <Button type="button" variant="contrastOutline" size="sm" onClick={() => void refreshAdmin()}>
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span className="hidden sm:inline">{lang === 'vi' ? 'Làm mới dữ liệu' : 'Refresh data'}</span>
+            </Button>
 
             <ThemeLangControls onContrast />
           </div>

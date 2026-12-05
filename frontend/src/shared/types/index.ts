@@ -40,6 +40,7 @@ export interface SiteContent {
 export interface NewsItem {
   id: string;
   date: string;
+  publishState?: 'draft' | 'published';
   tag: LocalizedText;
   title: LocalizedText;
   summary: LocalizedText;
@@ -48,6 +49,7 @@ export interface NewsItem {
 export interface AchievementItem {
   id: string;
   date: string;
+  publishState?: 'draft' | 'published';
   title: LocalizedText;
   description: LocalizedText;
   imageLabel?: string;
@@ -56,6 +58,7 @@ export interface AchievementItem {
 
 export interface EventItem {
   id: string;
+  publishState?: 'draft' | 'published';
   name: LocalizedText;
   date: string;
   location: LocalizedText;
@@ -67,7 +70,7 @@ export interface EventItem {
 }
 
 export type StreamTab = 'home' | 'videos' | 'shorts' | 'live' | 'playlists';
-export type VideoCategory = 'all' | 'singing' | 'gaming' | 'chatting' | 'cover' | 'collab';
+export type VideoCategory = 'all' | 'singing' | 'gaming' | 'chatting' | 'cover' | 'collab' | 'other';
 
 export interface VideoItem {
   id: string;
@@ -86,6 +89,7 @@ export type ProductCategory = 'albums' | 'standee' | 'prints' | 'keychains';
 
 export interface Product {
   id: string;
+  sku?: string;
   category: ProductCategory;
   name: LocalizedText;
   description: LocalizedText;
