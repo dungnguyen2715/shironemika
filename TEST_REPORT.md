@@ -11,7 +11,7 @@
 | `npm run build` | PASS | FE Vite production build and BE TypeScript build both passed. Vite warns that the existing 3D-heavy bundles exceed 500 kB after minification (largest chunk about 946 kB). |
 | `npm run backend:test` | PASS | 3 backend unit tests passed; 0 failed. |
 | `npm --prefix backend run openapi:export` | PASS | Generated `backend/openapi.json` with 50 operations. |
-| `git diff --check` | PASS | Source diff was clean; staged documentation will be checked before its commit. |
+| `git diff --check` | PASS | Source and staged documentation diffs were clean before their commits. |
 
 ## API end-to-end checks
 
