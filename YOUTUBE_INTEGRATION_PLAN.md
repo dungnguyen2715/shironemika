@@ -35,14 +35,14 @@ Mỗi value là envelope có `data`, `fetchedAt` và `freshUntil`. Value đượ
 | Redis key | Nội dung | Fresh TTL |
 |---|---|---:|
 | `youtube:channel` | Hồ sơ và thống kê kênh | 60 phút |
-| `youtube:videos:catalog` | Mục lục video công khai đã đồng bộ | 30 phút khi phát hiện video mới; phần stats được luân phiên cập nhật |
-| `youtube:shorts` | Shorts có hashtag xác nhận | 30 phút |
+| `youtube:videos:catalog` | Mục lục video công khai đã đồng bộ | 15 phút; phần stats được luân phiên cập nhật |
+| `youtube:shorts` | Shorts có hashtag xác nhận | 15 phút |
 | `youtube:playlists` | Playlist công khai | 6 giờ |
 | `youtube:livestreams:live` | Livestream đang diễn ra và viewer count nếu API cung cấp | 1 phút |
 | `youtube:livestreams:upcoming` | Livestream được lên lịch công khai | 60 phút |
 | `youtube:livestreams:past` | Bản ghi livestream hoàn tất | 60 phút |
 | `youtube:sync:status` | Lần chạy, kết quả, thời lượng, item count, lỗi an toàn | 1 ngày |
-| `youtube:lock:<job>` | Token khóa kèm expiry để tránh chạy trùng | Theo job, tối đa 5 phút |
+| `youtube:lock:<job>` | Token khóa kèm expiry để tránh chạy trùng | Theo job, tối đa 15 phút |
 
 TTLs, khoảng chạy và thời hạn stale được cấu hình qua biến môi trường. Cache có thể thay thế bằng adapter khác mà không đổi quy tắc ánh xạ YouTube.
 
@@ -50,8 +50,9 @@ TTLs, khoảng chạy và thời hạn stale được cấu hình qua biến mô
 
 - Khi Nest khởi động, scheduler kích hoạt initial sync nền, không chặn API bootstrap. Request công khai chỉ đọc Redis snapshot.
 - Đồng bộ channel mỗi giờ; uploads và thống kê video theo batch mỗi 15 phút; playlist mỗi 6 giờ; live discovery mỗi 30 phút; upcoming discovery mỗi giờ; trạng thái video live đã biết mỗi phút.
+- Scheduler chặn cấu hình thấp hơn: channel 15 phút, uploads 5 phút, playlist 1 giờ, live 30 phút, upcoming 1 giờ, live status 1 phút. Việc này giữ chu kỳ tìm live/upcoming ở mức 48/24 lượt `search.list` mỗi ngày theo mặc định.
 - Lịch dùng distributed lock `SET key token NX PX ttl`; khi giải phóng, Lua script chỉ xoá lock nếu token vẫn thuộc job. Expiry xử lý process crash; mỗi loại job có key riêng.
-- Video uploads được đồng bộ gia tăng bằng uploads playlist, không chạy lại full historical search. Initial/backfill đi từng trang; stats video được cập nhật theo batch xoay vòng để không gọi `videos.list` cho toàn bộ lịch sử mỗi chu kỳ.
+- Video uploads được đồng bộ gia tăng bằng uploads playlist, không chạy lại full historical search. Mỗi lượt backfill luôn đọc trang mới nhất rồi tiếp tục cursor lịch sử; initial/backfill đi tối đa 20 trang theo cấu hình (mặc định 3), stats video được cập nhật theo batch xoay vòng để không gọi `videos.list` cho toàn bộ lịch sử mỗi chu kỳ.
 - Cache stale được trả kèm `meta.stale` và `fetchedAt`; sync trạng thái không trả API key, endpoint nội bộ hay thông tin kết nối.
 
 ## 6. Quota ước tính và giới hạn

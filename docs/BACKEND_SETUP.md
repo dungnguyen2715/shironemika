@@ -47,6 +47,8 @@ Cấu hình tối thiểu để phát triển cục bộ:
 6. Đặt MIKA_NOTIFICATION_EMAIL và thông tin SMTP để bật hàng đợi email đơn hàng có thể thử gửi lại. Nếu chưa cấu hình SMTP, đơn hàng vẫn được ghi nhận và thông báo ở trạng thái chờ.
 7. Đặt YOUTUBE_API_KEY và YOUTUBE_CHANNEL_ID để bật dữ liệu Stream. YouTube chỉ đọc, Redis lưu cache tạm và không lưu nội dung Stream vào MongoDB. Nếu chưa cấu hình Redis cục bộ, hãy chạy Redis 7+ trên 127.0.0.1:6379 hoặc điền REDIS_URL/REDIS_HOST/REDIS_PORT. Production mặc định yêu cầu Redis sẵn sàng; đặt REDIS_REQUIRED=false chỉ khi chủ động chấp nhận Stream cache chạy degraded.
 
+Xem [hướng dẫn cấu hình YouTube Stream](../YOUTUBE_SETUP.md) để tạo API key, cấu hình giới hạn quota và kiểm tra dữ liệu đồng bộ. Ứng dụng đã ngừng đọc/ghi collection MongoDB `stream_cache`; collection cũ nếu còn trong database sẽ được giữ nguyên và không tự động xoá.
+
 Sau đó:
 
 ```sh

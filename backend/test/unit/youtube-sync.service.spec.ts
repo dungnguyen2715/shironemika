@@ -57,11 +57,12 @@ function makeChannel(): YouTubeChannel {
   };
 }
 
-function config() {
-  return { get: (_key: string, fallback?: unknown) => fallback } as unknown as ConfigService;
+function config(values: Record<string, unknown> = {}) {
+  return { get: (key: string, fallback?: unknown) => values[key] ?? fallback } as unknown as ConfigService;
 }
 
 function createSync(overrides: {
+  configValues?: Record<string, unknown>;
   channelService?: Record<string, unknown>;
   videoService?: Record<string, unknown>;
   playlistService?: Record<string, unknown>;
@@ -82,7 +83,7 @@ function createSync(overrides: {
   return {
     cache,
     sync: new YouTubeSyncService(
-      config(),
+      config(overrides.configValues),
       cache as unknown as RedisCacheService,
       channelService as never,
       videoService as never,
@@ -103,6 +104,37 @@ test('initial video sync stores the uploads catalog, confirmed Shorts and past b
   assert.deepEqual(past?.data.map((video) => video.id), ['archive-1']);
   assert.equal(await cache.getJson(YOUTUBE_CACHE_KEYS.uploadsComplete), true);
   assert.equal((await sync.getSyncStatus()).jobs.videos.status, 'success');
+});
+
+test('video sync checks newest uploads during historical backfill and advances the older cursor', async () => {
+  const cache = new FakeCache();
+  const existing: YouTubeSnapshot<YouTubeVideo[]> = {
+    data: [makeVideo('already-cached')],
+    fetchedAt: '2026-12-01T00:00:00Z',
+    freshUntil: '2026-12-01T01:00:00Z',
+  };
+  cache.values.set(YOUTUBE_CACHE_KEYS.videos, existing);
+  cache.values.set(YOUTUBE_CACHE_KEYS.uploadsCursor, 'older-page-2');
+  const pageTokens: Array<string | undefined> = [];
+  const { sync } = createSync({
+    cache,
+    configValues: { YOUTUBE_BACKFILL_PAGES_PER_RUN: 2 },
+    videoService: {
+      getUploadsPage: async (_playlistId: string, pageToken?: string) => {
+        pageTokens.push(pageToken);
+        if (!pageToken) return { items: [makeVideo('newest-video')], nextPageToken: 'older-page-2' };
+        return { items: [makeVideo('older-video', 'past-live')], nextPageToken: 'older-page-3' };
+      },
+      getByIds: async (ids: string[]) => ids.map((id) => makeVideo(id)),
+    },
+  });
+
+  await sync.syncVideos();
+
+  const catalog = await cache.getJson<YouTubeSnapshot<YouTubeVideo[]>>(YOUTUBE_CACHE_KEYS.videos);
+  assert.deepEqual(pageTokens, [undefined, 'older-page-2']);
+  assert.deepEqual(catalog?.data.map((video) => video.id).sort(), ['already-cached', 'newest-video', 'older-video']);
+  assert.equal(await cache.getJson(YOUTUBE_CACHE_KEYS.uploadsCursor), 'older-page-3');
 });
 
 test('sync failure keeps the previous channel snapshot and exposes a safe error code', async () => {
@@ -126,4 +158,18 @@ test('sync does not call YouTube when another instance owns the Redis lock', asy
   const { sync } = createSync({ cache, channelService: { getChannel: async () => { calls += 1; return makeChannel(); } } });
   await sync.syncChannel();
   assert.equal(calls, 0);
+});
+
+test('sync interval configuration cannot exceed the planned API polling rates', () => {
+  const { sync } = createSync({
+    configValues: {
+      YOUTUBE_SYNC_CONTENT_INTERVAL_MS: 1000,
+      YOUTUBE_SYNC_LIVE_INTERVAL_MS: 1000,
+      YOUTUBE_SYNC_UPCOMING_INTERVAL_MS: 1000,
+    },
+  });
+
+  assert.equal(sync.getSyncInterval('YOUTUBE_SYNC_CONTENT_INTERVAL_MS', 900_000), 300_000);
+  assert.equal(sync.getSyncInterval('YOUTUBE_SYNC_LIVE_INTERVAL_MS', 1000), 1_800_000);
+  assert.equal(sync.getSyncInterval('YOUTUBE_SYNC_UPCOMING_INTERVAL_MS', 1000), 3_600_000);
 });

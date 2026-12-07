@@ -16,11 +16,15 @@ const SYNC_JOBS = ['channel', 'videos', 'playlists', 'live', 'upcoming', 'liveSt
 
 function validInterval(config: ConfigService, key: string, fallback: number): number {
   const value = Number(config.get(key, fallback));
-  const minimum = key === 'YOUTUBE_SYNC_LIVE_INTERVAL_MS'
-    ? 30 * 60 * 1000
-    : key === 'YOUTUBE_SYNC_UPCOMING_INTERVAL_MS'
-      ? 60 * 60 * 1000
-      : 15_000;
+  const minimums: Record<string, number> = {
+    YOUTUBE_SYNC_CHANNEL_INTERVAL_MS: 15 * 60 * 1000,
+    YOUTUBE_SYNC_CONTENT_INTERVAL_MS: 5 * 60 * 1000,
+    YOUTUBE_SYNC_PLAYLIST_INTERVAL_MS: 60 * 60 * 1000,
+    YOUTUBE_SYNC_LIVE_INTERVAL_MS: 30 * 60 * 1000,
+    YOUTUBE_SYNC_UPCOMING_INTERVAL_MS: 60 * 60 * 1000,
+    YOUTUBE_SYNC_LIVE_STATUS_INTERVAL_MS: 60 * 1000,
+  };
+  const minimum = minimums[key] ?? 15_000;
   return Number.isFinite(value) ? Math.min(86_400_000, Math.max(minimum, Math.floor(value))) : Math.max(minimum, fallback);
 }
 
@@ -67,15 +71,30 @@ export class YouTubeSyncService {
       let foundExisting = false;
       let reachedEnd = false;
 
-      while (pagesRead < Math.min(20, pageLimit)) {
-        const page = await this.videoService.getUploadsPage(channel.uploadsPlaylistId, pageToken);
-        pagesRead += 1;
-        for (const video of page.items) {
+      const mergePage = (items: YouTubeVideo[]) => {
+        for (const video of items) {
           if (byId.has(video.id)) foundExisting = true;
           byId.set(video.id, video);
         }
+      };
+
+      if (!complete) {
+        // Always check the newest uploads page so new videos appear while an
+        // initial historical backfill is still walking older pages.
+        const latestPage = await this.videoService.getUploadsPage(channel.uploadsPlaylistId);
+        pagesRead += 1;
+        mergePage(latestPage.items);
+        if (!latestPage.nextPageToken) reachedEnd = true;
+        else if (!pageToken) pageToken = latestPage.nextPageToken;
+      }
+
+      while (!reachedEnd && pagesRead < Math.min(20, pageLimit)) {
+        const page = await this.videoService.getUploadsPage(channel.uploadsPlaylistId, pageToken);
+        pagesRead += 1;
+        mergePage(page.items);
         if (!page.nextPageToken) {
           reachedEnd = true;
+          pageToken = undefined;
           break;
         }
         pageToken = page.nextPageToken;
@@ -254,7 +273,7 @@ export class YouTubeSyncService {
 
   private async runJob(job: string, operation: () => Promise<number>): Promise<void> {
     const lockKey = `youtube:lock:${job}`;
-    const token = await this.cache.acquireLock(lockKey, 5 * 60 * 1000);
+    const token = await this.cache.acquireLock(lockKey, 15 * 60 * 1000);
     if (!token) return;
     const startedAt = new Date().toISOString();
     const start = Date.now();
