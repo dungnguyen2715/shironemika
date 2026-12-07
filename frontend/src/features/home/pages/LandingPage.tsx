@@ -12,7 +12,6 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/shared/componen
 import { useApp } from '@/shared/context/AppContext';
 import { readStream, toVideoItem } from '@/shared/api/stream';
 import { MOCK_MEDIA } from '@/shared/data/mockMedia';
-import { mockVideos } from '@/shared/data/mockStream';
 import type { VideoItem } from '@/shared/types';
 import { formatVND, getEffectivePrice, pickText } from '@/shared/utils/format';
 
@@ -20,7 +19,7 @@ export const LandingPage: React.FC = () => {
   const { siteContent, products, theme, lang, t, cartCount, setIsCartOpen, currentUser } = useApp();
   const [scrollChapter, setScrollChapter] = useState<number>(0);
   const [hoverChapter, setHoverChapter] = useState<number | null>(null);
-  const [featuredVideos, setFeaturedVideos] = useState<VideoItem[]>(() => mockVideos.slice(0, 2));
+  const [featuredVideos, setFeaturedVideos] = useState<VideoItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const chapterRefs = useRef<Array<HTMLElement | null>>([]);
@@ -35,7 +34,7 @@ export const LandingPage: React.FC = () => {
         }
       })
       .catch(() => {
-        // Keep curated fallback showcase items when YouTube API is unconfigured.
+        if (active) setFeaturedVideos([]);
       });
     return () => { active = false; };
   }, []);

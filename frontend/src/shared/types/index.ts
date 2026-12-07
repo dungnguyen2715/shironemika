@@ -74,7 +74,7 @@ export type VideoCategory = 'all' | 'singing' | 'gaming' | 'chatting' | 'cover' 
 
 export interface VideoItem {
   id: string;
-  type: 'video' | 'short' | 'live' | 'playlist';
+  type: 'video' | 'short' | 'live' | 'upcoming' | 'past-live' | 'playlist';
   category: Exclude<VideoCategory, 'all'>;
   title: LocalizedText;
   views: string;
