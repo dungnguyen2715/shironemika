@@ -45,7 +45,7 @@ Cấu hình tối thiểu để phát triển cục bộ:
 4. Đặt FRONTEND_ORIGINS thành origin frontend chính xác và chỉ giữ COOKIE_SECURE=false khi phát triển cục bộ qua HTTP. COOKIE_SAME_SITE=lax phù hợp khi triển khai cùng site; chỉ dùng none khi frontend/API khác site và chạy HTTPS.
 5. Để trống các biến ngân hàng cho đến khi xác nhận người thụ hưởng thật và nhà cung cấp QR. Cần khai báo đủ cả năm biến ngân hàng; PAYMENT_QR_URL_TEMPLATE phải dùng HTTPS và có {amount} cùng {memo}. API trả 503 PAYMENT_NOT_CONFIGURED trước khi ghi đơn hàng hoặc giữ tồn kho nếu thiếu các giá trị này.
 6. Đặt MIKA_NOTIFICATION_EMAIL và thông tin SMTP để bật hàng đợi email đơn hàng có thể thử gửi lại. Nếu chưa cấu hình SMTP, đơn hàng vẫn được ghi nhận và thông báo ở trạng thái chờ.
-7. Đặt YOUTUBE_API_KEY và YOUTUBE_CHANNEL_ID để bật dữ liệu Stream chỉ đọc trực tiếp. Nếu thiếu, endpoint trả dữ liệu trong bộ nhớ đệm ở trạng thái cũ nếu có; nếu chưa có dữ liệu, trả 503.
+7. Đặt YOUTUBE_API_KEY và YOUTUBE_CHANNEL_ID để bật dữ liệu Stream. YouTube chỉ đọc, Redis lưu cache tạm và không lưu nội dung Stream vào MongoDB. Nếu chưa cấu hình Redis cục bộ, hãy chạy Redis 7+ trên 127.0.0.1:6379 hoặc điền REDIS_URL/REDIS_HOST/REDIS_PORT. Production mặc định yêu cầu Redis sẵn sàng; đặt REDIS_REQUIRED=false chỉ khi chủ động chấp nhận Stream cache chạy degraded.
 
 Sau đó:
 
@@ -55,6 +55,15 @@ npm install
 npm run build
 npm start
 ```
+
+### Redis cho Stream
+
+Redis 7 trở lên cần được chạy riêng và truy cập được từ API. Có thể dùng dịch vụ Redis của môi trường phát triển hoặc một Redis container do bạn quản lý; repository hiện không có Docker Compose nên không tự khởi tạo dịch vụ. Cấu hình một trong hai cách:
+
+- `REDIS_URL=redis://[:password@]host:port/db` (hỗ trợ `rediss://` cho TLS), hoặc
+- `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`.
+
+Redis là cache/lock tạm. Nếu Redis mất kết nối, API giữ snapshot mới nhất trong process khi có thể; đồng bộ nền ngừng cho tới khi Redis phục hồi. Health endpoint `/health/ready` báo `cache: degraded`; khi `REDIS_REQUIRED=true` (mặc định production), readiness trả 503. Không thêm biến YouTube/Redis vào frontend `.env`.
 
 Địa chỉ gốc API là http://localhost:3001/api/v1. Endpoint kiểm tra tình trạng là /health/live và /health/ready. Swagger ở /docs; mặc định Swagger bật trong môi trường phát triển và có thể tắt bằng SWAGGER_ENABLED=false. Cấu hình mặc định trên production tắt Swagger.
 
