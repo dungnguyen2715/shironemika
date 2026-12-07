@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, ListVideo, Play, Radio, Search } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, ListVideo, Mail, Play, Radio, Search } from 'lucide-react';
 import { AnimeCornerReticles, StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { SiteHeader } from '@/shared/components/SiteHeader';
@@ -27,8 +27,52 @@ function formatDateTime(value: string | null, locale: string): string {
   return value ? new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '';
 }
 
+interface FormattedChannelBio {
+  summary: string;
+  lines: string[];
+  email: string | null;
+}
+
+/**
+ * Normalizes raw multi-line YouTube channel descriptions by stripping ASCII/Unicode
+ * divider bars, separating inline sections, and extracting business contact emails.
+ */
+function formatChannelBio(raw: string): FormattedChannelBio {
+  const emailMatch = raw.match(/Business\s*Email\s*:\s*([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i);
+  const email = emailMatch?.[1] ?? null;
+
+  const withoutDividers = raw
+    .replace(/[☽☾✦❄✨]*[═─━_~]{3,}[☽☾✦❄✨]*/g, '\n')
+    .replace(/Business\s*Email\s*:\s*[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '');
+
+  const rawLines = withoutDividers
+    .split(/\r?\n+/)
+    .flatMap((chunk) =>
+      chunk
+        .replace(/\s+(?=(?:🌟|💖|♥\s*Come\s+join|Lưu ý:|Tên Fandom:|Mascot:|Note:|Independent Vtuber))/g, '\n')
+        .split('\n')
+    )
+    .map((line) => line.replace(/\s{2,}/g, ' ').trim())
+    .filter((line) => line.length > 0 && !/^[☽☾═─━~_\s]+$/.test(line));
+
+  const normalizedLines: string[] = [];
+  for (let i = 0; i < rawLines.length; i++) {
+    const cur = rawLines[i];
+    if (/^[\p{Emoji_Presentation}\p{Extended_Pictographic}✦❄♥✌\s]+$/u.test(cur) && i + 1 < rawLines.length) {
+      normalizedLines.push(`${cur} ${rawLines[i + 1]}`);
+      i += 1;
+    } else {
+      normalizedLines.push(cur);
+    }
+  }
+
+  const summary = normalizedLines[0] ?? raw.trim();
+  return { summary, lines: normalizedLines, email };
+}
+
 export const StreamPage: React.FC = () => {
-  const { lang, t } = useApp();
+  const { theme, lang, t } = useApp();
+  const isDark = theme === 'dark';
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const [activeTab, setActiveTab] = useState<StreamTab>('home');
   const [searchQuery, setSearchQuery] = useState('');
@@ -39,6 +83,7 @@ export const StreamPage: React.FC = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
+  const [bioExpanded, setBioExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +124,18 @@ export const StreamPage: React.FC = () => {
 
   const data = response?.data;
   const channel = data?.channel;
+  const formattedBio = useMemo(
+    () => (channel?.description ? formatChannelBio(channel.description) : null),
+    [channel?.description]
+  );
+  const hasExpandableBio = Boolean(
+    formattedBio && (formattedBio.lines.length > 1 || formattedBio.summary.length > 140 || formattedBio.email)
+  );
+  const hasBannerImage = Boolean(channel?.bannerUrl);
+  const bannerMainText = hasBannerImage ? 'text-[#F0F5FF]' : 'text-[var(--text-contrast)]';
+  const bannerMutedText = hasBannerImage ? 'text-[#F0F5FF]/80' : 'text-[var(--text-contrast-muted)]';
+  const bannerAccentText = hasBannerImage ? 'text-[#F7E4A4]' : 'text-[var(--text-contrast-accent)]';
+  const bannerBorder = hasBannerImage ? 'border-[#F0F5FF]/25' : 'border-[var(--border-contrast)]';
   const searchText = searchQuery.trim().toLocaleLowerCase();
   const filterItems = (list: ApiStreamItem[]) => list.filter((item) =>
     (categoryFilter === 'all' || item.category === categoryFilter) &&
@@ -195,34 +252,89 @@ export const StreamPage: React.FC = () => {
       <SiteHeader />
 
       <section
-        className="anime-halftone-contrast relative overflow-hidden border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]"
-        style={channel?.bannerUrl ? { backgroundImage: 'linear-gradient(90deg, rgba(22, 26, 55, .96), rgba(22, 26, 55, .74)), url(\"' + channel.bannerUrl + '\")', backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}
+        className={`anime-halftone-contrast relative overflow-hidden border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] ${bannerMainText}`}
+        style={
+          channel?.bannerUrl
+            ? {
+                backgroundImage: isDark
+                  ? `linear-gradient(95deg, rgba(36, 22, 58, 0.96) 0%, rgba(36, 22, 58, 0.84) 60%, rgba(36, 22, 58, 0.72) 100%), url("${channel.bannerUrl}")`
+                  : `linear-gradient(95deg, rgba(22, 28, 60, 0.96) 0%, rgba(22, 28, 60, 0.84) 60%, rgba(22, 28, 60, 0.72) 100%), url("${channel.bannerUrl}")`,
+                backgroundPosition: 'center',
+                backgroundSize: 'cover',
+              }
+            : undefined
+        }
       >
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <Avatar className="relative h-24 w-24">
+        <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-5 sm:flex-row sm:items-start">
+              <Avatar className="relative h-24 w-24 shrink-0">
                 {channel?.avatarUrl && <AvatarImage src={channel.avatarUrl} alt={channel.name} />}
                 <AvatarFallback className="relative"><StarOrnament size={30} /><span className="font-jp absolute right-1.5 bottom-1 text-[9px] tracking-widest text-[var(--text-contrast-muted)]">配信</span></AvatarFallback>
               </Avatar>
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">{t('stream.eyebrow')}</span>
+                  <span className={`text-[11px] font-semibold tracking-[0.22em] uppercase ${bannerAccentText}`}>{t('stream.eyebrow')}</span>
                   <Badge variant="accent"><Radio className="h-3 w-3" strokeWidth={1.8} />{t('stream.synced')}</Badge>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
                   <h1 className="font-display text-4xl font-semibold sm:text-5xl">{channel?.name ?? t('stream.channelLoading')}</h1>
-                  {channel?.handle && <span className="text-sm text-[var(--text-contrast-muted)]">{channel.handle}</span>}
+                  {channel?.handle && <span className={`text-sm ${bannerMutedText}`}>{channel.handle}</span>}
                 </div>
-                {channel?.description && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-contrast-muted)]">{channel.description}</p>}
+
+                {formattedBio && (
+                  <div className="mt-2.5 max-w-2xl">
+                    {!bioExpanded ? (
+                      <p className={`line-clamp-2 text-sm leading-relaxed ${bannerMutedText}`}>
+                        {formattedBio.summary}
+                      </p>
+                    ) : (
+                      <div className={`space-y-2 border-l-2 ${hasBannerImage ? 'border-[#F7E4A4]/65 bg-[#12162E]/45' : 'border-[var(--text-contrast-accent)]/50 bg-[var(--bg-contrast-soft)]/55'} py-2.5 pr-3 pl-3.5 text-sm leading-relaxed ${bannerMutedText}`}>
+                        {formattedBio.lines.map((line, index) => (
+                          <p key={index} className={index === 0 ? `font-medium ${bannerMainText}` : undefined}>
+                            {line}
+                          </p>
+                        ))}
+                        {formattedBio.email && (
+                          <div className={`pt-1 text-xs ${bannerMainText}`}>
+                            <a
+                              href={`mailto:${formattedBio.email}`}
+                              className={`inline-flex items-center gap-1.5 border ${bannerBorder} px-2.5 py-1 font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)]`}
+                            >
+                              <Mail className="h-3.5 w-3.5" strokeWidth={1.7} />
+                              <span>{formattedBio.email}</span>
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {hasExpandableBio && (
+                      <button
+                        type="button"
+                        onClick={() => setBioExpanded((prev) => !prev)}
+                        aria-expanded={bioExpanded}
+                        className={`mt-2 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold tracking-[0.14em] uppercase transition hover:underline ${bannerAccentText}`}
+                      >
+                        <span>{bioExpanded ? t('stream.showLess') : t('stream.showMore')}</span>
+                        {bioExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.9} />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.9} />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs">
-                  <div><span className="text-[var(--text-contrast-muted)]">{t('stream.subscribers')}: </span><strong className="font-semibold text-[var(--text-contrast-accent)]">{channel?.subscriberCountHidden ? t('stream.hidden') : channel?.subscriberCount == null ? '—' : '≈' + formatNumber(channel.subscriberCount, locale)}</strong></div>
-                  <div><span className="text-[var(--text-contrast-muted)]">{t('stream.totalViews')}: </span><strong className="font-semibold text-[var(--text-contrast-accent)]">{formatNumber(channel?.totalViews ?? null, locale)}</strong></div>
-                  <div><span className="text-[var(--text-contrast-muted)]">{t('stream.totalVideos')}: </span><strong className="font-semibold text-[var(--text-contrast-accent)]">{formatNumber(channel?.totalVideos ?? null, locale)}</strong></div>
+                  <div><span className={bannerMutedText}>{t('stream.subscribers')}: </span><strong className={`font-semibold ${bannerAccentText}`}>{channel?.subscriberCountHidden ? t('stream.hidden') : channel?.subscriberCount == null ? '—' : '≈' + formatNumber(channel.subscriberCount, locale)}</strong></div>
+                  <div><span className={bannerMutedText}>{t('stream.totalViews')}: </span><strong className={`font-semibold ${bannerAccentText}`}>{formatNumber(channel?.totalViews ?? null, locale)}</strong></div>
+                  <div><span className={bannerMutedText}>{t('stream.totalVideos')}: </span><strong className={`font-semibold ${bannerAccentText}`}>{formatNumber(channel?.totalVideos ?? null, locale)}</strong></div>
                 </div>
               </div>
             </div>
-            <div className="shrink-0">
+            <div className="shrink-0 md:pt-2">
               <Button asChild variant="accent" size="lg">
                 <a href={(channel?.url ?? CHANNEL_URL) + '?sub_confirmation=1'} target="_blank" rel="noopener noreferrer">
                   <Play className="h-4 w-4" strokeWidth={1.8} /><span>{t('stream.subscribe')}</span><ExternalLink className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -231,7 +343,7 @@ export const StreamPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-2 border-t border-[var(--border-contrast)] pt-3 text-xs text-[var(--text-contrast-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <div className={`mt-6 flex flex-col gap-2 border-t ${bannerBorder} pt-3 text-xs ${bannerMutedText} sm:flex-row sm:items-center sm:justify-between`}>
             <p>{t('stream.roundedSubscribers')}</p>
             <p>{response?.meta.fetchedAt ? t(response.meta.stale ? 'stream.stale' : 'stream.updated') + ': ' + formatDateTime(response.meta.fetchedAt, locale) : t('stream.awaitingSync')}</p>
           </div>
