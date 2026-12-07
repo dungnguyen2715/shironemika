@@ -291,18 +291,6 @@ export class NotificationLog {
 export const NotificationLogSchema = SchemaFactory.createForClass(NotificationLog);
 NotificationLogSchema.index({ status: 1, nextAttemptAt: 1 });
 
-@Schema({ timestamps: true, collection: 'stream_cache' })
-export class StreamCache {
-  declare createdAt: Date;
-  declare updatedAt: Date;
-  @Prop({ required: true, unique: true }) key!: string;
-  @Prop({ type: MongooseSchema.Types.Mixed, required: true }) payload!: Record<string, unknown>;
-  @Prop({ required: true }) fetchedAt!: Date;
-  @Prop({ required: true }) expiresAt!: Date;
-}
-export const StreamCacheSchema = SchemaFactory.createForClass(StreamCache);
-StreamCacheSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
 @Schema({ timestamps: true, collection: 'audit_logs' })
 export class AuditLog {
   declare createdAt: Date;
@@ -332,6 +320,5 @@ export const DATABASE_MODELS = [
   { name: Order.name, schema: OrderSchema },
   { name: Payment.name, schema: PaymentSchema },
   { name: NotificationLog.name, schema: NotificationLogSchema },
-  { name: StreamCache.name, schema: StreamCacheSchema },
   { name: AuditLog.name, schema: AuditLogSchema },
 ];

@@ -24,7 +24,6 @@ flowchart LR
   O -->|ObjectId, duy nhất một-một| PAY[(payments)]
   O -->|tham chiếu ObjectId, sự kiện outbox| N[(notification_logs)]
   O -->|tham chiếu ObjectId, đối tượng audit| A[(audit_logs)]
-  P -->|ID nguồn được cache, không tham chiếu quyền sở hữu| S[(stream_cache)]
 ```
 
 SITE_CONTENTS có key cố định duy nhất là default; mũi tên quay lại biểu thị singleton, không phải quan hệ user đệ quy. CONTENT_RECORDS ở sơ đồ đầu là cách gọi chung cho news, events và achievements; mỗi loại lưu createdBy/updatedBy dạng ObjectId reference.
@@ -42,4 +41,3 @@ SITE_CONTENTS có key cố định duy nhất là default; mũi tên quay lại 
 | CMS item → chuỗi đa ngôn ngữ/ảnh | Giá trị/URL nhúng | Form và trang công khai dùng nội dung đồng bộ; không cần lưu binary trong DB. |
 | Product → category | Chuỗi enum | Chỉ có bốn danh mục cố định, không có CRUD danh mục. |
 | Notification → order | Tham chiếu | Tránh nhân đôi dữ liệu đơn nhạy cảm; renderer đọc snapshot bất biến. |
-| Stream cache → YouTube | Trường ID nguồn ngoài | Cache có thể xóa; YouTube vẫn là nguồn dữ liệu chuẩn. |

@@ -7,7 +7,7 @@
 | Method | Path | Quyền truy cập | Mục đích |
 |---|---|---|---|
 | GET | `/health/live` | Công khai | Báo tiến trình còn hoạt động. |
-| GET | `/health/ready` | Công khai/nội bộ | Báo API và MongoDB sẵn sàng. |
+| GET | `/health/ready` | Công khai/nội bộ | Báo API/MongoDB và trạng thái Redis cache. |
 | GET | `/docs` | Theo cấu hình triển khai | Swagger/OpenAPI; giới hạn hoặc tắt tài liệu vận hành nhạy cảm nếu cần. |
 | GET | `/auth/google` | Công khai | Bắt đầu đăng nhập Google Authorization Code. |
 | GET | `/auth/google/callback` | Công khai + kiểm tra state | Đổi và xác minh OAuth response; đặt cookie và chuyển hướng. |
@@ -22,7 +22,9 @@
 | GET | `/content/achievements` | Công khai | Danh sách thành tựu đã xuất bản. |
 | GET | `/content/events` | Công khai | Danh sách sự kiện đã xuất bản. |
 | GET | `/content/events/:id` | Công khai | Chi tiết sự kiện đã xuất bản. |
-| GET | `/stream` | Công khai | Chỉ đọc cache kênh/nội dung YouTube; lọc loại/danh mục/tiêu đề. |
+| GET | `/stream` | Công khai | Chỉ đọc Redis snapshots của kênh, video, Shorts, live/upcoming/past live và playlist; lọc loại/danh mục/tiêu đề. |
+| GET | `/stream/channel` | Công khai | Hồ sơ và thống kê kênh từ Redis snapshot. |
+| GET | `/stream/sync/status` | Công khai | Tình trạng từng job đồng bộ; chỉ error code an toàn, không có secret. |
 | GET | `/products` | Công khai | Catalog đang hoạt động, có danh mục/tìm kiếm/sắp xếp/phân trang. |
 | GET | `/products/:id` | Công khai | Chi tiết sản phẩm đang hoạt động. |
 | POST | `/orders/checkout` | Khách vãng lai/khách hàng | Tính lại giá, giữ tồn, tạo đơn/hướng dẫn thanh toán idempotent. |
@@ -52,9 +54,9 @@
 
 - Danh sách: page=1, limit=20 (tối đa 100), order=asc|desc; sản phẩm nhận sort=createdAt|price|name.vi|name.en và từ chối field sắp xếp không hợp lệ.
 - Sản phẩm: category=albums|standee|prints|keychains, q=<văn bản có giới hạn>, inStock=true|false.
-- Stream: tab=home|videos|shorts|live|playlists, category=..., q=..., pageToken=...; phân loại category vẫn là đề xuất đến khi được duyệt.
+- Stream: tab=home|videos|shorts|live|playlists, category=..., q=..., limit=1..50, pageToken=<opaque Redis-snapshot cursor>. API request chỉ đọc Redis, không gọi YouTube.
 - Đơn admin: fulfillmentStatus, paymentStatus, q để tìm chính xác mã đơn/khách, page/limit.
-- Phản hồi danh sách: { data: [...], meta: { page, limit, total, pages } }. YouTube bên ngoài có thể dùng page token của provider thay vì số trang.
+- Phản hồi danh sách: { data: [...], meta: { page, limit, total, pages } }; Stream có `fetchedAt` và `stale` trong `meta`.
 - View đơn/thanh toán của khách không trả ghi chú nhân viên, database actor ID hoặc mã giao dịch ngân hàng. Chi tiết đơn cho admin có bằng chứng cần để đối soát.
 
 ## Mã trạng thái HTTP

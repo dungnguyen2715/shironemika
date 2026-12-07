@@ -26,11 +26,9 @@ Index được chọn theo đường truy cập thực tế của dashboard, xá
 | payments | `{ transferMemo: 1 }` | unique | Đối chiếu sao kê ngân hàng thủ công. | Sinh mã tham chiếu cần xử lý va chạm và thử lại. |
 | notification_logs | `{ eventKey: 1 }` | unique | Tạo outbox idempotent. | Bắt buộc. |
 | notification_logs | `{ status: 1, nextAttemptAt: 1 }` | compound | Worker lấy việc/thử lại. | Polling có giới hạn; ban đầu không cần dịch vụ queue riêng. |
-| stream_cache | `{ key: 1 }` | unique | Upsert bản ghi cache. | Key theo channel/filter/page token. |
-| stream_cache | `{ expiresAt: 1 }` | TTL at 0 seconds | Dọn item cache cũ có thể thay thế. | Thời điểm TTL chỉ tương đối; service vẫn kiểm tra fetchedAt. |
 | audit_logs | `{ targetType: 1, targetId: 1, createdAt: -1 }` | compound | Lịch sử đơn/sản phẩm do admin thao tác. | Nhiều thao tác append; giới hạn chi tiết lưu. |
 | audit_logs | `{ actorId: 1, createdAt: -1 }` | compound | Audit thao tác theo Mika. | Cần quyết định chính sách lưu giữ/lưu trữ. |
 
 ## Quyết định về tìm kiếm
 
-Cửa hàng hiện chỉ lọc theo danh mục, chưa có điều khiển tìm sản phẩm. Không thêm Elasticsearch. Chỉ tạo text index MongoDB nếu xác nhận cần tìm sản phẩm. Với YouTube, dùng chức năng tìm kiếm/khám phá playlist của provider và cache có giới hạn; chưa tạo text index Mongo cho đến khi cache video đủ lớn hoặc có bằng chứng truy vấn. Atlas Search trong tương lai là quyết định về nền tảng quản lý, không phải phụ thuộc MVP.
+Cửa hàng hiện chỉ lọc theo danh mục, chưa có điều khiển tìm sản phẩm. Không thêm Elasticsearch. Chỉ tạo text index MongoDB nếu xác nhận cần tìm sản phẩm. Dữ liệu YouTube không thuộc MongoDB; Redis cache giữ các snapshot có TTL và các cursor đồng bộ.

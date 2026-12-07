@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { Trim } from '../../common/pagination';
 
 export class StreamQuery {
@@ -12,6 +13,9 @@ export class StreamQuery {
   @ApiPropertyOptional({ enum: ['all', 'singing', 'gaming', 'chatting', 'cover', 'collab', 'other'], default: 'all' })
   @IsOptional() @IsIn(['all', 'singing', 'gaming', 'chatting', 'cover', 'collab', 'other']) category = 'all';
 
-  @ApiPropertyOptional({ maxLength: 500, description: 'Opaque continuation token returned by the YouTube provider.' })
-  @IsOptional() @IsString() @MaxLength(500) pageToken?: string;
+  @ApiPropertyOptional({ maxLength: 100, description: 'Opaque continuation cursor for the Redis snapshot.' })
+  @IsOptional() @IsString() @MaxLength(100) pageToken?: string;
+
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 50, default: 24 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 24;
 }

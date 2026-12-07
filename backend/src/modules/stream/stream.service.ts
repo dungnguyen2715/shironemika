@@ -1,157 +1,190 @@
-import { createHash } from 'node:crypto';
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { StreamCache } from '../../database/schemas';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { RedisCacheService } from '../../common/redis/redis-cache.service';
+import { YOUTUBE_CACHE_KEYS, YouTubeSnapshot } from './youtube-cache.keys';
 import { StreamQuery } from './stream.dto';
+import { YouTubeChannel, YouTubePlaylist, YouTubeVideo } from './youtube.types';
+import { YouTubeSyncService } from './youtube-sync.service';
 
-interface CachedEnvelope { data: Record<string, unknown>; fetchedAt: string; nextPageToken?: string; }
-interface YoutubeSearchItem { id?: { videoId?: string; playlistId?: string }; snippet?: Record<string, unknown>; }
-interface YoutubeSearchResponse { items?: YoutubeSearchItem[]; nextPageToken?: string; }
-interface YoutubeVideo { id: string; snippet?: Record<string, unknown>; contentDetails?: { duration?: string }; statistics?: { viewCount?: string }; }
-
-function classify(title: string): string {
-  const text = title.toLowerCase();
-  if (/collab|duet|guest|relay/.test(text)) return 'collab';
-  if (/game|gaming|let.?s play|gris|gameplay/.test(text)) return 'gaming';
-  if (/zatsudan|chat|talk|unbox|tâm sự/.test(text)) return 'chatting';
-  if (/cover|mv cover|original|song/.test(text)) return 'cover';
-  if (/sing|karaoke|acoustic|hát/.test(text)) return 'singing';
-  return 'other';
+export interface StreamItem {
+  id: string;
+  type: YouTubeVideo['type'] | 'playlist';
+  category: YouTubeVideo['category'];
+  title: string;
+  description: string;
+  thumbnailUrl: string | null;
+  publishedAt: string | null;
+  durationSeconds: number | null;
+  durationOrCount: string;
+  views: number | null;
+  likeCount: number | null;
+  commentCount: number | null;
+  concurrentViewers: number | null;
+  scheduledStartTime: string | null;
+  actualStartTime: string | null;
+  actualEndTime: string | null;
+  itemCount: number | null;
+  url: string;
 }
 
-function durationSeconds(value: string | undefined): number {
-  if (!value) return 0;
-  const match = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
-  if (!match) return 0;
-  return Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+export interface StreamChannel {
+  id: string;
+  name: string;
+  handle: string;
+  url: string;
+  description: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  subscriberCount: number | null;
+  subscriberCountHidden: boolean;
+  totalViews: number | null;
+  totalVideos: number | null;
+}
+
+function stale(snapshot: YouTubeSnapshot<unknown> | undefined): boolean {
+  return !snapshot || !Number.isFinite(Date.parse(snapshot.freshUntil)) || Date.parse(snapshot.freshUntil) <= Date.now();
+}
+
+function videoItem(video: YouTubeVideo): StreamItem {
+  return {
+    id: video.id,
+    type: video.type,
+    category: video.category,
+    title: video.title,
+    description: video.description,
+    thumbnailUrl: video.thumbnailUrl,
+    publishedAt: video.publishedAt,
+    durationSeconds: video.durationSeconds,
+    durationOrCount: video.durationLabel ?? (video.type === 'live' ? 'LIVE' : ''),
+    views: video.viewCount,
+    likeCount: video.likeCount,
+    commentCount: video.commentCount,
+    concurrentViewers: video.concurrentViewers,
+    scheduledStartTime: video.scheduledStartTime,
+    actualStartTime: video.actualStartTime,
+    actualEndTime: video.actualEndTime,
+    itemCount: null,
+    url: video.url,
+  };
+}
+
+function playlistItem(playlist: YouTubePlaylist): StreamItem {
+  return {
+    id: playlist.id,
+    type: 'playlist',
+    category: 'other',
+    title: playlist.title,
+    description: playlist.description,
+    thumbnailUrl: playlist.thumbnailUrl,
+    publishedAt: playlist.publishedAt,
+    durationSeconds: null,
+    durationOrCount: playlist.itemCount === null ? '' : `${playlist.itemCount}`,
+    views: null,
+    likeCount: null,
+    commentCount: null,
+    concurrentViewers: null,
+    scheduledStartTime: null,
+    actualStartTime: null,
+    actualEndTime: null,
+    itemCount: playlist.itemCount,
+    url: playlist.url,
+  };
+}
+
+function publicChannel(channel: YouTubeChannel): StreamChannel {
+  const { uploadsPlaylistId: _internal, ...result } = channel;
+  return result;
+}
+
+function cursorOffset(token?: string): number {
+  if (!token) return 0;
+  try {
+    if (!/^[A-Za-z0-9_-]+$/.test(token)) throw new Error();
+    const decoded = Buffer.from(token, 'base64url').toString('utf8');
+    if (!/^\d+$/.test(decoded)) throw new Error();
+    const value = Number(decoded);
+    if (!Number.isSafeInteger(value) || value < 0 || value > 100_000) throw new Error();
+    return value;
+  } catch {
+    throw new BadRequestException('INVALID_PAGE_TOKEN');
+  }
+}
+
+function pageToken(offset: number, total: number): string | undefined {
+  return offset < total ? Buffer.from(String(offset)).toString('base64url') : undefined;
 }
 
 @Injectable()
 export class StreamService {
-  constructor(
-    @InjectModel(StreamCache.name) private readonly cache: Model<StreamCache>,
-    private readonly config: ConfigService,
-  ) {}
+  constructor(private readonly cache: RedisCacheService, private readonly sync: YouTubeSyncService) {}
 
   async read(query: StreamQuery) {
-    const apiKey = this.config.get<string>('YOUTUBE_API_KEY');
-    const channelId = this.config.get<string>('YOUTUBE_CHANNEL_ID');
-    const cacheKey = createHash('sha256').update(JSON.stringify({
-      channelId, tab: query.tab, q: query.q?.toLowerCase() ?? '', category: query.category,
-      pageToken: query.pageToken ?? '',
-    })).digest('hex');
-    const cached = await this.cache.findOne({ key: cacheKey }).lean();
-    const now = new Date();
-    if (cached && cached.expiresAt > now) return { data: cached.payload, meta: { fetchedAt: cached.fetchedAt, stale: false } };
-    if (!apiKey || !channelId) {
-      if (cached) return { data: cached.payload, meta: { fetchedAt: cached.fetchedAt, stale: true } };
-      throw new ServiceUnavailableException('YOUTUBE_NOT_CONFIGURED');
+    const [channel, videos, shorts, playlists, live, upcoming, pastLives] = await Promise.all([
+      this.readSnapshot<YouTubeChannel>(YOUTUBE_CACHE_KEYS.channel),
+      this.readSnapshot<YouTubeVideo[]>(YOUTUBE_CACHE_KEYS.videos),
+      this.readSnapshot<YouTubeVideo[]>(YOUTUBE_CACHE_KEYS.shorts),
+      this.readSnapshot<YouTubePlaylist[]>(YOUTUBE_CACHE_KEYS.playlists),
+      this.readSnapshot<YouTubeVideo[]>(YOUTUBE_CACHE_KEYS.live),
+      this.readSnapshot<YouTubeVideo[]>(YOUTUBE_CACHE_KEYS.upcoming),
+      this.readSnapshot<YouTubeVideo[]>(YOUTUBE_CACHE_KEYS.pastLives),
+    ]);
+    if (!channel) throw new ServiceUnavailableException('YOUTUBE_SYNC_PENDING');
+
+    const allVideos = videos?.data ?? [];
+    const shortVideos = shorts?.data ?? allVideos.filter((video) => video.type === 'short');
+    const pastBroadcasts = pastLives?.data ?? allVideos.filter((video) => video.type === 'past-live');
+    const allPlaylists = playlists?.data ?? [];
+    let source: StreamItem[];
+    switch (query.tab) {
+      case 'shorts': source = shortVideos.map(videoItem); break;
+      case 'live': source = pastBroadcasts.map(videoItem); break;
+      case 'playlists': source = allPlaylists.map(playlistItem); break;
+      case 'videos': source = allVideos.filter((video) => video.type === 'video').map(videoItem); break;
+      default: source = allVideos.filter((video) => video.type === 'video' || video.type === 'past-live').slice(0, 12).map(videoItem);
     }
 
-    try {
-      const [channel, items] = await Promise.all([
-        this.getChannel(channelId, apiKey),
-        this.fetchItems(query, channelId, apiKey),
-      ]);
-      const itemList = items.items ?? [];
-      const videoIds = itemList.map((item) => item.id?.videoId).filter((id): id is string => Boolean(id));
-      const detailMap = await this.fetchVideoDetails(videoIds, apiKey);
-      let videos = itemList.map((item) => this.mapItem(item, detailMap));
-      if (query.tab === 'shorts') videos = videos.filter((item) => item.durationSeconds <= 60);
-      if (query.category && query.category !== 'all') videos = videos.filter((item) => item.category === query.category);
-      const payload: CachedEnvelope = {
-        data: { channel, items: videos, nextPageToken: items.nextPageToken },
-        fetchedAt: new Date().toISOString(),
-        ...(items.nextPageToken ? { nextPageToken: items.nextPageToken } : {}),
-      };
-      const ttlMinutes = Math.min(240, Math.max(1, Number(this.config.get('YOUTUBE_CACHE_MINUTES', 15))));
-      await this.cache.findOneAndUpdate(
-        { key: cacheKey },
-        { $set: { key: cacheKey, payload: payload.data, fetchedAt: now, expiresAt: new Date(now.getTime() + ttlMinutes * 60_000) } },
-        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
-      );
-      return { data: payload.data, meta: { fetchedAt: payload.fetchedAt, stale: false } };
-    } catch (error) {
-      if (cached) return { data: cached.payload, meta: { fetchedAt: cached.fetchedAt, stale: true } };
-      if (error instanceof ServiceUnavailableException) throw error;
-      throw new ServiceUnavailableException('YOUTUBE_UNAVAILABLE');
-    }
-  }
+    const queryText = query.q?.toLocaleLowerCase() ?? '';
+    if (queryText) source = source.filter((item) => `${item.title}\n${item.description}`.toLocaleLowerCase().includes(queryText));
+    if (query.category !== 'all') source = source.filter((item) => item.category === query.category);
 
-  private async getChannel(channelId: string, apiKey: string) {
-    const result = await this.youtube<{ items?: Array<{ snippet?: Record<string, unknown>; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean } }> }>(
-      'channels', { part: 'snippet,statistics', id: channelId, key: apiKey },
-    );
-    const channel = result.items?.[0];
-    if (!channel) throw new ServiceUnavailableException('YOUTUBE_CHANNEL_NOT_FOUND');
+    const offset = query.tab === 'home' ? 0 : cursorOffset(query.pageToken);
+    const pageSize = query.tab === 'home' ? Math.min(query.limit, 12) : query.limit;
+    const items = source.slice(offset, offset + pageSize);
+    const nextPageToken = pageToken(offset + pageSize, source.length);
+    const relevant: Array<YouTubeSnapshot<unknown> | undefined> = [channel, videos];
+    if (query.tab === 'home') relevant.push(shorts, playlists, live, upcoming, pastLives);
+    else if (query.tab === 'shorts') relevant.push(shorts);
+    else if (query.tab === 'playlists') relevant.push(playlists);
+    else if (query.tab === 'live') relevant.push(live, upcoming, pastLives);
+    const updatedValues = relevant.filter((value): value is YouTubeSnapshot<unknown> => Boolean(value));
+    const fetchedAt = updatedValues.map((snapshot) => snapshot.fetchedAt).filter(Boolean).sort()[0] ?? channel.fetchedAt;
+    const isStale = relevant.some((snapshot) => stale(snapshot));
+
     return {
-      name: String(channel.snippet?.title ?? ''),
-      handle: String(channel.snippet?.customUrl ?? ''),
-      url: `https://www.youtube.com/channel/${encodeURIComponent(channelId)}`,
-      subscriberCount: channel.statistics?.hiddenSubscriberCount ? null : Number(channel.statistics?.subscriberCount ?? 0),
-      description: channel.snippet?.description ?? '',
+      data: {
+        channel: publicChannel(channel.data),
+        items,
+        liveNow: (live?.data ?? []).map(videoItem),
+        upcoming: (upcoming?.data ?? []).map(videoItem),
+        pastLives: pastBroadcasts.slice(0, query.tab === 'home' ? 3 : 50).map(videoItem),
+        shorts: shortVideos.slice(0, query.tab === 'home' ? 4 : 8).map(videoItem),
+        playlists: allPlaylists.slice(0, query.tab === 'home' ? 3 : 8).map(playlistItem),
+        ...(nextPageToken ? { nextPageToken } : {}),
+      },
+      meta: { fetchedAt, stale: isStale },
     };
   }
 
-  private async fetchItems(query: StreamQuery, channelId: string, apiKey: string): Promise<YoutubeSearchResponse> {
-    const params: Record<string, string> = {
-      part: 'snippet', channelId, maxResults: '25', order: 'date', key: apiKey,
-      type: query.tab === 'playlists' ? 'playlist' : 'video',
-    };
-    if (query.q) params.q = query.q;
-    if (query.pageToken) params.pageToken = query.pageToken;
-    if (query.tab === 'shorts') params.videoDuration = 'short';
-    if (query.tab === 'live') params.eventType = 'completed';
-    return this.youtube<YoutubeSearchResponse>('search', params);
+  async readChannel() {
+    const snapshot = await this.readSnapshot<YouTubeChannel>(YOUTUBE_CACHE_KEYS.channel);
+    if (!snapshot) throw new ServiceUnavailableException('YOUTUBE_SYNC_PENDING');
+    return { data: publicChannel(snapshot.data), meta: { fetchedAt: snapshot.fetchedAt, stale: stale(snapshot) } };
   }
 
-  private async fetchVideoDetails(ids: string[], apiKey: string): Promise<Map<string, YoutubeVideo>> {
-    if (ids.length === 0) return new Map();
-    const result = await this.youtube<{ items?: YoutubeVideo[] }>('videos', {
-      part: 'snippet,contentDetails,statistics', id: ids.join(','), key: apiKey,
-    });
-    return new Map((result.items ?? []).map((item) => [item.id, item]));
+  readSyncStatus() {
+    return this.sync.getSyncStatus();
   }
 
-  private mapItem(item: YoutubeSearchItem, details: Map<string, YoutubeVideo>) {
-    const id = item.id?.videoId ?? item.id?.playlistId ?? '';
-    const snippet = item.snippet ?? {};
-    const detail = details.get(id);
-    const title = String(snippet.title ?? detail?.snippet?.title ?? '');
-    const thumbnails = snippet.thumbnails as Record<string, { url?: string }> | undefined;
-    const videoDuration = detail?.contentDetails?.duration;
-    const duration = durationSeconds(videoDuration);
-    const type = item.id?.playlistId ? 'playlist' : 'video';
-    const liveContent = (snippet.liveBroadcastContent as string | undefined) === 'live';
-    const effectiveType = type === 'playlist' ? type : liveContent ? 'live' : 'video';
-    return {
-      id,
-      type: effectiveType,
-      category: classify(title),
-      title,
-      views: Number(detail?.statistics?.viewCount ?? 0),
-      publishedAt: snippet.publishedAt ?? null,
-      durationSeconds: duration,
-      durationOrCount: type === 'playlist' ? 'playlist' : this.formatDuration(duration),
-      url: type === 'playlist' ? `https://www.youtube.com/playlist?list=${encodeURIComponent(id)}` : `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`,
-      thumbnailUrl: thumbnails?.high?.url ?? thumbnails?.medium?.url ?? thumbnails?.default?.url ?? null,
-    };
-  }
-
-  private formatDuration(seconds: number): string {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainder = seconds % 60;
-    return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}` : `${minutes}:${String(remainder).padStart(2, '0')}`;
-  }
-
-  private async youtube<T>(resource: string, values: Record<string, string>): Promise<T> {
-    const url = new URL(`https://www.googleapis.com/youtube/v3/${resource}`);
-    for (const [key, value] of Object.entries(values)) url.searchParams.set(key, value);
-    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) throw new Error(`YOUTUBE_HTTP_${response.status}`);
-    return response.json() as Promise<T>;
+  private readSnapshot<T>(key: string): Promise<YouTubeSnapshot<T> | undefined> {
+    return this.cache.getJson<YouTubeSnapshot<T>>(key);
   }
 }

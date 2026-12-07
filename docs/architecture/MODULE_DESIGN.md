@@ -7,7 +7,7 @@
 | Auth | Google OIDC, email/mật khẩu, phiên truy cập/refresh, đăng xuất, user hiện tại | AuthController, AuthService, SessionService | users, sessions | Users, JWT, Google Auth Library |
 | Users | Hồ sơ khách hàng, danh bạ an toàn cho khách/admin và identity khởi tạo theo cấu hình | UsersController, UsersService | users, orders | Auth, Orders (service đọc) |
 | Content | Site singleton công khai, tin tức, thành tựu, sự kiện; chỉnh sửa nội dung được bảo vệ | ContentController, ContentService | site_contents, news, achievements, events | Auth guard |
-| Stream | Client YouTube Data API, ánh xạ truy vấn, cache và dự phòng theo độ mới | StreamController, StreamService, provider adapter | stream_cache | Config; không phụ thuộc admin |
+| Stream | YouTube Data API, đồng bộ nền, Redis snapshots, stale fallback và status | StreamController, StreamService, YouTubeSyncService, YouTubeSchedulerService, RedisCacheService | Redis keys `youtube:*`; không dùng MongoDB | Config; không phụ thuộc admin |
 | Products | Danh sách/chi tiết công khai và CRUD/lưu trữ/điều chỉnh tồn của admin | ProductsController, ProductsService | products | Auth / Admin guard |
 | Orders | Kiểm tra checkout, idempotency, bản chụp, transaction tồn kho, đọc đơn của chủ/khách/admin và vòng đời | OrdersController, OrdersService | orders, products, payments, notification_logs | Products, Payments, Notifications |
 | Payments | Tạo hướng dẫn thanh toán; khách tự báo đã chuyển; admin xác minh thủ công | PaymentsController, PaymentsService | payments, orders | Auth, Config |

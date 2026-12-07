@@ -111,5 +111,4 @@ Không định nghĩa biến thể hoặc tài liệu category; sản phẩm hi�
 | Collection | Field chính | Vòng đời/kiểm tra |
 |---|---|---|
 | `notification_logs` | unique `eventKey`, `orderId`, `type`, `to`, `status: pending|sending|sent|failed`, `attempts`, `nextAttemptAt`, `lastErrorCode`, `sentAt` | Chỉ lưu trạng thái outbox; không nhân bản toàn bộ nội dung email hoặc secret. Thử lại với khoảng chờ tăng dần có giới hạn. |
-| `stream_cache` | `key`, `kind`, `sourceId`, provider payload fields, `fetchedAt`, `expiresAt`, `lastErrorAt` | Cache nguồn có thể thay thế; chỉ dùng TTL để hết hạn cache khi an toàn, không áp dụng cho dữ liệu đơn hàng/thanh toán. |
 | `audit_logs` | `actorId`, `action`, `targetType`, `targetId`, `reason`, safe `before`/`after` summary, `createdAt`, `requestId` | Chỉ ghi nối tiếp; không ghi password/token/địa chỉ/secret thanh toán vào log. Lưu theo chính sách vận hành; không đặt TTL cho đến khi được duyệt. |

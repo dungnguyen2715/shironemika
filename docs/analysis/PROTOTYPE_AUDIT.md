@@ -34,7 +34,7 @@
 | Sản phẩm và tồn kho | initialProducts, state trình duyệt có thể thay đổi | Collection sản phẩm MongoDB; cập nhật tồn kho nguyên tử. Ảnh sản phẩm là URL/đường dẫn, không lưu binary. |
 | Giỏ hàng | localStorage của trình duyệt | Giữ ở client trong thời gian ngắn; gửi ID/số lượng để máy chủ tính checkout chính thức. |
 | Hồ sơ khách hàng và đơn hàng | Mảng dữ liệu giả lập, state trình duyệt có thể thay đổi | MongoDB users, orders và bản ghi xác minh thanh toán. Không đưa danh tính/đơn hàng demo vào dữ liệu khởi tạo production. |
-| Stream/kênh | Mảng/đối tượng dữ liệu giả lập | YouTube Data API là nguồn; lưu cache trong MongoDB cùng thông tin độ mới, không thuộc quyền sở hữu của admin. |
+| Stream/kênh | Mảng/đối tượng dữ liệu giả lập | YouTube Data API là nguồn; lưu cache tạm trong Redis cùng thông tin độ mới, không thuộc quyền sở hữu của admin hoặc MongoDB. |
 | Giao diện, ngôn ngữ, tab/tìm kiếm đang chọn | Chỉ lưu ở trình duyệt/client | Tiếp tục lưu phía client. |
 | Địa chỉ | Mảng cục bộ chưa đầy đủ | Chỉ dùng bộ dữ liệu/nhà cung cấp hành chính được duy trì sau khi chọn nguồn và người chịu trách nhiệm cập nhật. |
 

@@ -2,7 +2,7 @@
 
 ## Mục tiêu thiết kế
 
-Thiết kế dựa trên cách prototype thực sự truy cập dữ liệu: đọc nội dung công khai; xem danh mục/chi tiết sản phẩm; checkout theo product ID; khách xem lịch sử đơn; admin xem khách/đơn; CRUD CMS; cache Stream chỉ đọc. MongoDB được dùng như kho tài liệu, không chuẩn hóa thành bảng quan hệ.
+Thiết kế dựa trên cách prototype thực sự truy cập dữ liệu: đọc nội dung công khai; xem danh mục/chi tiết sản phẩm; checkout theo product ID; khách xem lịch sử đơn; admin xem khách/đơn; CRUD CMS. MongoDB được dùng như kho tài liệu, không chuẩn hóa thành bảng quan hệ. Dữ liệu YouTube chỉ được cache tạm trong Redis và không có collection MongoDB.
 
 ## Các collection
 
@@ -14,7 +14,6 @@ Thiết kế dựa trên cách prototype thực sự truy cập dữ liệu: đ�
 6. orders — trạng thái xử lý, bản chụp bất biến của khách/địa chỉ/sản phẩm, idempotency key và lịch sử trạng thái.
 7. payments — một bản ghi xác minh chuyển khoản cho mỗi đơn, số tiền dự kiến/đã nhận và lịch sử kiểm toán thủ công.
 8. notification_logs — trạng thái gửi outbox email theo sự kiện đơn; payload được dựng lại từ đơn.
-9. stream_cache — metadata kênh/video/playlist lấy từ YouTube cùng thời điểm cập nhật/hết hạn.
 10. audit_logs — ghi nối tiếp các thay đổi admin/thanh toán/tồn cùng actor/lý do.
 
 Không tạo carts, categories, variants, discounts, media_assets hoặc collection inventory riêng: giỏ hiện lưu cục bộ, danh mục cố định, không có biến thể/voucher, ảnh là đường dẫn/URL và mỗi sản phẩm có một bộ đếm tồn.
