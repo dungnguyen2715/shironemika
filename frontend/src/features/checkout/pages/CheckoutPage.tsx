@@ -116,7 +116,7 @@ export const CheckoutPage: React.FC = () => {
       {/* Contrast Stepper Banner */}
       <section className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
             <StarOrnament size={12} />
             <span>{t('checkout.eyebrow')}</span>
           </div>
@@ -278,7 +278,7 @@ export const CheckoutPage: React.FC = () => {
                 </div>
               </div>
 
-              <Button type="submit" size="lg" className="w-full text-[var(--accent)]" disabled={isSubmitting}>
+              <Button type="submit" size="lg" className="w-full text-[var(--text-contrast-accent)]" disabled={isSubmitting}>
                 {isSubmitting ? (lang === 'vi' ? 'Đang tạo đơn…' : 'Creating order…') : t('checkout.proceedPayment')}
               </Button>
             </form>
@@ -287,7 +287,7 @@ export const CheckoutPage: React.FC = () => {
             <aside className="lg:col-span-5">
               <Card tone="contrast" className="sticky top-24">
                 <CardHeader>
-                  <CardTitle className="text-[var(--accent)]">
+                  <CardTitle className="text-[var(--text-contrast-accent)]">
                     {t('checkout.orderSummary')}
                   </CardTitle>
                 </CardHeader>
@@ -314,7 +314,7 @@ export const CheckoutPage: React.FC = () => {
                   </ul>
                   <div className="mt-4 border-t-2 border-[var(--accent)] pt-4">
                     <div className="flex items-baseline justify-between">
-                      <span className="text-xs font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
+                      <span className="text-xs font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast-accent)]">
                         {t('cart.subtotal')}
                       </span>
                       <span className="font-display text-3xl font-semibold">
@@ -334,7 +334,7 @@ export const CheckoutPage: React.FC = () => {
         {/* STEP 2: QR Code Bank Transfer */}
         {step === 'payment' && (
           <Card tone="contrast" className="mx-auto max-w-3xl p-6 sm:p-10">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--accent)]">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--text-contrast-accent)]">
               <QrCode className="h-4 w-4" strokeWidth={1.7} />
               <span>BANK TRANSFER VIA QR</span>
             </div>
@@ -364,7 +364,7 @@ export const CheckoutPage: React.FC = () => {
                     className="flex items-center justify-between gap-3 border-b border-[var(--border-contrast)] pb-2.5"
                   >
                     <div>
-                      <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
+                      <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast-accent)]">
                         {row.label}
                       </span>
                       <span className="font-semibold">{row.value}</span>

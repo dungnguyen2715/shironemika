@@ -70,7 +70,7 @@ export const AccountPage: React.FC = () => {
       {/* Contrast Banner */}
       <section className="border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] text-[var(--text-contrast)]">
         <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
             <StarOrnament size={12} />
             <span>{t('account.eyebrow')}</span>
           </div>
@@ -206,7 +206,7 @@ export const AccountPage: React.FC = () => {
           <section className="space-y-8">
             <Card tone="contrast" className="flex flex-wrap items-center justify-between gap-4 p-6">
               <div>
-                <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--accent)]">
+                <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast-accent)]">
                   {t('account.signedInAs')} · {(currentUserRole ?? 'customer').toUpperCase()}
                 </span>
                 <h2 className="mt-1 font-display text-3xl font-semibold">{currentUser.name}</h2>

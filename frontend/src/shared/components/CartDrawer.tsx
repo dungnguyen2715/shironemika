@@ -32,7 +32,7 @@ export const CartDrawer: React.FC = () => {
         {/* Substantial Contrast Header */}
         <div className="flex items-center justify-between border-b-2 border-[var(--accent)] bg-[var(--bg-contrast)] px-6 py-4 text-[var(--text-contrast)]">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.7} />
+            <ShoppingBag className="h-4 w-4 text-[var(--text-contrast-accent)]" strokeWidth={1.7} />
             <SheetTitle>{t('cart.title')}</SheetTitle>
           </div>
           <Button
@@ -137,7 +137,7 @@ export const CartDrawer: React.FC = () => {
         {cart.length > 0 && (
           <div className="border-t-2 border-[var(--accent)] bg-[var(--bg-contrast)] px-6 py-5 text-[var(--text-contrast)]">
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-semibold tracking-[0.16em] uppercase text-[var(--accent)]">
+              <span className="text-xs font-semibold tracking-[0.16em] uppercase text-[var(--text-contrast-accent)]">
                 {t('cart.subtotal')}
               </span>
               <span className="font-display text-3xl font-semibold">

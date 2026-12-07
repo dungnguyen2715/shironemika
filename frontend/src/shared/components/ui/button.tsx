@@ -21,7 +21,7 @@ const buttonVariants = cva(
         ghost:
           'text-[var(--text-muted)] hover:bg-[var(--accent-surface)] hover:text-[var(--text-main)]',
         destructive:
-          'border border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]',
+          'border border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--text-contrast-accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]',
         link: 'text-[var(--text-main)] underline-offset-4 hover:underline',
       },
       size: {

@@ -12,7 +12,7 @@ export const SiteFooter: React.FC = () => {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 pb-8 md:grid-cols-12 md:items-end">
           <div className="md:col-span-6">
-            <div className="flex items-center gap-2.5 text-[var(--accent)]">
+            <div className="flex items-center gap-2.5 text-[var(--text-contrast-accent)]">
               <StarOrnament size={14} />
               <span className="font-jp text-xs tracking-[0.28em] uppercase">
                 白音ミカ公式サイト
@@ -30,26 +30,26 @@ export const SiteFooter: React.FC = () => {
             aria-label="Footer navigation"
             className="flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold tracking-[0.16em] uppercase md:col-span-6 md:justify-end"
           >
-            <Link to="/" className="hover:text-[var(--accent)]">
+            <Link to="/" className="hover:text-[var(--text-contrast-accent)] hover:underline">
               {t('nav.home')}
             </Link>
-            <Link to="/about" className="hover:text-[var(--accent)]">
+            <Link to="/about" className="hover:text-[var(--text-contrast-accent)] hover:underline">
               {t('nav.about')}
             </Link>
-            <Link to="/stream" className="hover:text-[var(--accent)]">
+            <Link to="/stream" className="hover:text-[var(--text-contrast-accent)] hover:underline">
               {t('nav.stream')}
             </Link>
-            <Link to="/shop" className="hover:text-[var(--accent)]">
+            <Link to="/shop" className="hover:text-[var(--text-contrast-accent)] hover:underline">
               {t('nav.shop')}
             </Link>
-            <Link to="/account" className="hover:text-[var(--accent)]">
+            <Link to="/account" className="hover:text-[var(--text-contrast-accent)] hover:underline">
               {t('nav.account')}
             </Link>
             <a
               href={siteContent.socials.youtube}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[var(--accent)] hover:underline"
+              className="text-[var(--text-contrast-accent)] underline underline-offset-4 hover:opacity-80"
             >
               YouTube ↗
             </a>

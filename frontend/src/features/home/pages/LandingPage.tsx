@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUpRight, Disc3, Play, ShoppingBag, Sparkles, Tv } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Disc3, Menu, Play, ShoppingBag, Sparkles, Tv, User, X } from 'lucide-react';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { ThemeLangControls } from '@/shared/components/ThemeLangControls';
@@ -8,18 +8,20 @@ import { HeroExhibitionArch, type ArchVisualStage } from '@/features/home/compon
 import { Landing3DStage } from '@/features/home/components/Landing3DStage';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/shared/components/ui/sheet';
 import { useApp } from '@/shared/context/AppContext';
 import { readStream, toVideoItem } from '@/shared/api/stream';
 import { MOCK_MEDIA } from '@/shared/data/mockMedia';
+import { mockVideos } from '@/shared/data/mockStream';
 import type { VideoItem } from '@/shared/types';
 import { formatVND, getEffectivePrice, pickText } from '@/shared/utils/format';
 
 export const LandingPage: React.FC = () => {
-  const { siteContent, products, theme, lang, t, cartCount, setIsCartOpen } = useApp();
+  const { siteContent, products, theme, lang, t, cartCount, setIsCartOpen, currentUser } = useApp();
   const [scrollChapter, setScrollChapter] = useState<number>(0);
   const [hoverChapter, setHoverChapter] = useState<number | null>(null);
-  const [featuredVideos, setFeaturedVideos] = useState<VideoItem[]>([]);
-  const [streamError, setStreamError] = useState('');
+  const [featuredVideos, setFeaturedVideos] = useState<VideoItem[]>(() => mockVideos.slice(0, 2));
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const chapterRefs = useRef<Array<HTMLElement | null>>([]);
   const isDark = theme === 'dark';
@@ -27,8 +29,14 @@ export const LandingPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     void readStream({ tab: 'home' })
-      .then((response) => { if (active) setFeaturedVideos(response.data.items.slice(0, 2).map(toVideoItem)); })
-      .catch((error) => { if (active) setStreamError(error instanceof Error ? error.message : 'Could not load stream content.'); });
+      .then((response) => {
+        if (active && response.data.items.length > 0) {
+          setFeaturedVideos(response.data.items.slice(0, 2).map(toVideoItem));
+        }
+      })
+      .catch(() => {
+        // Keep curated fallback showcase items when YouTube API is unconfigured.
+      });
     return () => { active = false; };
   }, []);
 
@@ -136,6 +144,15 @@ export const LandingPage: React.FC = () => {
     chapterRefs.current[1]?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const topNavLinks = [
+    { to: '/about', label: t('nav.about'), jp: '紹介', chapter: 1 },
+    { to: '/events', label: t('nav.events'), jp: '催事', chapter: 1 },
+    { to: '/stream', label: t('nav.stream'), jp: '配信', chapter: 2 },
+    { to: '/shop', label: t('nav.shop'), jp: 'グッズ', chapter: 3 },
+  ];
+
+  const activeStageMeta = visualStages[Math.min(Math.max(activeStageIndex, 0), visualStages.length - 1)];
+
   return (
     <div
       className="relative min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]"
@@ -144,36 +161,168 @@ export const LandingPage: React.FC = () => {
       {/* Full-Viewport Kinetic Three.js World (reacts to mouse, scroll & hovered chapter) */}
       <Landing3DStage theme={theme} activeChapter={activeStageIndex} />
 
-      {/* Sticky Editorial Header Bar */}
-      <header className="sticky top-0 z-30 w-full min-w-0 bg-[var(--bg-page)]/92 px-4 py-3.5 backdrop-blur-md sm:px-8 sm:py-4 lg:px-12">
-        <div className="mx-auto flex w-full min-w-0 max-w-6xl items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
-          <div className="flex min-w-0 items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase text-[var(--text-muted)]">
-            <StarOrnament size={11} className="shrink-0 text-[var(--accent)]" />
-            <span className="hidden truncate sm:inline">
-              {pickText(siteContent.heroStatusBadge, lang)}
-            </span>
-            <span className="truncate sm:hidden">{siteContent.characterMeta.debutDate}</span>
-            <span className="hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)]/80 px-2 py-0.5 text-[10px] tracking-[0.2em] text-[var(--text-main)] md:inline-block">
-              CH.{String(activeStageIndex).padStart(2, '0')}
+      {/* Redesigned Single-Row Architectural Celestial Navigation Bar */}
+      <header className="sticky top-0 z-40 w-full min-w-0 border-b-2 border-[var(--accent)] bg-[var(--bg-page)]/86 text-[var(--text-main)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          {/* Left: Star Crest Brand + Live Stage Telemetry */}
+          <div className="flex min-w-0 shrink-0 items-center gap-3">
+            <Link
+              to="/"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="group inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[var(--text-main)]"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-ink)] shadow-xs">
+                <StarOrnament
+                  size={14}
+                  className="transition-transform duration-300 group-hover:rotate-45"
+                />
+              </span>
+              <div className="flex items-baseline gap-2 leading-none">
+                <span className="font-display text-lg font-semibold tracking-wide sm:text-xl">
+                  Shirone Mika
+                </span>
+                <span className="font-jp hidden text-[10px] tracking-[0.22em] text-[var(--text-muted)] xl:inline">
+                  白音ミカ
+                </span>
+              </div>
+            </Link>
+
+            <span
+              className="hidden items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/75 px-2.5 py-1 text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--text-main)] whitespace-nowrap lg:inline-flex"
+              aria-label={`Chapter ${activeStageMeta.code}`}
+            >
+              <span className="h-1.5 w-1.5 shrink-0 bg-[var(--accent)] ring-1 ring-[var(--border-strong)]" />
+              <span>CH.{activeStageMeta.code}</span>
+              <span className="hidden text-[var(--text-muted)] 2xl:inline">
+                · {activeStageMeta.id.toUpperCase()}
+              </span>
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          {/* Center: Framed Single-Row Navigation Rail (syncs live with 3D Magic Circle) */}
+          <nav
+            aria-label="Primary"
+            onMouseLeave={() => setHoverChapter(null)}
+            className="hidden flex-nowrap items-center gap-0.5 border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/70 p-1 backdrop-blur-xs md:flex lg:gap-1"
+          >
+            {topNavLinks.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onMouseEnter={() => setHoverChapter(item.chapter)}
+                onFocus={() => setHoverChapter(item.chapter)}
+                className="group relative inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase whitespace-nowrap text-[var(--text-muted)] transition hover:bg-[var(--accent-surface)] hover:text-[var(--text-main)] lg:px-4 lg:text-[11px] lg:tracking-[0.16em]"
+              >
+                <span>{item.label}</span>
+                <span className="font-jp hidden text-[10px] opacity-60 xl:inline">{item.jp}</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-2 bottom-0 left-2 h-[2px] origin-center scale-x-0 bg-[var(--accent)] transition-transform duration-200 group-hover:scale-x-100"
+                />
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right: Theme/Lang Switcher, Account, Cart & Mobile Menu */}
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5 whitespace-nowrap lg:gap-2">
+            <div className="hidden sm:block">
+              <ThemeLangControls compact />
+            </div>
+
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="hidden h-8 shrink-0 gap-1.5 px-2 text-[11px] whitespace-nowrap md:inline-flex lg:px-3"
+            >
+              <Link to="/account" aria-label={t('nav.account')}>
+                <User className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+                <span className="hidden lg:inline">{t('nav.account')}</span>
+                {currentUser && (
+                  <span
+                    aria-label="Signed in"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)] ring-1 ring-[var(--border-strong)]"
+                  />
+                )}
+              </Link>
+            </Button>
+
             <Button
               type="button"
-              variant="outline"
+              variant="accent"
               size="sm"
               onClick={() => setIsCartOpen(true)}
               aria-label={`${t('nav.cart')} (${cartCount})`}
-              className="h-8 gap-1.5 px-2 text-[11px] sm:px-2.5"
+              className="h-8 shrink-0 gap-1.5 px-2.5 text-[11px] whitespace-nowrap lg:px-3"
             >
-              <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.6} />
-              <span className="inline-flex min-w-[16px] items-center justify-center bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--accent-ink)]">
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+              <span className="hidden lg:inline">{t('nav.cart')}</span>
+              <span className="inline-flex min-w-[18px] items-center justify-center bg-[var(--bg-contrast)] px-1 text-[10px] font-bold text-[var(--text-contrast)]">
                 {cartCount}
               </span>
             </Button>
 
-            <ThemeLangControls compact />
+            {/* Mobile Drawer */}
+            <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={t('nav.menu')}
+                  className="h-8 w-8 shrink-0 md:hidden"
+                >
+                  <Menu className="h-4 w-4" strokeWidth={1.6} />
+                </Button>
+              </SheetTrigger>
+              <SheetContent className="w-[min(22rem,85vw)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
+                <div className="flex h-full flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between border-b border-[var(--border-contrast)] pb-4">
+                      <div>
+                        <SheetTitle className="text-xl">Shirone Mika</SheetTitle>
+                        <span className="font-jp text-[10px] tracking-[0.22em] text-[var(--text-contrast-accent)]">
+                          白音ミカ公式サイト
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="contrastOutline"
+                        size="icon"
+                        onClick={() => setDrawerOpen(false)}
+                        aria-label={t('nav.closeMenu')}
+                      >
+                        <X className="h-4 w-4" strokeWidth={1.6} />
+                      </Button>
+                    </div>
+
+                    <nav className="mt-6 flex flex-col gap-2">
+                      {[
+                        { to: '/', label: t('nav.home') },
+                        { to: '/about', label: t('nav.about') },
+                        { to: '/events', label: t('nav.events') },
+                        { to: '/stream', label: t('nav.stream') },
+                        { to: '/shop', label: t('nav.shop') },
+                        { to: '/account', label: t('nav.account') },
+                      ].map((item) => (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setDrawerOpen(false)}
+                          className="border border-[var(--border-contrast)] px-4 py-3 text-xs font-semibold tracking-[0.16em] uppercase transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </nav>
+                  </div>
+
+                  <div className="border-t border-[var(--border-contrast)] pt-4">
+                    <ThemeLangControls onContrast />
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </header>
@@ -184,7 +333,7 @@ export const LandingPage: React.FC = () => {
         ref={(el) => {
           chapterRefs.current[0] = el;
         }}
-        className="relative z-10 flex min-h-[calc(100dvh-74px)] flex-col justify-between"
+        className="relative z-10 flex min-h-[calc(100dvh-60px)] flex-col justify-between"
       >
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 items-center px-4 py-4 sm:px-8 lg:px-10 lg:py-5">
           <div className="grid w-full min-w-0 grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-8 lg:gap-12">
@@ -440,7 +589,6 @@ export const LandingPage: React.FC = () => {
               </p>
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {streamError && featuredVideos.length === 0 && <p role="alert" className="text-xs text-[var(--text-muted)]">{streamError}</p>}
                 {featuredVideos.map((vid) => (
                   <a
                     key={vid.id}

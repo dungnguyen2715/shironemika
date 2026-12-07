@@ -10,6 +10,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { useApp } from '@/shared/context/AppContext';
 import { readStream, toVideoItem, type StreamResponse } from '@/shared/api/stream';
+import { channelInfo as mockChannelInfo, mockVideos } from '@/shared/data/mockStream';
 import type { StreamTab, VideoCategory, VideoItem } from '@/shared/types';
 import { pickText } from '@/shared/utils/format';
 
@@ -28,11 +29,58 @@ export const StreamPage: React.FC = () => {
     let active = true;
     setStreamLoading(true); setStreamError(''); setNextPageToken(undefined);
     void readStream({ tab: activeTab, q: searchQuery.trim() || undefined, category: categoryFilter })
-      .then((response) => { if (active) { setStreamData(response.data); setNextPageToken(response.data.nextPageToken); } })
-      .catch((error) => { if (active) setStreamError(error instanceof Error ? error.message : 'Could not load stream data.'); })
+      .then((response) => {
+        if (active) {
+          setStreamData(response.data);
+          setNextPageToken(response.data.nextPageToken);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          const query = searchQuery.trim().toLowerCase();
+          const parseMockViews = (label: string): number => {
+            const num = parseFloat(label.replace(/[^0-9.]/g, '')) || 0;
+            return label.includes('K') ? Math.round(num * 1000) : Math.round(num);
+          };
+          const fallbackItems = mockVideos
+            .filter((v) => {
+              if (activeTab === 'videos') return v.type === 'video';
+              if (activeTab === 'shorts') return v.type === 'short';
+              if (activeTab === 'live') return v.type === 'live';
+              if (activeTab === 'playlists') return v.type === 'playlist';
+              return true;
+            })
+            .filter((v) => categoryFilter === 'all' || v.category === categoryFilter)
+            .filter((v) => !query || v.title.vi.toLowerCase().includes(query) || v.title.en.toLowerCase().includes(query))
+            .map((v) => ({
+              id: v.id,
+              type: v.type,
+              category: v.category,
+              title: pickText(v.title, lang),
+              thumbnailUrl: v.thumbnailUrl ?? null,
+              publishedAt: null,
+              durationSeconds: 0,
+              durationOrCount: v.durationOrCount,
+              views: parseMockViews(v.views),
+              url: v.url,
+            }));
+          setStreamData({
+            channel: {
+              name: mockChannelInfo.name,
+              handle: mockChannelInfo.handle,
+              description: pickText(mockChannelInfo.description, lang),
+              subscriberCount: 24600,
+              url: mockChannelInfo.url,
+            },
+            items: fallbackItems,
+          });
+          setNextPageToken(undefined);
+          setStreamError('');
+        }
+      })
       .finally(() => { if (active) setStreamLoading(false); });
     return () => { active = false; };
-  }, [activeTab, searchQuery, categoryFilter]);
+  }, [activeTab, searchQuery, categoryFilter, lang]);
 
   const tabs: Array<{ id: StreamTab; label: string }> = [
     { id: 'home', label: t('stream.tab.home') },
@@ -163,7 +211,7 @@ export const StreamPage: React.FC = () => {
 
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+                  <span className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
                     {t('stream.eyebrow')}
                   </span>
                   <Badge variant="accent">
@@ -190,7 +238,7 @@ export const StreamPage: React.FC = () => {
                     <span className="text-[var(--text-contrast-muted)]">
                       {t('stream.subscribers')}:{' '}
                     </span>
-                    <strong className="font-semibold text-[var(--accent)]">
+                    <strong className="font-semibold text-[var(--text-contrast-accent)]">
                       {channelInfo?.subscriberCount == null ? '—' : new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US').format(channelInfo.subscriberCount)}
                     </strong>
                   </div>

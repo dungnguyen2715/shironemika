@@ -18,6 +18,7 @@ export const SiteHeader: React.FC = () => {
 
   const navItems = [
     { to: '/about', label: t('nav.about'), jp: '紹介' },
+    { to: '/events', label: t('nav.events'), jp: '催事' },
     { to: '/stream', label: t('nav.stream'), jp: '配信' },
     { to: '/shop', label: t('nav.shop'), jp: 'グッズ' },
   ];
@@ -55,7 +56,7 @@ export const SiteHeader: React.FC = () => {
         </Link>
 
         {/* Desktop Nav — Strictly Single Horizontal Row */}
-        <nav aria-label="Primary" className="hidden flex-nowrap items-center gap-6 lg:gap-8 md:flex">
+        <nav aria-label="Primary" className="hidden flex-nowrap items-center gap-4 lg:gap-7 md:flex">
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to} className={linkClass}>
               <span>{item.label}</span>
@@ -65,7 +66,7 @@ export const SiteHeader: React.FC = () => {
         </nav>
 
         {/* Right Controls — Unified Across Light/Dark & Signed-In/Signed-Out States */}
-        <div className="flex shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 whitespace-nowrap lg:gap-2">
           <div className="hidden sm:block">
             <ThemeLangControls />
           </div>
@@ -74,11 +75,11 @@ export const SiteHeader: React.FC = () => {
             asChild
             variant="outline"
             size="sm"
-            className="hidden h-8 shrink-0 gap-1.5 px-3 text-[11px] whitespace-nowrap md:inline-flex"
+            className="hidden h-8 shrink-0 gap-1.5 px-2 text-[11px] whitespace-nowrap md:inline-flex lg:px-3"
           >
             <Link to="/account" aria-label={t('nav.account')}>
               <User className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
-              <span>{t('nav.account')}</span>
+              <span className="hidden lg:inline">{t('nav.account')}</span>
               {currentUser && (
                 <span
                   aria-label="Signed in"
@@ -94,10 +95,10 @@ export const SiteHeader: React.FC = () => {
             size="sm"
             onClick={() => setIsCartOpen(true)}
             aria-label={`${t('nav.cart')} (${cartCount})`}
-            className="h-8 shrink-0 gap-1.5 px-3 text-[11px] whitespace-nowrap"
+            className="h-8 shrink-0 gap-1.5 px-2.5 text-[11px] whitespace-nowrap lg:px-3"
           >
             <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
-            <span className="hidden sm:inline">{t('nav.cart')}</span>
+            <span className="hidden lg:inline">{t('nav.cart')}</span>
             <span className="inline-flex min-w-[18px] items-center justify-center bg-[var(--bg-contrast)] px-1 text-[10px] font-bold text-[var(--text-contrast)]">
               {cartCount}
             </span>
@@ -141,6 +142,7 @@ export const SiteHeader: React.FC = () => {
                     {[
                       { to: '/', label: t('nav.home') },
                       { to: '/about', label: t('nav.about') },
+                      { to: '/events', label: t('nav.events') },
                       { to: '/stream', label: t('nav.stream') },
                       { to: '/shop', label: t('nav.shop') },
                       { to: '/account', label: t('nav.account') },

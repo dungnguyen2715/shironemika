@@ -5,6 +5,7 @@ export const translations: Record<Language, Record<string, string>> = {
     // Global & Nav
     'nav.home': 'Trang chủ',
     'nav.about': 'Giới thiệu',
+    'nav.events': 'Sự kiện',
     'nav.stream': 'Stream',
     'nav.shop': 'Cửa hàng',
     'nav.account': 'Tài khoản',
@@ -231,6 +232,7 @@ export const translations: Record<Language, Record<string, string>> = {
     // Global & Nav
     'nav.home': 'Home',
     'nav.about': 'About',
+    'nav.events': 'Events',
     'nav.stream': 'Stream',
     'nav.shop': 'Merchandise',
     'nav.account': 'Account',

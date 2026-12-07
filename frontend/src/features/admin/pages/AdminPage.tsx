@@ -64,7 +64,7 @@ export const AdminPage: React.FC = () => {
             </Button>
 
             <div className="flex items-center gap-2.5">
-              <StarOrnament size={14} className="text-[var(--accent)]" />
+              <StarOrnament size={14} className="text-[var(--text-contrast-accent)]" />
               <div>
                 <span className="font-display block text-xl font-semibold leading-none">
                   Shirone Mika · Admin
@@ -91,7 +91,7 @@ export const AdminPage: React.FC = () => {
         {/* Substantial Contrast Sidebar Monolith */}
         <aside className="mb-8 lg:col-span-3 lg:mb-0">
           <div className="anime-halftone-contrast border-2 border-[var(--accent)] bg-[var(--bg-contrast)] p-6 text-[var(--text-contrast)]">
-            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--accent)]">
+            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-contrast-accent)]">
               {t('admin.eyebrow')}
             </p>
             <h1 className="mt-1.5 font-display text-3xl font-semibold">Shirone Mika</h1>

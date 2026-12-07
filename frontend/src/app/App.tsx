@@ -15,28 +15,36 @@ import { ProductDetailPage } from '@/features/shop/pages/ProductDetailPage';
 import { ShopPage } from '@/features/shop/pages/ShopPage';
 import { StreamPage } from '@/features/stream/pages/StreamPage';
 
-const ApiStatus: React.FC = () => {
-  const { resourceStatus, refreshPublic, refreshAdmin, currentUserRole, lang } = useApp();
-  const labels: Record<keyof typeof resourceStatus, string> = {
+const AdminApiStatus: React.FC = () => {
+  const { pathname } = useLocation();
+  const { resourceStatus, refreshAdmin, currentUserRole, lang } = useApp();
+  if (!pathname.startsWith('/mika-studio-admin') || currentUserRole !== 'admin') return null;
+
+  const labels: Partial<Record<keyof typeof resourceStatus, string>> = {
+    admin: lang === 'vi' ? 'bảng quản trị' : 'admin dashboard',
+    orders: lang === 'vi' ? 'đơn hàng' : 'orders',
+    customers: lang === 'vi' ? 'khách hàng' : 'customers',
+    products: lang === 'vi' ? 'sản phẩm' : 'products',
     site: lang === 'vi' ? 'nội dung trang' : 'site content',
     news: lang === 'vi' ? 'tin tức' : 'news',
     achievements: lang === 'vi' ? 'thành tựu' : 'achievements',
     events: lang === 'vi' ? 'sự kiện' : 'events',
-    products: lang === 'vi' ? 'sản phẩm' : 'products',
-    stream: 'stream', auth: 'auth', orders: lang === 'vi' ? 'đơn hàng' : 'orders',
-    admin: lang === 'vi' ? 'bảng quản trị' : 'admin dashboard',
-    customers: lang === 'vi' ? 'khách hàng' : 'customers',
   };
-  const entries = Object.entries(resourceStatus) as Array<[keyof typeof resourceStatus, (typeof resourceStatus)[keyof typeof resourceStatus]]>;
-  const failures = entries.filter(([, status]) => status.error);
-  const loading = entries.some(([key, status]) => status.loading && ['site', 'news', 'achievements', 'events', 'products'].includes(key));
-  if (!failures.length && !loading) return null;
+  const failures = (Object.entries(resourceStatus) as Array<[keyof typeof resourceStatus, (typeof resourceStatus)[keyof typeof resourceStatus]]>)
+    .filter(([key, status]) => status.error && Boolean(labels[key]));
+
+  if (!failures.length) return null;
   return (
-    <aside className="border-b border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs text-[var(--text-muted)]" aria-live="polite">
-      {failures.length ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
-        <span>{failures.map(([key, status]) => `${labels[key as keyof typeof labels]}: ${status.error}`).join(' · ')}</span>
-        <button type="button" className="underline" onClick={() => void (currentUserRole === 'admin' ? refreshAdmin() : refreshPublic())}>{lang === 'vi' ? 'Thử lại' : 'Retry'}</button>
-      </div> : <span role="status">{lang === 'vi' ? 'Đang tải dữ liệu từ máy chủ…' : 'Loading data from the server…'}</span>}
+    <aside
+      className="fixed right-4 bottom-4 z-50 max-w-md border border-[var(--border-strong)] bg-[var(--bg-elevated)]/95 px-4 py-2.5 text-xs text-[var(--text-main)] shadow-lg backdrop-blur-md"
+      aria-live="polite"
+    >
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
+        <span>{failures.map(([key, status]) => `${labels[key]}: ${status.error}`).join(' · ')}</span>
+        <button type="button" className="font-semibold underline" onClick={() => void refreshAdmin()}>
+          {lang === 'vi' ? 'Thử lại' : 'Retry'}
+        </button>
+      </div>
     </aside>
   );
 };
@@ -55,7 +63,7 @@ export const App: React.FC = () => {
       <TooltipProvider delayDuration={250}>
         <BrowserRouter>
           <ScrollToTop />
-          <ApiStatus />
+          <AdminApiStatus />
           <SparkleOverlay />
           <CartDrawer />
           <Routes>

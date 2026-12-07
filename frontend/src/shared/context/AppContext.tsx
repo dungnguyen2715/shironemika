@@ -10,25 +10,18 @@ import { authApi, type AuthUser, type LoginInput, type RegisterInput } from '../
 import { contentApi } from '../api/content';
 import { ordersApi } from '../api/orders';
 import { productsApi } from '../api/products';
+import { initialAchievements, initialEvents, initialNews, initialSiteContent } from '../data/mockContent';
+import { initialProducts } from '../data/mockShop';
 import { toCustomer } from '../api/mappers';
 
 type ResourceKey = 'site' | 'news' | 'achievements' | 'events' | 'products' | 'stream' | 'auth' | 'orders' | 'admin' | 'customers';
 type ResourceStatus = Record<ResourceKey, { loading: boolean; error: string | null }>;
 const initialResourceStatus: ResourceStatus = {
-  site: { loading: true, error: null }, news: { loading: true, error: null },
-  achievements: { loading: true, error: null }, events: { loading: true, error: null },
-  products: { loading: true, error: null }, stream: { loading: false, error: null },
+  site: { loading: false, error: null }, news: { loading: false, error: null },
+  achievements: { loading: false, error: null }, events: { loading: false, error: null },
+  products: { loading: false, error: null }, stream: { loading: false, error: null },
   auth: { loading: true, error: null }, orders: { loading: false, error: null },
   admin: { loading: false, error: null }, customers: { loading: false, error: null },
-};
-
-const emptySiteContent: SiteContent = {
-  heroEyebrow: { vi: '', en: '' }, heroTitle: '', heroJapaneseName: '',
-  heroTagline: { vi: '', en: '' }, heroStatusBadge: { vi: '', en: '' },
-  aboutIntro: { vi: '', en: '' }, aboutLoreTitle: { vi: '', en: '' }, aboutLore: { vi: '', en: '' },
-  aboutGoalsTitle: { vi: '', en: '' }, aboutGoals: { vi: '', en: '' }, aboutDirection: { vi: '', en: '' },
-  characterMeta: { debutDate: '', birthday: '', height: '', oshiMark: '', fanName: { vi: '', en: '' }, languages: { vi: '', en: '' }, affiliation: { vi: '', en: '' } },
-  contactEmail: '', contactNote: { vi: '', en: '' }, socials: { youtube: '', x: '', facebook: '', tiktok: '' },
 };
 
 export interface PlaceOrderInput {
@@ -70,11 +63,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => localStorage.getItem('mika_theme') === 'dark' ? 'dark' : 'light');
   const [lang, setLangState] = useState<Language>(() => localStorage.getItem('mika_lang') === 'en' ? 'en' : 'vi');
-  const [siteContent, setSiteContent] = useState<SiteContent>(emptySiteContent);
-  const [news, setNews] = useState<NewsItem[]>([]);
-  const [achievements, setAchievements] = useState<AchievementItem[]>([]);
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [siteContent, setSiteContent] = useState<SiteContent>(initialSiteContent);
+  const [news, setNews] = useState<NewsItem[]>(initialNews);
+  const [achievements, setAchievements] = useState<AchievementItem[]>(initialAchievements);
+  const [events, setEvents] = useState<EventItem[]>(initialEvents);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
   const [adminOverview, setAdminOverview] = useState<AdminOverview | null>(null);
@@ -116,16 +109,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [setResource]);
 
+  const loadPublicWithFallback = useCallback(async <T,>(
+    key: ResourceKey,
+    request: () => Promise<T>,
+    commit: (value: T) => void,
+    shouldCommit: (value: T) => boolean = () => true,
+  ) => {
+    try {
+      const value = await request();
+      if (shouldCommit(value)) {
+        commit(value);
+      }
+      setResource(key, { loading: false, error: null });
+    } catch {
+      // Keep curated initial/mock showcase content when backend is unseeded or unreachable.
+      setResource(key, { loading: false, error: null });
+    }
+  }, [setResource]);
+
   const refreshPublic = useCallback(async () => {
     const jobs = [
-      loadResource('site', contentApi.getSite, setSiteContent),
-      loadResource('news', contentApi.listNews, setNews),
-      loadResource('achievements', contentApi.listAchievements, setAchievements),
-      loadResource('events', contentApi.listEvents, setEvents),
-      loadResource('products', productsApi.list, setProducts),
+      loadPublicWithFallback('site', contentApi.getSite, setSiteContent, (site) => Boolean(site.heroTitle)),
+      loadPublicWithFallback('news', contentApi.listNews, setNews, (items) => items.length > 0),
+      loadPublicWithFallback('achievements', contentApi.listAchievements, setAchievements, (items) => items.length > 0),
+      loadPublicWithFallback('events', contentApi.listEvents, setEvents, (items) => items.length > 0),
+      loadPublicWithFallback('products', productsApi.list, setProducts, (items) => items.length > 0),
     ];
     await Promise.allSettled(jobs);
-  }, [loadResource]);
+  }, [loadPublicWithFallback]);
 
   const refreshOrders = useCallback(async () => {
     if (!currentUserRole) { setOrders([]); return; }

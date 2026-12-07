@@ -163,8 +163,11 @@ export const Landing3DStage: React.FC<Landing3DStageProps> = ({
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage:
-              'radial-gradient(ellipse 62% 55% at 72% 48%, rgba(124, 88, 198, 0.24) 0%, transparent 70%)',
+            backgroundImage: [
+              'radial-gradient(ellipse 64% 54% at 72% 48%, rgba(128, 90, 206, 0.28) 0%, transparent 70%)',
+              'radial-gradient(ellipse 52% 46% at 18% 80%, rgba(247, 228, 164, 0.08) 0%, transparent 66%)',
+              'linear-gradient(165deg, #2A1A42 0%, #35234F 52%, #241639 100%)',
+            ].join(', '),
           }}
         />
       )}

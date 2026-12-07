@@ -46,7 +46,7 @@ export const ShopPage: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--accent)]">
+              <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--text-contrast-accent)]">
                 <StarOrnament size={12} />
                 <span>{t('shop.eyebrow')}</span>
               </div>
@@ -54,7 +54,7 @@ export const ShopPage: React.FC = () => {
                 <h1 className="font-display text-4xl font-semibold sm:text-5xl">
                   {t('shop.title')}
                 </h1>
-                <span className="font-jp text-base tracking-[0.22em] text-[var(--accent)]">
+                <span className="font-jp text-base tracking-[0.22em] text-[var(--text-contrast-accent)]">
                   公式グッズ
                 </span>
               </div>
