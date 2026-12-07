@@ -105,6 +105,18 @@ test('StreamService reports stale cache and does not call YouTube on the request
   assert.equal(response.data.items[0].views, 120);
 });
 
+test('StreamService does not mark fresh content stale when optional sections have no snapshot yet', async () => {
+  const { cache, service } = createService();
+  cache.values.set(YOUTUBE_CACHE_KEYS.channel, snapshot(channel()));
+  cache.values.set(YOUTUBE_CACHE_KEYS.videos, snapshot([video('clip')]));
+
+  const response = await service.read(new StreamQuery());
+
+  assert.equal(response.meta.stale, false);
+  assert.equal(response.data.items[0].id, 'clip');
+  assert.deepEqual(response.data.playlists, []);
+});
+
 test('StreamService returns 503 while the initial sync has not populated channel cache', async () => {
   const { service } = createService();
   await assert.rejects(service.read(new StreamQuery()), (error: unknown) => error instanceof ServiceUnavailableException);

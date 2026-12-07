@@ -157,7 +157,9 @@ export class StreamService {
     else if (query.tab === 'live') relevant.push(live, upcoming, pastLives);
     const updatedValues = relevant.filter((value): value is YouTubeSnapshot<unknown> => Boolean(value));
     const fetchedAt = updatedValues.map((snapshot) => snapshot.fetchedAt).filter(Boolean).sort()[0] ?? channel.fetchedAt;
-    const isStale = relevant.some((snapshot) => stale(snapshot));
+    // Missing optional sections are returned as empty arrays, not stale cache.
+    // Only warn when an existing snapshot is past its freshness deadline.
+    const isStale = relevant.some((snapshot) => snapshot !== undefined && stale(snapshot));
 
     return {
       data: {
