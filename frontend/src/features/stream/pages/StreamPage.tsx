@@ -78,6 +78,7 @@ export const StreamPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<VideoCategory>('all');
   const [response, setResponse] = useState<StreamResponse | null>(null);
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery);
   const [streamError, setStreamError] = useState('');
   const [streamLoading, setStreamLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -86,17 +87,22 @@ export const StreamPage: React.FC = () => {
   const [bioExpanded, setBioExpanded] = useState(false);
 
   useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearchQuery(searchQuery), 250);
+    return () => window.clearTimeout(timeout);
+  }, [searchQuery]);
+
+  useEffect(() => {
     let active = true;
     setStreamLoading(true);
     setStreamError('');
-    void readStream({ tab: activeTab, q: searchQuery.trim() || undefined, category: categoryFilter })
+    void readStream({ tab: activeTab, q: debouncedSearchQuery.trim() || undefined, category: categoryFilter })
       .then((data) => { if (active) setResponse(data); })
       .catch((error: unknown) => {
         if (active) setStreamError(error instanceof ApiError && error.code === 'YOUTUBE_SYNC_PENDING' ? 'stream.pending' : 'stream.loadError');
       })
       .finally(() => { if (active) setStreamLoading(false); });
     return () => { active = false; };
-  }, [activeTab, searchQuery, categoryFilter, refreshCount, retryCount]);
+  }, [activeTab, debouncedSearchQuery, categoryFilter, refreshCount, retryCount]);
 
   useEffect(() => {
     const interval = activeTab === 'live' ? 60_000 : 5 * 60_000;
@@ -161,7 +167,7 @@ export const StreamPage: React.FC = () => {
     try {
       const page = await readStream({
         tab: activeTab,
-        q: searchQuery.trim() || undefined,
+        q: debouncedSearchQuery.trim() || undefined,
         category: categoryFilter,
         pageToken,
       });

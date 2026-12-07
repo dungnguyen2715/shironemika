@@ -1,19 +1,20 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 import { AppProvider, useApp } from '@/shared/context/AppContext';
 import { CartDrawer } from '@/shared/components/CartDrawer';
 import { SparkleOverlay } from '@/shared/components/SparkleOverlay';
-import { AboutPage } from '@/features/about/pages/AboutPage';
-import { AccountPage } from '@/features/account/pages/AccountPage';
-import { AdminPage } from '@/features/admin/pages/AdminPage';
-import { CheckoutPage } from '@/features/checkout/pages/CheckoutPage';
-import { EventDetailPage } from '@/features/events/pages/EventDetailPage';
-import { EventsPage } from '@/features/events/pages/EventsPage';
-import { LandingPage } from '@/features/home/pages/LandingPage';
-import { ProductDetailPage } from '@/features/shop/pages/ProductDetailPage';
-import { ShopPage } from '@/features/shop/pages/ShopPage';
-import { StreamPage } from '@/features/stream/pages/StreamPage';
+
+const AboutPage = lazy(() => import('@/features/about/pages/AboutPage').then((module) => ({ default: module.AboutPage })));
+const AccountPage = lazy(() => import('@/features/account/pages/AccountPage').then((module) => ({ default: module.AccountPage })));
+const AdminPage = lazy(() => import('@/features/admin/pages/AdminPage').then((module) => ({ default: module.AdminPage })));
+const CheckoutPage = lazy(() => import('@/features/checkout/pages/CheckoutPage').then((module) => ({ default: module.CheckoutPage })));
+const EventDetailPage = lazy(() => import('@/features/events/pages/EventDetailPage').then((module) => ({ default: module.EventDetailPage })));
+const EventsPage = lazy(() => import('@/features/events/pages/EventsPage').then((module) => ({ default: module.EventsPage })));
+const LandingPage = lazy(() => import('@/features/home/pages/LandingPage').then((module) => ({ default: module.LandingPage })));
+const ProductDetailPage = lazy(() => import('@/features/shop/pages/ProductDetailPage').then((module) => ({ default: module.ProductDetailPage })));
+const ShopPage = lazy(() => import('@/features/shop/pages/ShopPage').then((module) => ({ default: module.ShopPage })));
+const StreamPage = lazy(() => import('@/features/stream/pages/StreamPage').then((module) => ({ default: module.StreamPage })));
 
 const AdminApiStatus: React.FC = () => {
   const { pathname } = useLocation();
@@ -66,20 +67,22 @@ export const App: React.FC = () => {
           <AdminApiStatus />
           <SparkleOverlay />
           <CartDrawer />
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/events/news/:newsId" element={<EventDetailPage kind="news" />} />
-            <Route path="/events/:eventId" element={<EventDetailPage kind="event" />} />
-            <Route path="/stream" element={<StreamPage />} />
-            <Route path="/shop" element={<ShopPage />} />
-            <Route path="/shop/:productId" element={<ProductDetailPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/mika-studio-admin" element={<AdminPage />} />
-            <Route path="*" element={<LandingPage />} />
-          </Routes>
+          <Suspense fallback={<div className="min-h-[100dvh] bg-[var(--bg-page)]" role="status" aria-label="Loading page" />}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/events" element={<EventsPage />} />
+              <Route path="/events/news/:newsId" element={<EventDetailPage kind="news" />} />
+              <Route path="/events/:eventId" element={<EventDetailPage kind="event" />} />
+              <Route path="/stream" element={<StreamPage />} />
+              <Route path="/shop" element={<ShopPage />} />
+              <Route path="/shop/:productId" element={<ProductDetailPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/account" element={<AccountPage />} />
+              <Route path="/mika-studio-admin" element={<AdminPage />} />
+              <Route path="*" element={<LandingPage />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </AppProvider>
