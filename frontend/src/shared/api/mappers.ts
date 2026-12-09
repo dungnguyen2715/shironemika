@@ -16,6 +16,8 @@ export interface ApiOrder {
     status: Order['paymentStatus'];
     transferMemo: string;
     expectedAmount: number;
+    paymentLinkId?: string;
+    checkoutUrl?: string;
     bank?: { bankName: string; bankBin: string; accountNumber: string; accountName: string; qrUrl: string };
     history?: Array<{ status: string; at: string; note?: string; amount?: number }>;
   };

@@ -17,7 +17,7 @@ export class OrdersController {
   @ApiHeader({ name: 'X-Guest-Order-Key', required: false, description: 'Required for guest checkout; use a random value with at least 32 characters.', schema: { type: 'string', minLength: 32, maxLength: 128 } })
   @ApiBadRequestResponse({ description: 'The checkout payload or required idempotency/guest key is invalid.' })
   @ApiConflictResponse({ description: 'A product is unavailable, stock is insufficient, or the idempotency key was reused with another request.' })
-  @ApiServiceUnavailableResponse({ description: 'Payment instructions are not configured, so no order or inventory reservation was created.' })
+  @ApiServiceUnavailableResponse({ description: 'The order was created, but its PayOS link is unavailable. Retry checkout with the same idempotency key to recover or create the link.' })
   checkout(@Body() input: CheckoutDto, @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Headers('x-guest-order-key') guestKey: string | undefined, @CurrentUser() actor: RequestActor | undefined,
     @Res({ passthrough: true }) response: import('express').Response) {

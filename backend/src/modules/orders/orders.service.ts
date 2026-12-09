@@ -34,6 +34,7 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
     id: payment._id.toString(), status: payment.status, method: payment.method,
     expectedAmount: payment.expectedAmount, amountPaid: payment.amountPaid,
     transferMemo: payment.transferMemo, bank: payment.bankInstructionSnapshot,
+    paymentLinkId: payment.paymentLinkId, checkoutUrl: payment.checkoutUrl,
     buyerReportedAt: payment.buyerReportedAt, verifiedAt: payment.verifiedAt, expiredAt: payment.expiredAt,
     ...(includeAdminNotes ? {
       transactionReference: payment.transactionReference,
@@ -91,12 +92,13 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
       const payment = await this.payments.findOne({ orderId: existing._id }).lean() as unknown as PaymentWithId | null;
       if (!payment) throw new ServiceUnavailableException('ORDER_PAYMENT_UNAVAILABLE');
       if (!actor) this.grantGuestAccess(existing._id.toString(), guestKey!, response);
-      return { data: orderDto(existing, payment) };
+      const linkedPayment = await this.paymentService.ensurePayosLink(existing._id) as PaymentWithId;
+      return { data: orderDto(existing, linkedPayment) };
     }
 
     const orderId = new Types.ObjectId();
     const orderNumber = `MK-${new Date().getUTCFullYear()}-${Date.now().toString().slice(-7)}${randomBytes(2).readUInt16BE(0).toString().padStart(5, '0')}`;
-    const memo = `MIKA${Date.now().toString().slice(-8)}${randomBytes(2).readUInt16BE(0).toString().padStart(5, '0')}`;
+    const { orderCode: payosOrderCode, transferMemo } = await this.paymentService.allocatePayosOrderCode();
     const guestAccessHash = actor ? undefined : hash(guestKey!);
     const session = await this.connection.startSession();
     try {
@@ -123,7 +125,6 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
         }
         const subtotal = snapshots.reduce((total, line) => total + line.lineTotal, 0);
         if (!Number.isSafeInteger(subtotal) || subtotal <= 0) throw new BadRequestException('INVALID_ORDER_TOTAL');
-        const bankInstruction = this.paymentService.buildBankInstruction(subtotal, memo);
         for (const line of input.items) {
           const changed = await this.products.updateOne(
             { _id: line.productId, status: 'active', stock: { $gte: line.quantity } },
@@ -152,7 +153,7 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
           expiresAt: new Date(Date.now() + UNPAID_ORDER_WINDOW_MS),
           statusHistory: [],
         }], { session });
-        await this.paymentService.createPayment(order._id, subtotal, memo, session, bankInstruction);
+        await this.paymentService.createPayment(order._id, subtotal, transferMemo, payosOrderCode, session);
         await this.notificationService.enqueueOrderEmail(order._id, session);
       });
     } catch (error) {
@@ -162,7 +163,8 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
           const payment = await this.payments.findOne({ orderId: duplicate._id }).lean() as unknown as PaymentWithId | null;
           if (payment) {
             if (!actor) this.grantGuestAccess(duplicate._id.toString(), guestKey!, response);
-            return { data: orderDto(duplicate, payment) };
+            const linkedPayment = await this.paymentService.ensurePayosLink(duplicate._id) as PaymentWithId;
+            return { data: orderDto(duplicate, linkedPayment) };
           }
         }
         throw new ConflictException('IDEMPOTENCY_CONFLICT');
@@ -175,7 +177,8 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
     const payment = await this.payments.findOne({ orderId }).lean() as unknown as PaymentWithId | null;
     if (!savedOrder || !payment) throw new ServiceUnavailableException('ORDER_CREATE_INCOMPLETE');
     if (!actor) this.grantGuestAccess(orderId.toString(), guestKey!, response);
-    return { data: orderDto(savedOrder, payment) };
+    const linkedPayment = await this.paymentService.ensurePayosLink(orderId) as PaymentWithId;
+    return { data: orderDto(savedOrder, linkedPayment) };
   }
 
   async getForActor(id: string, actor: RequestActor | undefined, request: AuthenticatedRequest) {

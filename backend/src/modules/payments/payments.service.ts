@@ -1,9 +1,10 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, ClientSession, Model, Types } from 'mongoose';
-import { AuditLog, Order, Payment } from '../../database/schemas';
+import { NotFoundError, PayOS, type CreatePaymentLinkResponse, type PaymentLink, type Webhook } from '@payos/node';
+import { AuditLog, Order, Payment, PaymentSequence } from '../../database/schemas';
 import { AuthenticatedRequest, RequestActor } from '../../common/auth';
 import { VerifyPaymentDto } from './payments.dto';
 
@@ -17,13 +18,259 @@ export interface BankInstruction {
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+  private payosClient?: PayOS;
+
   constructor(
     @InjectModel(Payment.name) private readonly payments: Model<Payment>,
     @InjectModel(Order.name) private readonly orders: Model<Order>,
+    @InjectModel(PaymentSequence.name) private readonly paymentSequences: Model<PaymentSequence>,
     @InjectModel(AuditLog.name) private readonly audits: Model<AuditLog>,
     @InjectConnection() private readonly connection: Connection,
     private readonly config: ConfigService,
   ) {}
+
+  async allocatePayosOrderCode(): Promise<{ orderCode: number; transferMemo: string }> {
+    this.getPayosClient();
+    const sequenceId = 'payos_order_code';
+    try {
+      await this.paymentSequences.updateOne(
+        { _id: sequenceId },
+        { $setOnInsert: { value: Math.floor(Date.now() / 1000) * 100 + randomInt(0, 100) } },
+        { upsert: true },
+      );
+    } catch (error) {
+      if (!this.isDuplicateKey(error)) throw error;
+    }
+    const sequence = await this.paymentSequences.findOneAndUpdate(
+      { _id: sequenceId },
+      { $inc: { value: 1 } },
+      { new: true },
+    ).lean() as unknown as PaymentSequence | null;
+    if (!sequence || !Number.isSafeInteger(sequence.value) || sequence.value <= 0) {
+      throw new ServiceUnavailableException('PAYOS_ORDER_CODE_UNAVAILABLE');
+    }
+    const transferMemo = `M${sequence.value.toString(36).toUpperCase()}`;
+    if (transferMemo.length > 9) throw new ServiceUnavailableException('PAYOS_ORDER_CODE_UNAVAILABLE');
+    return { orderCode: sequence.value, transferMemo };
+  }
+
+  async ensurePayosLink(orderIdValue: string | Types.ObjectId): Promise<Payment> {
+    const orderId = typeof orderIdValue === 'string' ? new Types.ObjectId(orderIdValue) : orderIdValue;
+    const [order, payment] = await Promise.all([
+      this.orders.findById(orderId).lean(),
+      this.payments.findOne({ orderId }).lean(),
+    ]);
+    if (!order || !payment) throw new NotFoundException('NOT_FOUND');
+    if (payment.method !== 'payos_qr') return payment as unknown as Payment;
+    const now = new Date();
+    if (payment.status !== 'unpaid') return payment as unknown as Payment;
+    if (payment.expiredAt || order.fulfillmentStatus !== 'pending' || !order.expiresAt || order.expiresAt <= now) {
+      throw new ConflictException('ORDER_EXPIRED');
+    }
+    if (payment.checkoutUrl) return payment as unknown as Payment;
+    if (!payment.payosOrderCode) throw new ServiceUnavailableException('PAYOS_ORDER_CODE_UNAVAILABLE');
+
+    const owner = randomUUID();
+    const lock = await this.payments.findOneAndUpdate(
+      {
+        _id: payment._id,
+        checkoutUrl: { $exists: false },
+        $or: [
+          { payosLinkLockUntil: { $exists: false } },
+          { payosLinkLockUntil: { $lte: now } },
+        ],
+      },
+      { $set: { payosLinkOwner: owner, payosLinkLockUntil: new Date(now.getTime() + 90_000) } },
+      { new: true },
+    ).lean();
+
+    if (!lock) {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const current = await this.payments.findById(payment._id).lean();
+        if (current?.checkoutUrl) return current as unknown as Payment;
+      }
+      throw new ServiceUnavailableException('PAYOS_LINK_IN_PROGRESS');
+    }
+
+    try {
+      const [freshOrder, freshPayment] = await Promise.all([
+        this.orders.findById(orderId).lean(),
+        this.payments.findById(payment._id).lean(),
+      ]);
+      if (!freshOrder || !freshPayment) throw new NotFoundException('NOT_FOUND');
+      if (freshPayment.checkoutUrl) return freshPayment as unknown as Payment;
+      if (freshPayment.status !== 'unpaid' || freshPayment.expiredAt || freshOrder.fulfillmentStatus !== 'pending' || !freshOrder.expiresAt || freshOrder.expiresAt <= new Date()) {
+        throw new ConflictException('ORDER_EXPIRED');
+      }
+
+      const payos = this.getPayosClient();
+      let response = await this.findPayosLink(payos, freshPayment.payosOrderCode!);
+      if (!response) {
+        try {
+          response = await payos.paymentRequests.create({
+            orderCode: freshPayment.payosOrderCode!,
+            amount: freshOrder.subtotal,
+            description: freshPayment.transferMemo,
+            items: freshOrder.items.map((item) => ({
+              name: item.name.vi.trim().slice(0, 100) || 'Merchandise',
+              quantity: item.quantity,
+              price: item.unitPrice,
+            })),
+            buyerName: freshOrder.customer.name,
+            buyerEmail: freshOrder.customer.email,
+            buyerPhone: freshOrder.customer.phone,
+            buyerAddress: `${freshOrder.shippingAddress.addressDetail}, ${freshOrder.shippingAddress.ward}, ${freshOrder.shippingAddress.province}`.slice(0, 255),
+            returnUrl: this.buildCheckoutReturnUrl(orderId.toString(), 'return'),
+            cancelUrl: this.buildCheckoutReturnUrl(orderId.toString(), 'cancel'),
+            expiredAt: Math.floor(freshOrder.expiresAt.getTime() / 1000),
+          }, { maxRetries: 0 });
+        } catch (createError) {
+          // The provider may have created the link even if the response was lost. Query by our
+          // stable orderCode before returning an error so the same checkout can be recovered.
+          for (let attempt = 0; attempt < 3 && !response; attempt += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            try { response = await this.findPayosLink(payos, freshPayment.payosOrderCode!); }
+            catch { /* Preserve the original create error if PayOS is still unavailable. */ }
+          }
+          if (!response) throw createError;
+        }
+      }
+
+      const link = this.normalizePayosLink(response);
+      const saved = await this.payments.updateOne(
+        { _id: payment._id, payosLinkOwner: owner, checkoutUrl: { $exists: false } },
+        {
+          $set: { paymentLinkId: link.paymentLinkId, checkoutUrl: link.checkoutUrl },
+          $unset: { payosLinkOwner: '', payosLinkLockUntil: '' },
+        },
+      );
+      if (saved.modifiedCount !== 1) {
+        const current = await this.payments.findById(payment._id).lean();
+        if (current?.checkoutUrl) return current as unknown as Payment;
+        throw new ServiceUnavailableException('PAYOS_LINK_SAVE_FAILED');
+      }
+      const updated = await this.payments.findById(payment._id).lean();
+      if (!updated) throw new ServiceUnavailableException('PAYOS_LINK_SAVE_FAILED');
+      return updated as unknown as Payment;
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof NotFoundException || error instanceof ServiceUnavailableException) throw error;
+      const providerCode = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+      this.logger.warn(`PayOS payment-link request failed for order ${orderId.toString()}${providerCode ? ` (${providerCode})` : ''}`);
+      throw new ServiceUnavailableException('PAYOS_LINK_UNAVAILABLE');
+    } finally {
+      await this.payments.updateOne(
+        { _id: payment._id, payosLinkOwner: owner },
+        { $unset: { payosLinkOwner: '', payosLinkLockUntil: '' } },
+      ).catch(() => undefined);
+    }
+  }
+
+  async handlePayosWebhook(payload: Webhook): Promise<{ code: string; desc: string }> {
+    const payos = this.getPayosClient();
+    let data: Awaited<ReturnType<PayOS['webhooks']['verify']>>;
+    try {
+      data = await payos.webhooks.verify(payload);
+    } catch {
+      throw new BadRequestException('PAYOS_WEBHOOK_INVALID');
+    }
+
+    // PayOS also sends a signed sample webhook while a merchant registers its webhook URL.
+    // Acknowledge valid notifications for unknown order codes so validation can complete.
+    if (payload.success !== true || payload.code !== '00' || data.code !== '00') return { code: '00', desc: 'success' };
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const payment = await this.payments.findOne({ payosOrderCode: data.orderCode }).session(session);
+        if (!payment || payment.status === 'paid' || payment.transactionReference === data.reference) return;
+        const order = await this.orders.findById(payment.orderId).session(session);
+        if (!order) return;
+
+        const now = new Date();
+        const amountMatches = data.amount === payment.expectedAmount && data.currency === 'VND';
+        const linkMatches = !payment.paymentLinkId || payment.paymentLinkId === data.paymentLinkId;
+        const descriptionMatches = data.description === payment.transferMemo;
+        const orderIsPayable = !payment.expiredAt && order.fulfillmentStatus === 'pending' && Boolean(order.expiresAt && order.expiresAt > now);
+        const verified = amountMatches && linkMatches && descriptionMatches && orderIsPayable;
+
+        payment.amountPaid = data.amount;
+        payment.transactionReference = data.reference;
+        payment.paymentLinkId ??= data.paymentLinkId;
+        if (verified) {
+          payment.status = 'paid';
+          payment.verifiedAt = now;
+          payment.history.push({
+            status: 'paid', amount: data.amount, transactionReference: data.reference,
+            note: 'PayOS webhook signature, order code, amount, currency, and order window verified.', at: now,
+          });
+        } else {
+          payment.status = 'pending_verification';
+          payment.buyerReportedAt ??= now;
+          const note = !amountMatches
+            ? 'PayOS reported an amount or currency mismatch; manual review required.'
+            : !linkMatches
+              ? 'PayOS payment-link ID mismatch; manual review required.'
+              : !descriptionMatches
+                ? 'PayOS payment description mismatch; manual review required.'
+                : 'PayOS reported payment after the order expired or was cancelled; manual resolution required.';
+          payment.history.push({
+            status: 'pending_verification', amount: data.amount, transactionReference: data.reference, note, at: now,
+          });
+        }
+        await payment.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
+    return { code: '00', desc: 'success' };
+  }
+
+  private getPayosClient(): PayOS {
+    if (this.payosClient) return this.payosClient;
+    const clientId = this.config.get<string>('PAYOS_CLIENT_ID')?.trim();
+    const apiKey = this.config.get<string>('PAYOS_API_KEY')?.trim();
+    const checksumKey = this.config.get<string>('PAYOS_CHECKSUM_KEY')?.trim();
+    if (!clientId || !apiKey || !checksumKey) throw new ServiceUnavailableException('PAYOS_NOT_CONFIGURED');
+    this.payosClient = new PayOS({ clientId, apiKey, checksumKey, maxRetries: 0, timeout: 20_000 });
+    return this.payosClient;
+  }
+
+  private async findPayosLink(payos: PayOS, orderCode: number): Promise<PaymentLink | CreatePaymentLinkResponse | null> {
+    try { return await payos.paymentRequests.get(orderCode, { maxRetries: 0 }); }
+    catch (error) {
+      if (error instanceof NotFoundError) return null;
+      throw error;
+    }
+  }
+
+  private normalizePayosLink(link: PaymentLink | CreatePaymentLinkResponse): { paymentLinkId: string; checkoutUrl: string } {
+    const value = link as PaymentLink & Partial<CreatePaymentLinkResponse>;
+    const paymentLinkId = value.paymentLinkId ?? value.id;
+    const checkoutUrl = value.checkoutUrl ?? (paymentLinkId ? `https://pay.payos.vn/web/${encodeURIComponent(paymentLinkId)}` : undefined);
+    if (!paymentLinkId || !checkoutUrl) throw new ServiceUnavailableException('PAYOS_LINK_RESPONSE_INVALID');
+    let url: URL;
+    try { url = new URL(checkoutUrl); } catch { throw new ServiceUnavailableException('PAYOS_LINK_RESPONSE_INVALID'); }
+    if (url.protocol !== 'https:') throw new ServiceUnavailableException('PAYOS_LINK_RESPONSE_INVALID');
+    return { paymentLinkId, checkoutUrl: url.toString() };
+  }
+
+  private buildCheckoutReturnUrl(orderId: string, result: 'return' | 'cancel'): string {
+    const returnKey = result === 'return' ? 'PAYOS_RETURN_URL' : 'PAYOS_CANCEL_URL';
+    const configuredUrl = this.config.get<string>(returnKey)?.trim();
+    const frontendOrigin = (this.config.get<string>('FRONTEND_ORIGINS') ?? 'http://localhost:5173').split(',')[0].trim();
+    let url: URL;
+    try { url = configuredUrl ? new URL(configuredUrl) : new URL('/checkout', frontendOrigin); }
+    catch { throw new ServiceUnavailableException('PAYOS_RETURN_URL_INVALID'); }
+    if (url.protocol !== 'https:' && url.hostname !== 'localhost') throw new ServiceUnavailableException('PAYOS_RETURN_URL_INVALID');
+    url.searchParams.set('orderId', orderId);
+    url.searchParams.set('payment', result);
+    return url.toString();
+  }
+
+  private isDuplicateKey(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 11000;
+  }
 
   buildBankInstruction(amount: number, transferMemo: string): BankInstruction {
     const bankName = this.config.get<string>('BANK_NAME');
@@ -48,15 +295,15 @@ export class PaymentsService {
     return { bankName, bankBin, accountNumber, accountName, qrUrl };
   }
 
-  async createPayment(orderId: Types.ObjectId, expectedAmount: number, transferMemo: string, session: ClientSession, bankInstructionSnapshot: BankInstruction): Promise<Payment> {
+  async createPayment(orderId: Types.ObjectId, expectedAmount: number, transferMemo: string, orderCode: number, session: ClientSession): Promise<Payment> {
     const [payment] = await this.payments.create([{
       orderId,
-      method: 'bank_transfer_qr',
+      method: 'payos_qr',
       status: 'unpaid',
       expectedAmount,
       transferMemo,
-      bankInstructionSnapshot,
-      history: [{ status: 'unpaid', note: 'Order created; awaiting buyer transfer.' }],
+      payosOrderCode: orderCode,
+      history: [{ status: 'unpaid', note: 'Order created; awaiting payment through PayOS.' }],
     }], { session });
     return payment;
   }
@@ -97,7 +344,7 @@ export class PaymentsService {
         currentPayment.history.push({
           status: 'pending_verification',
           ...(actor ? { actorId: new Types.ObjectId(actor.id) } : {}),
-          note: 'Buyer reported transfer submitted; manual check required.',
+          note: 'Buyer reported PayOS payment completed; manual check required.',
           at: new Date(),
         });
         await currentPayment.save({ session });

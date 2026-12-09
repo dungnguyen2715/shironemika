@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCircle2, Copy, QrCode, Truck } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Check, CheckCircle2, Copy, ExternalLink, QrCode, Truck } from 'lucide-react';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { SiteHeader } from '@/shared/components/SiteHeader';
@@ -15,6 +15,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { useApp } from '@/shared/context/AppContext';
 import { ApiError } from '@/shared/api/client';
 import { ordersApi, type CheckoutOrder } from '@/shared/api/orders';
+import { toOrder } from '@/shared/api/mappers';
 import type { Order } from '@/shared/types';
 import { formatVND, getEffectivePrice, pickText } from '@/shared/utils/format';
 import { getCachedProvinces, getCachedWards, loadProvinces, loadWards, type ProvinceOption, type WardOption } from '@/shared/api/vietnamLocations';
@@ -29,8 +30,11 @@ function formatCountdown(totalSeconds: number): string {
 
 export const CheckoutPage: React.FC = () => {
   const { cart, products, cartSubtotal, currentUser, recordOrder, reportOrderTransfer, clearCart, lang, t } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const returnOrderId = searchParams.get('orderId');
 
   const [step, setStep] = useState<CheckoutStep>('form');
+  const [isRestoringOrder, setIsRestoringOrder] = useState(Boolean(returnOrderId));
   const [fullName, setFullName] = useState(currentUser?.name ?? '');
   const [phone, setPhone] = useState(currentUser?.phone ?? '');
   const [email, setEmail] = useState(currentUser?.email ?? '');
@@ -56,6 +60,7 @@ export const CheckoutPage: React.FC = () => {
   const idempotencyKey = useRef(crypto.randomUUID());
   const guestOrderKey = useRef(Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
   const expirySyncOrderId = useRef<string | null>(null);
+  const restoredOrderId = useRef<string | null>(null);
   const selectedProvince = provinces.find((item) => item.code === provinceCode);
   const selectedWard = wards.find((item) => item.code === wardCode);
   const province = selectedProvince?.name ?? '';
@@ -105,6 +110,41 @@ export const CheckoutPage: React.FC = () => {
   }, [step, confirmedOrder?.paymentStatus, expiresAtMs]);
 
   useEffect(() => {
+    if (!returnOrderId || restoredOrderId.current === returnOrderId) return;
+    restoredOrderId.current = returnOrderId;
+    let active = true;
+    void ordersApi.getCheckout(returnOrderId).then((raw) => {
+      if (!active || !raw.payment) return;
+      const order = toOrder(raw);
+      setPaymentOrder(raw);
+      setConfirmedOrder(order);
+      setClockNow(Date.now());
+      recordOrder(order);
+      clearCart();
+      setFormError('');
+      setStep('payment');
+    }).catch(() => {
+      if (active) setFormError(lang === 'vi' ? 'Không thể tải lại đơn hàng. Hãy mở liên kết thanh toán từ email hoặc trang tài khoản.' : 'Could not restore this order. Open its payment link from your email or account page.');
+    }).finally(() => { if (active) setIsRestoringOrder(false); });
+    return () => { active = false; };
+  }, [returnOrderId]);
+
+  useEffect(() => {
+    if (!returnOrderId || step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || confirmedOrder.orderStatus !== 'pending') return;
+    let active = true;
+    const refreshPaymentStatus = async () => {
+      try {
+        const order = await ordersApi.get(returnOrderId);
+        if (!active || (order.paymentStatus === 'unpaid' && order.orderStatus === 'pending')) return;
+        setConfirmedOrder(order);
+        recordOrder(order);
+      } catch { /* A transient refresh failure is retried on the next interval. */ }
+    };
+    const timer = window.setInterval(() => { void refreshPaymentStatus(); }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [returnOrderId, step, confirmedOrder?.paymentStatus, confirmedOrder?.orderStatus]);
+
+  useEffect(() => {
     if (!orderExpired || !confirmedOrder || expirySyncOrderId.current === confirmedOrder.id) return;
     expirySyncOrderId.current = confirmedOrder.id;
     let active = true;
@@ -144,6 +184,8 @@ export const CheckoutPage: React.FC = () => {
       }, idempotencyKey.current, currentUser ? undefined : guestOrderKey.current);
       setPaymentOrder(result.raw);
       setConfirmedOrder(result.order);
+      restoredOrderId.current = result.raw.id;
+      setSearchParams({ orderId: result.raw.id, payment: 'return' }, { replace: true });
       expirySyncOrderId.current = null;
       setClockNow(Date.now());
       recordOrder(result.order);
@@ -179,13 +221,25 @@ export const CheckoutPage: React.FC = () => {
     window.setTimeout(() => setCopiedField(null), 1800);
   };
 
+  if (isRestoringOrder) {
+    return (
+      <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
+        <SiteHeader />
+        <main className="mx-auto max-w-3xl px-4 py-20 text-center">
+          <p className="text-sm text-[var(--text-muted)]">{lang === 'vi' ? 'Đang tải lại đơn hàng…' : 'Restoring your order…'}</p>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
   if (cart.length === 0 && step === 'form') {
     return (
       <div className="min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-main)]">
         <SiteHeader />
         <main className="mx-auto max-w-3xl px-4 py-20 text-center">
           <h1 className="font-display text-4xl font-semibold">{t('cart.empty')}</h1>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">{t('cart.emptyHint')}</p>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{formError || t('cart.emptyHint')}</p>
           <Button asChild className="mt-6">
             <Link to="/shop">
               <ArrowLeft className="h-4 w-4" />
@@ -447,17 +501,28 @@ export const CheckoutPage: React.FC = () => {
           </div>
         )}
 
-        {/* STEP 2: QR Code Bank Transfer */}
+        {/* STEP 2: PayOS Checkout */}
         {step === 'payment' && (
           <Card tone="contrast" className="mx-auto max-w-3xl p-6 sm:p-10">
             <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] uppercase text-[var(--text-contrast-accent)]">
               <QrCode className="h-4 w-4" strokeWidth={1.7} />
-              <span>BANK TRANSFER VIA QR</span>
+              <span>PAYOS CHECKOUT</span>
             </div>
             <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
               {t('payment.title')}
             </h1>
-            {orderExpired ? (
+            {confirmedOrder?.paymentStatus === 'paid' ? (
+              <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="status">
+                <p className="text-sm leading-relaxed">{t('payment.paidMessage')}</p>
+                <Button asChild variant="accent" className="mt-4">
+                  <Link to="/shop">{t('confirm.backToShop')}</Link>
+                </Button>
+              </div>
+            ) : confirmedOrder?.paymentStatus === 'pending_verification' ? (
+              <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="status">
+                <p className="text-sm leading-relaxed">{t('payment.reviewMessage')}</p>
+              </div>
+            ) : orderExpired ? (
               <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="alert">
                 <p className="text-sm leading-relaxed">{t('payment.expiredMessage')}</p>
                 <Button asChild variant="accent" className="mt-4">
@@ -475,51 +540,40 @@ export const CheckoutPage: React.FC = () => {
                   {t('payment.subtitle')}
                 </p>
 
-                <div className="mt-8 grid items-center gap-8 border-y border-[var(--border-contrast)] py-8 md:grid-cols-12">
-              <div className="flex flex-col items-center md:col-span-5">
-                {paymentOrder?.payment.bank.qrUrl ? <img src={paymentOrder.payment.bank.qrUrl} alt={lang === 'vi' ? 'Mã QR thanh toán đơn hàng' : 'Order payment QR code'} className="h-44 w-44 border-2 border-[#F7E4A4] bg-[#F0F5FF] object-contain p-2.5" /> : <div className="flex h-44 w-44 items-center justify-center border-2 border-dashed border-[#F7E4A4] p-4 text-center text-xs text-[var(--text-contrast-muted)]">{lang === 'vi' ? 'Máy chủ chưa cung cấp mã QR.' : 'The server has not provided a QR code.'}</div>}
-                <span className="mt-3 text-center text-[11px] text-[var(--text-contrast-muted)]">{lang === 'vi' ? 'Mã QR do máy chủ thanh toán cung cấp' : 'Payment QR provided by the server'}</span>
-              </div>
-
-              <div className="space-y-3.5 text-sm md:col-span-7">
-                {[
-                  { key: 'bank', label: t('payment.bankName'), value: paymentOrder?.payment.bank.bankName ?? '—' },
-                  { key: 'acc', label: t('payment.accountNumber'), value: paymentOrder?.payment.bank.accountNumber ?? '—', copyable: true },
-                  { key: 'holder', label: t('payment.accountHolder'), value: paymentOrder?.payment.bank.accountName ?? '—' },
-                  { key: 'amt', label: t('payment.amount'), value: formatVND(paymentOrder?.payment.expectedAmount ?? confirmedOrder?.subtotal ?? 0), copyable: true },
-                  { key: 'memo', label: t('payment.memo'), value: paymentOrder?.payment.transferMemo ?? confirmedOrder?.transferMemo ?? '—', copyable: true },
-                ].map((row) => (
-                  <div
-                    key={row.key}
-                    className="flex items-center justify-between gap-3 border-b border-[var(--border-contrast)] pb-2.5"
-                  >
-                    <div>
-                      <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast-accent)]">
-                        {row.label}
-                      </span>
-                      <span className="font-semibold">{row.value}</span>
-                    </div>
-                    {row.copyable && (
-                      <Button
-                        type="button"
-                        variant="contrastOutline"
-                        size="sm"
-                        onClick={() => copyValue(row.key, row.value)}
-                        className="h-7 px-2.5 text-[10px]"
-                      >
-                        {copiedField === row.key ? (
-                          <Check className="h-3 w-3" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                        <span>{copiedField === row.key ? t('common.copied') : 'Copy'}</span>
-                      </Button>
-                    )}
+                <div className="mt-8 grid gap-6 border-y border-[var(--border-contrast)] py-8 sm:grid-cols-2">
+                  <div>
+                    <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast-accent)]">{t('payment.amount')}</span>
+                    <span className="mt-1 block font-display text-2xl font-semibold">{formatVND(paymentOrder?.payment?.expectedAmount ?? confirmedOrder?.subtotal ?? 0)}</span>
+                    <Button type="button" variant="contrastOutline" size="sm" onClick={() => copyValue('amt', String(paymentOrder?.payment?.expectedAmount ?? confirmedOrder?.subtotal ?? 0))} className="mt-2 h-7 px-2.5 text-[10px]">
+                      {copiedField === 'amt' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedField === 'amt' ? t('common.copied') : (lang === 'vi' ? 'Sao chép số tiền' : 'Copy amount')}</span>
+                    </Button>
                   </div>
-                ))}
-              </div>
+                  <div>
+                    <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--text-contrast-accent)]">{t('confirm.orderNumber')}</span>
+                    <span className="mt-1 block font-semibold">{confirmedOrder?.orderNumber ?? '—'}</span>
+                    <span className="mt-2 block text-xs text-[var(--text-contrast-muted)]">{t('payment.memo')}: {paymentOrder?.payment?.transferMemo ?? confirmedOrder?.transferMemo ?? '—'}</span>
+                  </div>
                 </div>
 
+                {paymentOrder?.payment?.checkoutUrl ? (
+                  <Button asChild variant="accent" size="lg" className="mt-6 w-full">
+                    <a href={paymentOrder.payment.checkoutUrl} target="_blank" rel="noreferrer">
+                      <ExternalLink className="h-4 w-4" />
+                      <span>{t('payment.openPayos')}</span>
+                    </a>
+                  </Button>
+                ) : paymentOrder?.payment?.bank?.qrUrl ? (
+                  <div className="mt-6 flex flex-col items-center gap-3 border border-[var(--border-contrast)] p-5 text-center">
+                    <img src={paymentOrder.payment.bank.qrUrl} alt={lang === 'vi' ? 'Mã QR thanh toán đơn hàng' : 'Order payment QR code'} className="h-44 w-44 border-2 border-[#F7E4A4] bg-white object-contain p-2.5" />
+                    <p className="text-sm font-semibold">{paymentOrder.payment.bank.bankName} · {paymentOrder.payment.bank.accountNumber}</p>
+                    <p className="text-xs text-[var(--text-contrast-muted)]">{t('payment.amount')}: {formatVND(paymentOrder.payment.expectedAmount)}</p>
+                  </div>
+                ) : (
+                  <p role="alert" className="mt-6 border border-[var(--accent)] px-3 py-2 text-sm">{t('payment.linkUnavailable')}</p>
+                )}
+
+                <p className="mt-3 text-center text-xs text-[var(--text-contrast-muted)]">{t('payment.returnHint')}</p>
                 <p className="mt-5 text-xs leading-relaxed text-[var(--text-contrast-muted)]">
                   {t('payment.policyNote')}
                 </p>

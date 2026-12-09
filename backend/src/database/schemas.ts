@@ -260,12 +260,17 @@ export class Payment {
   declare createdAt: Date;
   declare updatedAt: Date;
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: Order.name, required: true, unique: true, index: true }) orderId!: Types.ObjectId;
-  @Prop({ enum: ['bank_transfer_qr'], default: 'bank_transfer_qr', required: true }) method!: 'bank_transfer_qr';
+  @Prop({ enum: ['bank_transfer_qr', 'payos_qr'], default: 'bank_transfer_qr', required: true }) method!: 'bank_transfer_qr' | 'payos_qr';
   @Prop({ enum: ['unpaid', 'pending_verification', 'paid'], default: 'unpaid', required: true, index: true }) status!: 'unpaid' | 'pending_verification' | 'paid';
   @Prop({ required: true, min: 1, validate: Number.isSafeInteger }) expectedAmount!: number;
   @Prop({ min: 0, validate: Number.isSafeInteger }) amountPaid?: number;
   @Prop({ required: true, unique: true }) transferMemo!: string;
-  @Prop({ type: BankInstructionSnapshotSchema, required: true }) bankInstructionSnapshot!: BankInstructionSnapshot;
+  @Prop({ type: BankInstructionSnapshotSchema }) bankInstructionSnapshot?: BankInstructionSnapshot;
+  @Prop({ min: 1, validate: Number.isSafeInteger }) payosOrderCode?: number;
+  @Prop({ maxlength: 100 }) paymentLinkId?: string;
+  @Prop({ maxlength: 2048 }) checkoutUrl?: string;
+  @Prop() payosLinkLockUntil?: Date;
+  @Prop({ maxlength: 64 }) payosLinkOwner?: string;
   @Prop() buyerReportedAt?: Date;
   @Prop() expiredAt?: Date;
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: User.name }) verifiedBy?: Types.ObjectId;
@@ -276,6 +281,14 @@ export class Payment {
 }
 export const PaymentSchema = SchemaFactory.createForClass(Payment);
 PaymentSchema.index({ status: 1, createdAt: -1 });
+PaymentSchema.index({ payosOrderCode: 1 }, { unique: true, sparse: true });
+
+@Schema({ timestamps: false, collection: 'payment_sequences' })
+export class PaymentSequence {
+  @Prop({ type: String, required: true }) _id!: string;
+  @Prop({ required: true, min: 1, validate: Number.isSafeInteger }) value!: number;
+}
+export const PaymentSequenceSchema = SchemaFactory.createForClass(PaymentSequence);
 
 @Schema({ timestamps: true, collection: 'notification_logs' })
 export class NotificationLog {
@@ -322,6 +335,7 @@ export const DATABASE_MODELS = [
   { name: Product.name, schema: ProductSchema },
   { name: Order.name, schema: OrderSchema },
   { name: Payment.name, schema: PaymentSchema },
+  { name: PaymentSequence.name, schema: PaymentSequenceSchema },
   { name: NotificationLog.name, schema: NotificationLogSchema },
   { name: AuditLog.name, schema: AuditLogSchema },
 ];
