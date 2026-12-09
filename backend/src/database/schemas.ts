@@ -260,7 +260,7 @@ export class Payment {
   declare createdAt: Date;
   declare updatedAt: Date;
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: Order.name, required: true, unique: true, index: true }) orderId!: Types.ObjectId;
-  @Prop({ enum: ['bank_transfer_qr', 'payos_qr'], default: 'bank_transfer_qr', required: true }) method!: 'bank_transfer_qr' | 'payos_qr';
+  @Prop({ enum: ['bank_transfer_qr', 'payos', 'payos_qr'], default: 'bank_transfer_qr', required: true }) method!: 'bank_transfer_qr' | 'payos' | 'payos_qr';
   @Prop({ enum: ['unpaid', 'pending_verification', 'paid'], default: 'unpaid', required: true, index: true }) status!: 'unpaid' | 'pending_verification' | 'paid';
   @Prop({ required: true, min: 1, validate: Number.isSafeInteger }) expectedAmount!: number;
   @Prop({ min: 0, validate: Number.isSafeInteger }) amountPaid?: number;

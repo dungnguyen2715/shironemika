@@ -62,7 +62,7 @@ export class PaymentsService {
       this.payments.findOne({ orderId }).lean(),
     ]);
     if (!order || !payment) throw new NotFoundException('NOT_FOUND');
-    if (payment.method !== 'payos_qr') return payment as unknown as Payment;
+    if (payment.method !== 'payos' && payment.method !== 'payos_qr') return payment as unknown as Payment;
     const now = new Date();
     if (payment.status !== 'unpaid') return payment as unknown as Payment;
     if (payment.expiredAt || order.fulfillmentStatus !== 'pending' || !order.expiresAt || order.expiresAt <= now) {
@@ -305,7 +305,7 @@ export class PaymentsService {
   async createPayment(orderId: Types.ObjectId, expectedAmount: number, transferMemo: string, orderCode: number, session: ClientSession): Promise<Payment> {
     const [payment] = await this.payments.create([{
       orderId,
-      method: 'payos_qr',
+      method: 'payos',
       status: 'unpaid',
       expectedAmount,
       transferMemo,
