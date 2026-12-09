@@ -66,7 +66,7 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 export const CheckoutPage: React.FC = () => {
-  const { cart, products, cartSubtotal, currentUser, recordOrder, reportOrderTransfer, clearCart, lang, t } = useApp();
+  const { cart, products, cartSubtotal, currentUser, recordOrder, clearCart, lang, t } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const returnOrderId = searchParams.get('orderId');
 
@@ -94,6 +94,7 @@ export const CheckoutPage: React.FC = () => {
   const [payosWidgetReady, setPayosWidgetReady] = useState(false);
   const [payosWidgetError, setPayosWidgetError] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState<'checking' | 'cancelled' | ''>('');
+  const [isRefreshingPayment, setIsRefreshingPayment] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<CheckoutOrder | null>(null);
   const [clockNow, setClockNow] = useState(Date.now());
@@ -293,23 +294,25 @@ export const CheckoutPage: React.FC = () => {
     finally { setIsSubmitting(false); }
   };
 
-  const handleConfirmPayment = async () => {
+  const handleRefreshPaymentStatus = async () => {
     if (!confirmedOrder) return;
-    setIsSubmitting(true); setFormError('');
+    setIsRefreshingPayment(true);
+    setPaymentNotice('checking');
+    setFormError('');
     try {
-      const order = await reportOrderTransfer(confirmedOrder.id);
+      const order = await ordersApi.get(confirmedOrder.id);
       setConfirmedOrder(order);
-      setStep('confirmed');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      recordOrder(order);
+      if (order.paymentStatus !== 'unpaid' || order.orderStatus !== 'pending') setPaymentNotice('');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'ORDER_EXPIRED') {
         setFormError('');
         setClockNow(Number.isFinite(expiresAtMs) ? expiresAtMs : Date.now());
       } else {
-        setFormError(error instanceof Error ? error.message : 'Could not report the transfer.');
+        setFormError(t('payment.statusRefreshError'));
       }
     }
-    finally { setIsSubmitting(false); }
+    finally { setIsRefreshingPayment(false); }
   };
 
   const copyValue = (key: string, value: string) => {
@@ -700,19 +703,11 @@ export const CheckoutPage: React.FC = () => {
                     type="button"
                     variant="accent"
                     size="lg"
-                    onClick={() => void handleConfirmPayment()}
+                    onClick={() => void handleRefreshPaymentStatus()}
                     className="flex-1"
-                    disabled={isSubmitting || orderExpired}
+                    disabled={isRefreshingPayment || orderExpired}
                   >
-                    {isSubmitting ? (lang === 'vi' ? 'Đang gửi xác nhận…' : 'Submitting…') : t('payment.confirmBtn')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="contrastOutline"
-                    size="lg"
-                    disabled
-                  >
-                    {lang === 'vi' ? 'Thông tin đã gắn với đơn hàng' : 'Details are attached to this order'}
+                    {isRefreshingPayment ? (lang === 'vi' ? 'Đang kiểm tra…' : 'Checking…') : t('payment.refreshStatus')}
                   </Button>
                 </div>
               </>
