@@ -21,6 +21,43 @@ import { formatVND, getEffectivePrice, pickText } from '@/shared/utils/format';
 import { getCachedProvinces, getCachedWards, loadProvinces, loadWards, type ProvinceOption, type WardOption } from '@/shared/api/vietnamLocations';
 
 type CheckoutStep = 'form' | 'payment' | 'confirmed';
+type PayOSCheckoutEvent = { loading: boolean; code: string; id: string; cancel: boolean | string; orderCode: number; status: string };
+type PayOSCheckoutConfig = {
+  RETURN_URL: string;
+  ELEMENT_ID: string;
+  CHECKOUT_URL: string;
+  embedded: boolean;
+  onSuccess: (event: PayOSCheckoutEvent) => void;
+  onCancel: (event: PayOSCheckoutEvent) => void;
+  onExit: (event: PayOSCheckoutEvent) => void;
+};
+type PayOSCheckoutController = { open: () => void; exit: () => void };
+
+declare global {
+  interface Window {
+    PayOSCheckout?: { usePayOS: (config: PayOSCheckoutConfig) => PayOSCheckoutController };
+  }
+}
+
+const PAYOS_CHECKOUT_SCRIPT = 'https://cdn.payos.vn/payos-checkout/v1/stable/payos-initialize.js';
+let payOSCheckoutScriptPromise: Promise<void> | null = null;
+
+function loadPayOSCheckoutScript(): Promise<void> {
+  if (window.PayOSCheckout) return Promise.resolve();
+  if (payOSCheckoutScriptPromise) return payOSCheckoutScriptPromise;
+  payOSCheckoutScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = PAYOS_CHECKOUT_SCRIPT;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      payOSCheckoutScriptPromise = null;
+      reject(new Error('PAYOS_CHECKOUT_SCRIPT_LOAD_FAILED'));
+    };
+    document.head.appendChild(script);
+  });
+  return payOSCheckoutScriptPromise;
+}
 
 function formatCountdown(totalSeconds: number): string {
   const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
@@ -54,6 +91,9 @@ export const CheckoutPage: React.FC = () => {
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [payosWidgetReady, setPayosWidgetReady] = useState(false);
+  const [payosWidgetError, setPayosWidgetError] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState<'checking' | 'cancelled' | ''>('');
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<CheckoutOrder | null>(null);
   const [clockNow, setClockNow] = useState(Date.now());
@@ -61,6 +101,7 @@ export const CheckoutPage: React.FC = () => {
   const guestOrderKey = useRef(Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
   const expirySyncOrderId = useRef<string | null>(null);
   const restoredOrderId = useRef<string | null>(null);
+  const payosController = useRef<PayOSCheckoutController | null>(null);
   const selectedProvince = provinces.find((item) => item.code === provinceCode);
   const selectedWard = wards.find((item) => item.code === wardCode);
   const province = selectedProvince?.name ?? '';
@@ -145,6 +186,62 @@ export const CheckoutPage: React.FC = () => {
   }, [returnOrderId, step, confirmedOrder?.paymentStatus, confirmedOrder?.orderStatus]);
 
   useEffect(() => {
+    if (paymentNotice !== 'checking' || !confirmedOrder) return;
+    let active = true;
+    const refreshPaymentStatus = async () => {
+      try {
+        const order = await ordersApi.get(confirmedOrder.id);
+        if (!active) return;
+        setConfirmedOrder(order);
+        recordOrder(order);
+        if (order.paymentStatus !== 'unpaid' || order.orderStatus !== 'pending') setPaymentNotice('');
+      } catch { /* Retry the server check on the next interval. */ }
+    };
+    const timer = window.setInterval(() => { void refreshPaymentStatus(); }, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [paymentNotice, confirmedOrder?.id, recordOrder]);
+
+  useEffect(() => {
+    const checkoutUrl = paymentOrder?.payment?.checkoutUrl;
+    const orderId = confirmedOrder?.id;
+    const returnUrl = paymentOrder?.payment?.payosReturnUrl ?? (orderId
+      ? `${window.location.origin}/checkout?orderId=${encodeURIComponent(orderId)}&payment=return`
+      : '');
+    if (step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || !checkoutUrl || !orderId || !returnUrl) return;
+
+    let active = true;
+    setPayosWidgetReady(false);
+    setPayosWidgetError(false);
+    void loadPayOSCheckoutScript().then(() => {
+      if (!active) return;
+      const payOSCheckout = window.PayOSCheckout;
+      if (!payOSCheckout) throw new Error('PAYOS_CHECKOUT_API_UNAVAILABLE');
+      payosController.current = payOSCheckout.usePayOS({
+        RETURN_URL: returnUrl,
+        ELEMENT_ID: 'payos-embedded-form',
+        CHECKOUT_URL: checkoutUrl,
+        embedded: true,
+        // Callbacks only refresh the server state. They never mark an order paid themselves.
+        onSuccess: () => {
+          setPaymentNotice('checking');
+          void ordersApi.get(orderId).then((order) => { setConfirmedOrder(order); recordOrder(order); }).catch(() => {});
+        },
+        onCancel: () => {
+          setPaymentNotice('cancelled');
+          void ordersApi.get(orderId).then((order) => { setConfirmedOrder(order); recordOrder(order); }).catch(() => {});
+        },
+        onExit: () => {},
+      });
+      setPayosWidgetReady(true);
+    }).catch(() => { if (active) setPayosWidgetError(true); });
+    return () => {
+      active = false;
+      try { payosController.current?.exit(); } catch { /* The iframe may already have closed. */ }
+      payosController.current = null;
+    };
+  }, [step, confirmedOrder?.id, confirmedOrder?.paymentStatus, paymentOrder?.payment?.checkoutUrl, paymentOrder?.payment?.payosReturnUrl]);
+
+  useEffect(() => {
     if (!orderExpired || !confirmedOrder || expirySyncOrderId.current === confirmedOrder.id) return;
     expirySyncOrderId.current = confirmedOrder.id;
     let active = true;
@@ -219,6 +316,11 @@ export const CheckoutPage: React.FC = () => {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopiedField(key);
     window.setTimeout(() => setCopiedField(null), 1800);
+  };
+
+  const openPayOSCheckout = () => {
+    setPaymentNotice('');
+    payosController.current?.open();
   };
 
   if (isRestoringOrder) {
@@ -557,12 +659,26 @@ export const CheckoutPage: React.FC = () => {
                 </div>
 
                 {paymentOrder?.payment?.checkoutUrl ? (
-                  <Button asChild variant="accent" size="lg" className="mt-6 w-full">
-                    <a href={paymentOrder.payment.checkoutUrl} target="_blank" rel="noreferrer">
-                      <ExternalLink className="h-4 w-4" />
-                      <span>{t('payment.openPayos')}</span>
-                    </a>
-                  </Button>
+                  <div className="mt-6">
+                    <Button type="button" variant="accent" size="lg" className="w-full" onClick={openPayOSCheckout} disabled={!payosWidgetReady || orderExpired}>
+                      <QrCode className="h-4 w-4" />
+                      <span>{payosWidgetReady ? t('payment.openPayos') : t('payment.loadingPayos')}</span>
+                    </Button>
+                    {payosWidgetError && (
+                      <div role="alert" className="mt-3 border border-[var(--accent)] px-3 py-2 text-sm">
+                        <p>{t('payment.embedLoadError')}</p>
+                        <a className="mt-2 inline-flex items-center gap-1 underline" href={paymentOrder.payment.checkoutUrl} target="_blank" rel="noreferrer">
+                          <ExternalLink className="h-3.5 w-3.5" />{t('payment.openHostedPayos')}
+                        </a>
+                      </div>
+                    )}
+                    {paymentNotice && (
+                      <p role="status" aria-live="polite" className="mt-3 text-center text-xs text-[var(--text-contrast-muted)]">
+                        {paymentNotice === 'checking' ? t('payment.checkingStatus') : t('payment.cancelledNotice')}
+                      </p>
+                    )}
+                    <div id="payos-embedded-form" className="mt-4 min-h-[480px] w-full overflow-hidden rounded-md border border-[var(--border-contrast)]" aria-label="PayOS embedded payment form" />
+                  </div>
                 ) : paymentOrder?.payment?.bank?.qrUrl ? (
                   <div className="mt-6 flex flex-col items-center gap-3 border border-[var(--border-contrast)] p-5 text-center">
                     <img src={paymentOrder.payment.bank.qrUrl} alt={lang === 'vi' ? 'Mã QR thanh toán đơn hàng' : 'Order payment QR code'} className="h-44 w-44 border-2 border-[#F7E4A4] bg-white object-contain p-2.5" />

@@ -269,6 +269,8 @@ export class Payment {
   @Prop({ min: 1, validate: Number.isSafeInteger }) payosOrderCode?: number;
   @Prop({ maxlength: 100 }) paymentLinkId?: string;
   @Prop({ maxlength: 2048 }) checkoutUrl?: string;
+  @Prop({ maxlength: 2048 }) payosReturnUrl?: string;
+  @Prop({ maxlength: 2048 }) payosCancelUrl?: string;
   @Prop() payosLinkLockUntil?: Date;
   @Prop({ maxlength: 64 }) payosLinkOwner?: string;
   @Prop() buyerReportedAt?: Date;

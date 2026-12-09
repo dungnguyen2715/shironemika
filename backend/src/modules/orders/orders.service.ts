@@ -35,6 +35,7 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
     expectedAmount: payment.expectedAmount, amountPaid: payment.amountPaid,
     transferMemo: payment.transferMemo, bank: payment.bankInstructionSnapshot,
     paymentLinkId: payment.paymentLinkId, checkoutUrl: payment.checkoutUrl,
+    payosReturnUrl: payment.payosReturnUrl,
     buyerReportedAt: payment.buyerReportedAt, verifiedAt: payment.verifiedAt, expiredAt: payment.expiredAt,
     ...(includeAdminNotes ? {
       transactionReference: payment.transactionReference,

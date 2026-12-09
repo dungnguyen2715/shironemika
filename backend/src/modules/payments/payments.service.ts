@@ -106,6 +106,13 @@ export class PaymentsService {
       }
 
       const payos = this.getPayosClient();
+      const returnUrl = freshPayment.payosReturnUrl ?? this.buildCheckoutReturnUrl(orderId.toString(), 'return');
+      const cancelUrl = freshPayment.payosCancelUrl ?? this.buildCheckoutReturnUrl(orderId.toString(), 'cancel');
+      const savedReturnUrls = await this.payments.updateOne(
+        { _id: payment._id, payosLinkOwner: owner },
+        { $set: { payosReturnUrl: returnUrl, payosCancelUrl: cancelUrl } },
+      );
+      if (savedReturnUrls.matchedCount !== 1) throw new ServiceUnavailableException('PAYOS_LINK_LOCK_LOST');
       let response = await this.findPayosLink(payos, freshPayment.payosOrderCode!);
       if (!response) {
         try {
@@ -122,8 +129,8 @@ export class PaymentsService {
             buyerEmail: freshOrder.customer.email,
             buyerPhone: freshOrder.customer.phone,
             buyerAddress: `${freshOrder.shippingAddress.addressDetail}, ${freshOrder.shippingAddress.ward}, ${freshOrder.shippingAddress.province}`.slice(0, 255),
-            returnUrl: this.buildCheckoutReturnUrl(orderId.toString(), 'return'),
-            cancelUrl: this.buildCheckoutReturnUrl(orderId.toString(), 'cancel'),
+            returnUrl,
+            cancelUrl,
             expiredAt: Math.floor(freshOrder.expiresAt.getTime() / 1000),
           }, { maxRetries: 0 });
         } catch (createError) {
