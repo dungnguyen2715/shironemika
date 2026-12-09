@@ -71,11 +71,11 @@ stateDiagram-v2
   confirmed --> packing: Mika begins packing
   packing --> shipped: Mika dispatches
   shipped --> completed: delivery finished
-  pending_payment --> cancelled: admin cancels / reservation rule
+  pending_payment --> cancelled: unpaid for 15 minutes / admin cancels
   pending_verification --> cancelled: admin cancels with reason
 ```
 
-Thanh toán có vòng đời riêng: unpaid -> pending_verification -> paid; chỉ Mika đặt paid sau khi ghi số tiền dự kiến/nhận được, người xác minh, thời điểm và mã giao dịch/ghi chú bằng chứng. Sai lệch vẫn chờ xác minh để xử lý thủ công. Xử lý đơn đi theo pending -> confirmed -> packing -> shipped -> completed; hủy đơn là thao tác admin có audit. Các nhãn kết hợp phía trên thể hiện hai dòng trạng thái riêng, không phải một trường duy nhất. Website không xử lý hoàn tiền/đổi trả.
+Thanh toán có vòng đời riêng: unpaid -> pending_verification -> paid; chỉ Mika đặt paid sau khi ghi số tiền dự kiến/nhận được, người xác minh, thời điểm và mã giao dịch/ghi chú bằng chứng. Đơn unpaid tự hủy sau 15 phút và hoàn tồn kho; thao tác thêm vào giỏ không khởi chạy thời hạn. Sai lệch vẫn chờ xác minh để xử lý thủ công. Xử lý đơn đi theo pending -> confirmed -> packing -> shipped -> completed; hủy đơn quản trị và hủy tự động đều được lưu trong lịch sử đơn. Các nhãn kết hợp phía trên thể hiện hai dòng trạng thái riêng, không phải một trường duy nhất. Website không xử lý hoàn tiền/đổi trả.
 
 ## Thông báo email
 

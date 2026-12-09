@@ -30,6 +30,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'common.add': 'Thêm mới',
     'common.back': 'Quay lại',
     'common.copied': 'Đã sao chép',
+    'common.retry': 'Thử lại',
     'common.placeholderNote': 'Hình minh họa mock cho bản mẫu — Sẽ thay bằng artwork chính thức từ Mika',
 
     // Landing Page
@@ -196,6 +197,11 @@ export const translations: Record<Language, Record<string, string>> = {
     'checkout.selectProvince': 'Chọn Tỉnh / Thành phố',
     'checkout.ward': 'Phường / Xã',
     'checkout.selectWard': 'Chọn Phường / Xã',
+    'checkout.loadingAddresses': 'Đang tải danh sách địa chỉ…',
+    'checkout.addressLoadError': 'Không tải được địa chỉ. Hãy kiểm tra kết nối và thử lại.',
+    'checkout.addressUsingCache': 'Đang dùng danh sách địa chỉ đã lưu trên thiết bị.',
+    'checkout.addressAttribution': 'Nguồn dữ liệu địa giới hành chính:',
+    'checkout.orderDeadlineInfo': 'Sau khi gửi thông tin và tạo đơn, bạn có 15 phút để thanh toán. Sản phẩm trong giỏ chưa bị giữ tồn kho.',
     'checkout.address': 'Địa chỉ chi tiết',
     'checkout.addressPlaceholder': 'Số nhà, tên đường, tòa nhà...',
     'checkout.deliveryMethod': 'Phương thức giao hàng',
@@ -218,6 +224,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'payment.memo': 'Nội dung chuyển khoản',
     'payment.qrCaption': 'Mã QR thanh toán mô phỏng (đã nhúng sẵn số tiền)',
     'payment.confirmBtn': 'Tôi đã hoàn tất chuyển khoản',
+    'payment.timeLeft': 'Thời gian thanh toán còn:',
+    'payment.expiredMessage': 'Đã hết 15 phút thanh toán. Đơn hàng đã được hủy và tồn kho được hoàn lại. Bạn có thể quay lại cửa hàng để đặt đơn mới.',
     'payment.backToEdit': 'Sửa thông tin giao hàng',
     'payment.policyNote': 'Lưu ý: Đơn hàng không hỗ trợ tự hủy hoặc hoàn tiền trực tiếp trên web sau khi chuyển khoản. Mọi hỗ trợ vui lòng liên hệ trực tiếp Mika.',
 
@@ -291,6 +299,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'common.add': 'Add new',
     'common.back': 'Back',
     'common.copied': 'Copied',
+    'common.retry': 'Retry',
     'common.placeholderNote': 'Mock prototype illustration — Official artwork will be provided by Mika',
 
     // Landing Page
@@ -457,6 +466,11 @@ export const translations: Record<Language, Record<string, string>> = {
     'checkout.selectProvince': 'Select Province / City',
     'checkout.ward': 'Ward / Commune',
     'checkout.selectWard': 'Select Ward / Commune',
+    'checkout.loadingAddresses': 'Loading address list…',
+    'checkout.addressLoadError': 'Could not load addresses. Check your connection and try again.',
+    'checkout.addressUsingCache': 'Using the address list saved on this device.',
+    'checkout.addressAttribution': 'Administrative address data:',
+    'checkout.orderDeadlineInfo': 'After you submit your details and create the order, you have 15 minutes to pay. Items in your cart are not reserved.',
     'checkout.address': 'Detailed Street Address',
     'checkout.addressPlaceholder': 'House number, street name, apartment...',
     'checkout.deliveryMethod': 'Delivery Method',
@@ -479,6 +493,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'payment.memo': 'Transfer Memo',
     'payment.qrCaption': 'Mock Payment QR Code (pre-filled order total)',
     'payment.confirmBtn': 'I Have Completed the Transfer',
+    'payment.timeLeft': 'Time left to pay:',
+    'payment.expiredMessage': 'The 15-minute payment window has ended. The order was cancelled and its stock returned. You can go back to the shop to place a new order.',
     'payment.backToEdit': 'Edit Shipping Details',
     'payment.policyNote': 'Note: Orders cannot be cancelled or refunded directly on the website after transfer. Please contact Mika directly for assistance.',
 

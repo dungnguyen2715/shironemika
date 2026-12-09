@@ -17,6 +17,7 @@ export interface CheckoutOrder extends Omit<Order, 'customerName' | 'email' | 'p
     status: Order['paymentStatus'];
     expectedAmount: number;
     transferMemo: string;
+    expiredAt?: string;
     bank: { bankName: string; bankBin: string; accountNumber: string; accountName: string; qrUrl: string };
   };
 }

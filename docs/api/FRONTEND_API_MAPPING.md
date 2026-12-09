@@ -71,9 +71,11 @@ Header yêu cầu: Idempotency-Key là UUID ngẫu nhiên tạo một lần cho 
       }
     }
 
-Máy chủ bỏ qua tổng tiền/giá không được phép (DTO nghiêm ngặt sẽ từ chối chúng), tự tính giá mỗi sản phẩm sau giảm giá và tổng phụ, tạo snapshot bất biến, đồng thời trừ tồn kho trong một giao dịch. Phản hồi có `{ data: { id, orderNumber, fulfillmentStatus: "pending", payment: { status: "unpaid", expectedAmount, transferMemo, bank: { bankName, bankBin, accountNumber, accountName, qrUrl } }, items, subtotal, currency } }`. Khách được cấp cookie HttpOnly giới hạn theo đơn; quyền thành viên lấy từ phiên đăng nhập. Không hiển thị hướng dẫn thanh toán nếu chưa có cấu hình ngân hàng thật.
+Máy chủ bỏ qua tổng tiền/giá không được phép (DTO nghiêm ngặt sẽ từ chối chúng), tự tính giá mỗi sản phẩm sau giảm giá và tổng phụ, tạo snapshot bất biến, đồng thời trừ tồn kho trong một giao dịch. Phản hồi có `expiresAt` do máy chủ đặt sau 15 phút cùng payment instructions. FE hiển thị đồng hồ đếm ngược; nếu đơn vẫn unpaid khi hết hạn, BE hủy đơn và hoàn tồn trong giao dịch. Báo chuyển khoản trước hạn chuyển đơn sang pending verification để Mika đối soát. Khách được cấp cookie HttpOnly giới hạn theo đơn; quyền thành viên lấy từ phiên đăng nhập. Không hiển thị hướng dẫn thanh toán nếu chưa có cấu hình ngân hàng thật.
 
-Prototype hiện hiển thị bước QR trước khi tạo đơn; khi tích hợp, hãy tạo đơn ngay từ thao tác “Tiếp tục đến QR” trên biểu mẫu để có mã tham chiếu/số tiền riêng do máy chủ tạo. Nút cuối “Tôi đã chuyển khoản” sẽ gọi endpoint gửi báo cáo thanh toán.
+Form địa chỉ tải danh sách 34 tỉnh/thành từ `diachiviet.com/api/v1/tinh.json`; sau khi chọn tỉnh, FE tải danh sách phường/xã tương ứng từ `xa/{slug}.json`. Tên đơn vị được gửi và lưu trong snapshot địa chỉ đơn hàng; danh sách đã tải được cache trong trình duyệt và có ghi nguồn CC BY 4.0 cạnh trường chọn.
+
+Đồng hồ bắt đầu khi khách gửi thông tin và backend tạo đơn. Thêm hàng vào giỏ chỉ lưu giỏ cục bộ, không tạo đơn, giữ tồn hay bắt đầu hạn 15 phút.
 
 ### 6. Trạng thái thanh toán / khách tự báo
 

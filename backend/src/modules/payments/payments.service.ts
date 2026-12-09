@@ -76,20 +76,36 @@ export class PaymentsService {
     if (payment.status === 'paid' || payment.status === 'pending_verification') {
       return { data: this.paymentDto(payment) };
     }
+    if (payment.expiredAt || order.fulfillmentStatus !== 'pending' || (order.expiresAt && order.expiresAt <= new Date())) {
+      throw new ConflictException('ORDER_EXPIRED');
+    }
+    let expired = false;
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
-        await this.payments.updateOne(
-          { _id: payment._id, status: 'unpaid' },
-          {
-            $set: { status: 'pending_verification', buyerReportedAt: new Date() },
-            $push: { history: { status: 'pending_verification', ...(actor ? { actorId: new Types.ObjectId(actor.id) } : {}), note: 'Buyer reported transfer submitted; manual check required.' } },
-          },
-          { session },
-        );
+        expired = false;
+        const currentOrder = await this.orders.findById(order._id).session(session);
+        const currentPayment = await this.payments.findById(payment._id).session(session);
+        if (!currentOrder || !currentPayment) throw new NotFoundException('NOT_FOUND');
+        if (currentPayment.status === 'paid' || currentPayment.status === 'pending_verification') return;
+        if (currentPayment.expiredAt || currentOrder.fulfillmentStatus !== 'pending' || (currentOrder.expiresAt && currentOrder.expiresAt <= new Date())) {
+          expired = true;
+          return;
+        }
+        currentPayment.status = 'pending_verification';
+        currentPayment.buyerReportedAt = new Date();
+        currentPayment.history.push({
+          status: 'pending_verification',
+          ...(actor ? { actorId: new Types.ObjectId(actor.id) } : {}),
+          note: 'Buyer reported transfer submitted; manual check required.',
+          at: new Date(),
+        });
+        await currentPayment.save({ session });
       });
     } finally { await session.endSession(); }
+    if (expired) throw new ConflictException('ORDER_EXPIRED');
     const updated = await this.payments.findById(payment._id).lean();
+    if (!updated || updated.expiredAt) throw new ConflictException('ORDER_EXPIRED');
     return { data: this.paymentDto(updated as unknown as Payment) };
   }
 
@@ -173,6 +189,7 @@ export class PaymentsService {
       transferMemo: item.transferMemo,
       bank: item.bankInstructionSnapshot,
       buyerReportedAt: item.buyerReportedAt,
+      expiredAt: item.expiredAt,
       verifiedAt: item.verifiedAt,
       ...(includeInternalDetails ? {
         transactionReference: item.transactionReference,

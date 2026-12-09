@@ -4,6 +4,7 @@ export interface ApiOrder {
   id: string;
   orderNumber: string;
   createdAt: string;
+  expiresAt?: string;
   isGuest?: boolean;
   userId?: string;
   customer: { name: string; email: string; phone: string };
@@ -35,6 +36,7 @@ export function toOrder(value: ApiOrder): Order {
     id: value.id,
     orderNumber: value.orderNumber,
     createdAt: value.createdAt,
+    expiresAt: value.expiresAt,
     isGuest: value.isGuest ?? !value.userId,
     customerId: value.userId,
     customerName: value.customer.name,

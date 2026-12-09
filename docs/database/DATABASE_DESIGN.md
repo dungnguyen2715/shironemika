@@ -32,6 +32,8 @@ Không tạo carts, categories, variants, discounts, media_assets hoặc collect
 
 Checkout phải kiểm tra/trừ tồn từng sản phẩm và tạo order, payment, notification outbox trong một thao tác nguyên tử. Dùng MongoDB transaction và điều kiện stock >= quantity; transaction hủy nếu thiếu hàng, sản phẩm ngừng hoạt động hoặc không đủ tồn. Cần replica set, kể cả môi trường phát triển. Hủy đơn admin có hoàn tồn phải chuyển trạng thái đơn và hoàn từng dòng đủ điều kiện trong cùng transaction, chỉ một lần. Mika điều chỉnh tồn bằng $inc nguyên tử và ghi audit_logs.
 
+Mỗi đơn mới có hạn thanh toán 15 phút do server tính. Nếu vẫn unpaid, worker backend cập nhật payment marker, chuyển order sang cancelled và hoàn từng dòng tồn kho trong cùng transaction. Báo chuyển khoản trước hạn chuyển payment sang pending_verification nên không tự hết hạn khi Mika đang đối soát. Thêm sản phẩm vào giỏ không tạo order và không giữ tồn.
+
 Không nhận tạm tính từ trình duyệt. Đọc giá/giảm giá sản phẩm trong transaction checkout rồi lưu vào dòng hàng của đơn. Số tiền dự kiến thanh toán bằng tạm tính sản phẩm; phí giao hàng được thỏa thuận riêng và không tính theo bản mô tả.
 
 ## Tiền tệ và thời gian

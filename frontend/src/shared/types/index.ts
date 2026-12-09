@@ -128,6 +128,7 @@ export interface Order {
   id: string;
   orderNumber: string;
   createdAt: string;
+  expiresAt?: string;
   customerId?: string;
   isGuest: boolean;
   customerName: string;

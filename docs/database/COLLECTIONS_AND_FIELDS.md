@@ -83,8 +83,9 @@ Không định nghĩa biến thể hoặc tài liệu category; sản phẩm hi�
 | `subtotal` | integer VND | Có | Tổng số nguyên VND của các dòng hàng bất biến; không gồm phí giao hàng. |
 | `currency` | string | Có | VND. |
 | fulfillmentStatus | enum | Có | pending, confirmed, packing, shipped, completed hoặc cancelled. |
-| `statusHistory[]` | embedded event | Có | Event nhúng gồm from, to, actorId, reason, at; chỉ thêm, không sửa. |
-| `cancelledAt` | Date | Không | Đặt khi admin hủy hợp lệ và hoàn tồn kho. |
+| `statusHistory[]` | embedded event | Có | Event nhúng gồm from, to, actorId tùy chọn với thao tác hệ thống, reason, at; chỉ thêm, không sửa. |
+| `expiresAt` | Date | Không | Đơn mới có hạn 15 phút tính từ lúc tạo; nếu vẫn unpaid, backend hủy và hoàn tồn nguyên tử. Optional để tương thích đơn cũ. |
+| `cancelledAt` | Date | Không | Đặt khi admin hủy hợp lệ hoặc đơn unpaid hết hạn; hoàn tồn trong cùng transaction. |
 | `createdAt`, `updatedAt` | Date | Có | UTC. |
 
 ## payments (thanh toán)
@@ -99,6 +100,7 @@ Không định nghĩa biến thể hoặc tài liệu category; sản phẩm hi�
 | `transferMemo` | string | Có | Mã tham chiếu duy nhất do server tạo, đưa vào QR/hướng dẫn. |
 | `bankInstructionSnapshot` | embedded object | Có | Object nhúng gồm tên ngân hàng hiển thị, số tài khoản/tên chủ tài khoản và QR URL đã cấu hình; giá trị thật quản lý qua môi trường và phải xác nhận. |
 | `buyerReportedAt` | Date | Không | Thời điểm khách báo đã chuyển; không phải bằng chứng thanh toán. |
+| `expiredAt` | Date | Không | Thời điểm cửa sổ thanh toán kết thúc và đơn unpaid bị hủy; dùng để ngăn khách báo chuyển khoản sau hạn. |
 | `verifiedBy` | ObjectId ref users | Không | ObjectId tham chiếu users, chỉ admin. |
 | `verifiedAt` | Date | Không | Chỉ đặt khi admin xác minh payment là paid. |
 | `transactionReference` | string | Không | Mã giao dịch ngân hàng Mika ghi nhận. |

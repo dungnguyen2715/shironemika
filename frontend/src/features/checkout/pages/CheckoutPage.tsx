@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, CheckCircle2, Copy, QrCode, Truck } from 'lucide-react';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
@@ -10,13 +10,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useApp } from '@/shared/context/AppContext';
+import { ApiError } from '@/shared/api/client';
 import { ordersApi, type CheckoutOrder } from '@/shared/api/orders';
 import type { Order } from '@/shared/types';
 import { formatVND, getEffectivePrice, pickText } from '@/shared/utils/format';
+import { getCachedProvinces, getCachedWards, loadProvinces, loadWards, type ProvinceOption, type WardOption } from '@/shared/api/vietnamLocations';
 
 type CheckoutStep = 'form' | 'payment' | 'confirmed';
+
+function formatCountdown(totalSeconds: number): string {
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
 
 export const CheckoutPage: React.FC = () => {
   const { cart, products, cartSubtotal, currentUser, recordOrder, reportOrderTransfer, clearCart, lang, t } = useApp();
@@ -25,8 +34,17 @@ export const CheckoutPage: React.FC = () => {
   const [fullName, setFullName] = useState(currentUser?.name ?? '');
   const [phone, setPhone] = useState(currentUser?.phone ?? '');
   const [email, setEmail] = useState(currentUser?.email ?? '');
-  const [province, setProvince] = useState('');
-  const [ward, setWard] = useState('');
+  const [provinceCode, setProvinceCode] = useState('');
+  const [wardCode, setWardCode] = useState('');
+  const [provinces, setProvinces] = useState<ProvinceOption[]>(getCachedProvinces);
+  const [wards, setWards] = useState<WardOption[]>([]);
+  const [provinceLoading, setProvinceLoading] = useState(true);
+  const [wardLoading, setWardLoading] = useState(false);
+  const [provinceError, setProvinceError] = useState(false);
+  const [wardError, setWardError] = useState(false);
+  const [usingCachedProvinces, setUsingCachedProvinces] = useState(false);
+  const [usingCachedWards, setUsingCachedWards] = useState(false);
+  const [addressRetry, setAddressRetry] = useState(0);
   const [addressDetail, setAddressDetail] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState<'standard'>('standard');
   const [formError, setFormError] = useState('');
@@ -34,14 +52,76 @@ export const CheckoutPage: React.FC = () => {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<CheckoutOrder | null>(null);
+  const [clockNow, setClockNow] = useState(Date.now());
   const idempotencyKey = useRef(crypto.randomUUID());
   const guestOrderKey = useRef(Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
+  const expirySyncOrderId = useRef<string | null>(null);
+  const selectedProvince = provinces.find((item) => item.code === provinceCode);
+  const selectedWard = wards.find((item) => item.code === wardCode);
+  const province = selectedProvince?.name ?? '';
+  const ward = selectedWard?.name ?? '';
+  const expiresAtMs = paymentOrder?.expiresAt ? Date.parse(paymentOrder.expiresAt) : Number.NaN;
+  const remainingSeconds = Number.isFinite(expiresAtMs) ? Math.max(0, Math.ceil((expiresAtMs - clockNow) / 1000)) : null;
+  const orderExpired = step === 'payment' && confirmedOrder?.paymentStatus === 'unpaid' && remainingSeconds === 0;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setProvinceLoading(true);
+    setProvinceError(false);
+    void loadProvinces(controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      setProvinces(result.items);
+      setUsingCachedProvinces(result.usedCache);
+    }).catch(() => { if (!controller.signal.aborted) setProvinceError(true); })
+      .finally(() => { if (!controller.signal.aborted) setProvinceLoading(false); });
+    return () => controller.abort();
+  }, [addressRetry]);
+
+  useEffect(() => {
+    setWards([]);
+    setWardCode('');
+    setWardError(false);
+    setUsingCachedWards(false);
+    if (!selectedProvince?.slug) {
+      setWardLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setWards(getCachedWards(selectedProvince.slug));
+    setWardLoading(true);
+    void loadWards(selectedProvince.slug, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      setWards(result.items);
+      setUsingCachedWards(result.usedCache);
+    }).catch(() => { if (!controller.signal.aborted) setWardError(true); })
+      .finally(() => { if (!controller.signal.aborted) setWardLoading(false); });
+    return () => controller.abort();
+  }, [selectedProvince?.slug, addressRetry]);
+
+  useEffect(() => {
+    if (step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || !Number.isFinite(expiresAtMs)) return;
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [step, confirmedOrder?.paymentStatus, expiresAtMs]);
+
+  useEffect(() => {
+    if (!orderExpired || !confirmedOrder || expirySyncOrderId.current === confirmedOrder.id) return;
+    expirySyncOrderId.current = confirmedOrder.id;
+    let active = true;
+    void ordersApi.get(confirmedOrder.id).then((order) => {
+      if (active) {
+        setConfirmedOrder(order);
+        recordOrder(order);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [orderExpired, confirmedOrder?.id]);
 
   const handleProceedToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
-    if (!fullName.trim() || !phone.trim() || !email.trim() || !province || !ward || !addressDetail.trim()) {
+    if (!fullName.trim() || !phone.trim() || !email.trim() || !selectedProvince || !selectedWard || !addressDetail.trim()) {
       setFormError(t('checkout.errRequired'));
       return;
     }
@@ -64,6 +144,8 @@ export const CheckoutPage: React.FC = () => {
       }, idempotencyKey.current, currentUser ? undefined : guestOrderKey.current);
       setPaymentOrder(result.raw);
       setConfirmedOrder(result.order);
+      expirySyncOrderId.current = null;
+      setClockNow(Date.now());
       recordOrder(result.order);
       clearCart();
       setStep('payment');
@@ -80,7 +162,14 @@ export const CheckoutPage: React.FC = () => {
       setConfirmedOrder(order);
       setStep('confirmed');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (error) { setFormError(error instanceof Error ? error.message : 'Could not report the transfer.'); }
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'ORDER_EXPIRED') {
+        setFormError('');
+        setClockNow(Number.isFinite(expiresAtMs) ? expiresAtMs : Date.now());
+      } else {
+        setFormError(error instanceof Error ? error.message : 'Could not report the transfer.');
+      }
+    }
     finally { setIsSubmitting(false); }
   };
 
@@ -146,6 +235,7 @@ export const CheckoutPage: React.FC = () => {
             <form onSubmit={handleProceedToPayment} noValidate className="space-y-6 lg:col-span-7">
               <div className="border-l-4 border-[var(--accent)] bg-[var(--bg-contrast)] px-4 py-3 text-xs font-medium text-[var(--text-contrast)]">
                 {t('checkout.guestNotice')}
+                <span className="mt-1 block font-normal text-[var(--text-contrast-muted)]">{t('checkout.orderDeadlineInfo')}</span>
               </div>
 
               <h1 className="font-display text-3xl font-semibold">{t('checkout.title')}</h1>
@@ -220,16 +310,42 @@ export const CheckoutPage: React.FC = () => {
                   <Label htmlFor="chk-province" className="mb-1.5">
                     {t('checkout.province')} *
                   </Label>
-                  <Input id="chk-province" required autoComplete="address-level1" value={province} onChange={(e) => setProvince(e.target.value)} placeholder={t('checkout.selectProvince')} />
+                  <Select value={provinceCode} onValueChange={(value) => { setProvinceCode(value); setWardCode(''); setWards([]); }}>
+                    <SelectTrigger id="chk-province" aria-label={t('checkout.province')} disabled={provinces.length === 0}>
+                      <SelectValue placeholder={provinceLoading ? t('checkout.loadingAddresses') : t('checkout.selectProvince')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {provinces.map((item) => <SelectItem key={item.code} value={item.code}>{item.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
                   <Label htmlFor="chk-ward" className="mb-1.5">
                     {t('checkout.ward')} *
                   </Label>
-                  <Input id="chk-ward" required autoComplete="address-level2" value={ward} onChange={(e) => setWard(e.target.value)} placeholder={t('checkout.selectWard')} />
+                  <Select value={wardCode} onValueChange={setWardCode} disabled={!selectedProvince || wards.length === 0}>
+                    <SelectTrigger id="chk-ward" aria-label={t('checkout.ward')}>
+                      <SelectValue placeholder={wardLoading ? t('checkout.loadingAddresses') : t('checkout.selectWard')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {wards.map((item) => <SelectItem key={item.code} value={item.code}>{item.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
+              {(provinceError || wardError) && (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                  <span>{t('checkout.addressLoadError')}</span>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setAddressRetry((value) => value + 1)}>{t('common.retry')}</Button>
+                </div>
+              )}
+              {(usingCachedProvinces || usingCachedWards) && !provinceError && !wardError && (
+                <p className="text-xs text-[var(--text-muted)]">{t('checkout.addressUsingCache')}</p>
+              )}
+              <p className="text-[10px] text-[var(--text-soft)]">
+                {t('checkout.addressAttribution')} <a className="underline" href="https://diachiviet.com/api-tinh-thanh/" target="_blank" rel="noreferrer">Địa Chỉ Việt</a> · CC BY 4.0
+              </p>
 
               <div>
                 <Label htmlFor="chk-address" className="mb-1.5">
@@ -341,11 +457,25 @@ export const CheckoutPage: React.FC = () => {
             <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
               {t('payment.title')}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-contrast-muted)]">
-              {t('payment.subtitle')}
-            </p>
+            {orderExpired ? (
+              <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="alert">
+                <p className="text-sm leading-relaxed">{t('payment.expiredMessage')}</p>
+                <Button asChild variant="accent" className="mt-4">
+                  <Link to="/shop">{t('confirm.backToShop')}</Link>
+                </Button>
+              </div>
+            ) : (
+              <>
+                {remainingSeconds !== null && (
+                  <div className="mt-4 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] px-4 py-3 text-sm" role="status" aria-live="polite">
+                    {t('payment.timeLeft')} <strong className="ml-1 font-mono text-[var(--text-contrast-accent)]">{formatCountdown(remainingSeconds)}</strong>
+                  </div>
+                )}
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-contrast-muted)]">
+                  {t('payment.subtitle')}
+                </p>
 
-            <div className="mt-8 grid items-center gap-8 border-y border-[var(--border-contrast)] py-8 md:grid-cols-12">
+                <div className="mt-8 grid items-center gap-8 border-y border-[var(--border-contrast)] py-8 md:grid-cols-12">
               <div className="flex flex-col items-center md:col-span-5">
                 {paymentOrder?.payment.bank.qrUrl ? <img src={paymentOrder.payment.bank.qrUrl} alt={lang === 'vi' ? 'Mã QR thanh toán đơn hàng' : 'Order payment QR code'} className="h-44 w-44 border-2 border-[#F7E4A4] bg-[#F0F5FF] object-contain p-2.5" /> : <div className="flex h-44 w-44 items-center justify-center border-2 border-dashed border-[#F7E4A4] p-4 text-center text-xs text-[var(--text-contrast-muted)]">{lang === 'vi' ? 'Máy chủ chưa cung cấp mã QR.' : 'The server has not provided a QR code.'}</div>}
                 <span className="mt-3 text-center text-[11px] text-[var(--text-contrast-muted)]">{lang === 'vi' ? 'Mã QR do máy chủ thanh toán cung cấp' : 'Payment QR provided by the server'}</span>
@@ -388,33 +518,35 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+                </div>
 
-            <p className="mt-5 text-xs leading-relaxed text-[var(--text-contrast-muted)]">
-              {t('payment.policyNote')}
-            </p>
-            {formError && <p role="alert" className="mt-4 border border-[var(--accent)] px-3 py-2 text-sm">{formError}</p>}
+                <p className="mt-5 text-xs leading-relaxed text-[var(--text-contrast-muted)]">
+                  {t('payment.policyNote')}
+                </p>
+                {formError && <p role="alert" className="mt-4 border border-[var(--accent)] px-3 py-2 text-sm">{formError}</p>}
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Button
-                type="button"
-                variant="accent"
-                size="lg"
-                onClick={() => void handleConfirmPayment()}
-                className="flex-1"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (lang === 'vi' ? 'Đang gửi xác nhận…' : 'Submitting…') : t('payment.confirmBtn')}
-              </Button>
-              <Button
-                type="button"
-                variant="contrastOutline"
-                size="lg"
-                disabled
-              >
-                {lang === 'vi' ? 'Thông tin đã gắn với đơn hàng' : 'Details are attached to this order'}
-              </Button>
-            </div>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  <Button
+                    type="button"
+                    variant="accent"
+                    size="lg"
+                    onClick={() => void handleConfirmPayment()}
+                    className="flex-1"
+                    disabled={isSubmitting || orderExpired}
+                  >
+                    {isSubmitting ? (lang === 'vi' ? 'Đang gửi xác nhận…' : 'Submitting…') : t('payment.confirmBtn')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="contrastOutline"
+                    size="lg"
+                    disabled
+                  >
+                    {lang === 'vi' ? 'Thông tin đã gắn với đơn hàng' : 'Details are attached to this order'}
+                  </Button>
+                </div>
+              </>
+            )}
           </Card>
         )}
 

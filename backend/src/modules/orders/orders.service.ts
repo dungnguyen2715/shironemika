@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
@@ -16,6 +16,8 @@ type OrderWithId = Order & { _id: Types.ObjectId; createdAt?: Date; updatedAt?: 
 type PaymentWithId = Payment & { _id: Types.ObjectId };
 type CustomerRow = { _id: Types.ObjectId; name: string; email: string; phone?: string; createdAt?: Date; lastOrderAt?: Date; role?: string };
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const UNPAID_ORDER_WINDOW_MS = 15 * 60 * 1000;
+const EXPIRATION_SWEEP_INTERVAL_MS = 5 * 1000;
 const equalHash = (left: string, right: string) => {
   const a = Buffer.from(left); const b = Buffer.from(right);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -32,7 +34,7 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
     id: payment._id.toString(), status: payment.status, method: payment.method,
     expectedAmount: payment.expectedAmount, amountPaid: payment.amountPaid,
     transferMemo: payment.transferMemo, bank: payment.bankInstructionSnapshot,
-    buyerReportedAt: payment.buyerReportedAt, verifiedAt: payment.verifiedAt,
+    buyerReportedAt: payment.buyerReportedAt, verifiedAt: payment.verifiedAt, expiredAt: payment.expiredAt,
     ...(includeAdminNotes ? {
       transactionReference: payment.transactionReference,
       verificationNote: payment.verificationNote,
@@ -43,7 +45,11 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
 }
 
 @Injectable()
-export class OrdersService {
+export class OrdersService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(OrdersService.name);
+  private expirationTimer?: NodeJS.Timeout;
+  private expirationSweepRunning = false;
+
   constructor(
     @InjectModel(Order.name) private readonly orders: Model<Order>,
     @InjectModel(GuestCustomer.name) private readonly guestCustomers: Model<GuestCustomer>,
@@ -56,6 +62,16 @@ export class OrdersService {
     private readonly notificationService: NotificationsService,
     private readonly config: ConfigService,
   ) {}
+
+  onModuleInit(): void {
+    this.expirationTimer = setInterval(() => { void this.expireUnpaidOrders(); }, EXPIRATION_SWEEP_INTERVAL_MS);
+    this.expirationTimer.unref();
+    void this.expireUnpaidOrders();
+  }
+
+  onModuleDestroy(): void {
+    if (this.expirationTimer) clearInterval(this.expirationTimer);
+  }
 
   async checkout(input: CheckoutDto, idempotencyKey: string | undefined, guestKey: string | undefined, actor: RequestActor | undefined, response: import('express').Response) {
     if (!idempotencyKey || !/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('IDEMPOTENCY_KEY_REQUIRED');
@@ -133,6 +149,7 @@ export class OrdersService {
           subtotal,
           currency: 'VND',
           fulfillmentStatus: 'pending',
+          expiresAt: new Date(Date.now() + UNPAID_ORDER_WINDOW_MS),
           statusHistory: [],
         }], { session });
         await this.paymentService.createPayment(order._id, subtotal, memo, session, bankInstruction);
@@ -162,9 +179,75 @@ export class OrdersService {
   }
 
   async getForActor(id: string, actor: RequestActor | undefined, request: AuthenticatedRequest) {
-    const order = await this.findScopedOrder(id, actor, request);
+    let order = await this.findScopedOrder(id, actor, request);
+    if (order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt <= new Date()) {
+      await this.expireUnpaidOrder(order._id, new Date());
+      order = await this.findScopedOrder(id, actor, request);
+    }
     const payment = await this.payments.findOne({ orderId: order._id }).lean() as unknown as PaymentWithId | null;
     return { data: orderDto(order, payment, actor?.role === 'admin') };
+  }
+
+  private async expireUnpaidOrders(): Promise<void> {
+    if (this.expirationSweepRunning) return;
+    this.expirationSweepRunning = true;
+    try {
+      const now = new Date();
+      const candidates = await this.orders.find({ fulfillmentStatus: 'pending', expiresAt: { $lte: now } })
+        .select('_id').sort({ expiresAt: 1 }).limit(100).lean();
+      for (const candidate of candidates) await this.expireUnpaidOrder(candidate._id as Types.ObjectId, now);
+    } catch (error) {
+      this.logger.error('Could not expire unpaid orders', error instanceof Error ? error.stack : undefined);
+    } finally {
+      this.expirationSweepRunning = false;
+    }
+  }
+
+  private async expireUnpaidOrder(orderId: Types.ObjectId, now: Date): Promise<boolean> {
+    const session = await this.connection.startSession();
+    let expired = false;
+    try {
+      await session.withTransaction(async () => {
+        expired = false;
+        const order = await this.orders.findOne({
+          _id: orderId,
+          fulfillmentStatus: 'pending',
+          expiresAt: { $lte: now },
+        }).session(session);
+        if (!order) return;
+        const payment = await this.payments.findOne({
+          orderId: order._id,
+          status: 'unpaid',
+          expiredAt: { $exists: false },
+        }).session(session);
+        if (!payment) return;
+
+        payment.expiredAt = now;
+        payment.history.push({
+          status: 'unpaid',
+          note: 'Payment window expired after 15 minutes; order cancelled and reserved stock released.',
+          at: now,
+        });
+        await payment.save({ session });
+
+        order.fulfillmentStatus = 'cancelled';
+        order.cancelledAt = now;
+        order.statusHistory.push({
+          from: 'pending',
+          to: 'cancelled',
+          reason: 'Order expired 15 minutes after creation; reserved inventory released.',
+          at: now,
+        });
+        for (const line of order.items) {
+          await this.products.updateOne({ _id: line.productId }, { $inc: { stock: line.quantity } }, { session });
+        }
+        await order.save({ session });
+        expired = true;
+      });
+    } finally {
+      await session.endSession();
+    }
+    return expired;
   }
 
   async listMine(actor: RequestActor, query: PaginationQuery) {

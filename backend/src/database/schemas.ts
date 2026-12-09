@@ -202,7 +202,7 @@ export const ShippingAddressSchema = SchemaFactory.createForClass(ShippingAddres
 export class OrderStatusEvent {
   @Prop({ type: String, enum: ['pending', 'confirmed', 'packing', 'shipped', 'completed', 'cancelled'] }) from?: 'pending' | 'confirmed' | 'packing' | 'shipped' | 'completed' | 'cancelled';
   @Prop({ enum: ['pending', 'confirmed', 'packing', 'shipped', 'completed', 'cancelled'], required: true }) to!: 'pending' | 'confirmed' | 'packing' | 'shipped' | 'completed' | 'cancelled';
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: User.name, required: true }) actorId!: Types.ObjectId;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: User.name }) actorId?: Types.ObjectId;
   @Prop({ required: true, maxlength: 500 }) reason!: string;
   @Prop({ required: true, default: () => new Date() }) at!: Date;
 }
@@ -225,11 +225,13 @@ export class Order {
   @Prop({ enum: ['VND'], default: 'VND', required: true }) currency!: 'VND';
   @Prop({ enum: ['pending', 'confirmed', 'packing', 'shipped', 'completed', 'cancelled'], default: 'pending', required: true, index: true }) fulfillmentStatus!: 'pending' | 'confirmed' | 'packing' | 'shipped' | 'completed' | 'cancelled';
   @Prop({ type: [OrderStatusEventSchema], default: [] }) statusHistory!: OrderStatusEvent[];
+  @Prop() expiresAt?: Date;
   @Prop() cancelledAt?: Date;
 }
 export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.index({ userId: 1, createdAt: -1, _id: -1 });
 OrderSchema.index({ fulfillmentStatus: 1, createdAt: -1, _id: -1 });
+OrderSchema.index({ fulfillmentStatus: 1, expiresAt: 1 });
 OrderSchema.index({ 'customer.email': 1, createdAt: -1 });
 
 @Schema({ _id: false })
@@ -265,6 +267,7 @@ export class Payment {
   @Prop({ required: true, unique: true }) transferMemo!: string;
   @Prop({ type: BankInstructionSnapshotSchema, required: true }) bankInstructionSnapshot!: BankInstructionSnapshot;
   @Prop() buyerReportedAt?: Date;
+  @Prop() expiredAt?: Date;
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: User.name }) verifiedBy?: Types.ObjectId;
   @Prop() verifiedAt?: Date;
   @Prop({ maxlength: 160 }) transactionReference?: string;
