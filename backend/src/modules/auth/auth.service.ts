@@ -162,6 +162,10 @@ export class AuthService {
         }
       }
       if (user.status !== 'active') throw new UnauthorizedException('ACCOUNT_DISABLED');
+      if (adminEmails.includes(email) && user.role !== 'admin') {
+        user.role = 'admin';
+        await user.save();
+      }
       await this.issueSession(user, response);
       return this.safeUser(user);
     } finally {

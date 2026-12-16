@@ -327,6 +327,9 @@ export class PaymentsService {
 
     const payment = await this.payments.findOne({ orderId: order._id });
     if (!payment) throw new NotFoundException('NOT_FOUND');
+    if (payment.method === 'payos' || payment.method === 'payos_qr') {
+      throw new ConflictException('PAYMENT_PROVIDER_WEBHOOK_REQUIRED');
+    }
     if (payment.status === 'paid' || payment.status === 'pending_verification') {
       return { data: this.paymentDto(payment) };
     }
@@ -351,7 +354,7 @@ export class PaymentsService {
         currentPayment.history.push({
           status: 'pending_verification',
           ...(actor ? { actorId: new Types.ObjectId(actor.id) } : {}),
-          note: 'Buyer reported PayOS payment completed; manual check required.',
+          note: 'Buyer reported a bank transfer; manual check required.',
           at: new Date(),
         });
         await currentPayment.save({ session });
@@ -380,6 +383,13 @@ export class PaymentsService {
           throw new ConflictException('PAYMENT_ALREADY_VERIFIED');
         }
         if (payment.status !== 'pending_verification') throw new ConflictException('PAYMENT_NOT_REPORTED');
+        if (payment.method === 'payos' || payment.method === 'payos_qr') {
+          const order = await this.orders.findById(payment.orderId).session(session);
+          if (!order) throw new NotFoundException('NOT_FOUND');
+          if (payment.expiredAt || order.fulfillmentStatus !== 'pending' || (order.expiresAt && order.expiresAt <= new Date())) {
+            throw new ConflictException('PAYOS_ORDER_EXPIRED_REQUIRES_MANUAL_REFUND');
+          }
+        }
         const actorId = new Types.ObjectId(actor.id);
         if (input.amountPaid !== payment.expectedAmount) {
           payment.history.push({

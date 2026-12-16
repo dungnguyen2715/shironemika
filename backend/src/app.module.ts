@@ -13,6 +13,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { validateEnvironment } from './config/environment';
 import { RedisModule } from './common/redis/redis.module';
+import { MediaModule } from './modules/media/media.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { RedisModule } from './common/redis/redis.module';
     StreamModule,
     NotificationsModule,
     AdminModule,
+    MediaModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

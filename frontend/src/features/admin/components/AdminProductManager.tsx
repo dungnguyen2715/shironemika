@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { ModalDialog } from '@/shared/components/ModalDialog';
 import {
   AlertDialog,
@@ -33,6 +33,7 @@ import {
 } from '@/shared/components/ui/table';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useApp } from '@/shared/context/AppContext';
+import { uploadImage } from '@/shared/api/media';
 import type { Product, ProductCategory } from '@/shared/types';
 import { formatVND, pickText } from '@/shared/utils/format';
 
@@ -41,6 +42,20 @@ export const AdminProductManager: React.FC = () => {
   const [editing, setEditing] = useState<Product | null>(null);
   const [actionError, setActionError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleImageUpload = async (file: File) => {
+    setActionError('');
+    setUploadingImage(true);
+    try {
+      const { url } = await uploadImage(file, 'products');
+      setEditing((current) => current ? { ...current, images: [url, ...current.images.slice(1)] } : current);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not upload image.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const openNewProduct = () => {
     setEditing({
@@ -297,15 +312,23 @@ export const AdminProductManager: React.FC = () => {
             </div>
 
             <div>
-              <Label className="mb-1">Image URL</Label>
-              <Input required type="text" pattern="^(?:/mock/[A-Za-z0-9._/-]+|https://\S+)$" value={editing.images[0] ?? ''} placeholder="https://… or /mock/..." onChange={(e) => setEditing({ ...editing, images: [e.target.value, ...editing.images.slice(1)] })} />
+              <Label className="mb-1">{lang === 'vi' ? 'Ảnh sản phẩm' : 'Product image'}</Label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input required type="text" pattern="^(?:/mock/[A-Za-z0-9._/-]+|https://\S+)$" value={editing.images[0] ?? ''} placeholder="https://… or /mock/..." onChange={(e) => setEditing({ ...editing, images: [e.target.value, ...editing.images.slice(1)] })} />
+                <label className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold ${uploadingImage ? 'opacity-60' : 'hover:bg-[var(--bg-subtle)]'}`}>
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{uploadingImage ? (lang === 'vi' ? 'Đang tải…' : 'Uploading…') : (lang === 'vi' ? 'Tải ảnh lên' : 'Upload image')}</span>
+                  <input type="file" accept="image/avif,image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingImage} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleImageUpload(file); e.target.value = ''; }} />
+                </label>
+              </div>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{lang === 'vi' ? 'AVIF, JPEG, PNG hoặc WebP; tối đa 10 MB.' : 'AVIF, JPEG, PNG, or WebP; up to 10 MB.'}</p>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" disabled={saving}>{saving ? (lang === 'vi' ? 'Đang lưu…' : 'Saving…') : t('common.save')}</Button>
+              <Button type="submit" disabled={saving || uploadingImage}>{saving ? (lang === 'vi' ? 'Đang lưu…' : 'Saving…') : t('common.save')}</Button>
             </div>
           </form>
         )}

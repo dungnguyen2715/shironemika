@@ -221,15 +221,20 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
         if (!order) return;
         const payment = await this.payments.findOne({
           orderId: order._id,
-          status: 'unpaid',
           expiredAt: { $exists: false },
+          $or: [
+            { status: 'unpaid' },
+            { method: { $in: ['payos', 'payos_qr'] }, status: 'pending_verification' },
+          ],
         }).session(session);
         if (!payment) return;
 
         payment.expiredAt = now;
         payment.history.push({
-          status: 'unpaid',
-          note: 'Payment window expired after 15 minutes; order cancelled and reserved stock released.',
+          status: payment.status,
+          note: payment.method === 'payos' || payment.method === 'payos_qr'
+            ? 'PayOS order window expired after 15 minutes; order cancelled and reserved stock released. Any unverified provider payment requires manual follow-up.'
+            : 'Payment window expired after 15 minutes; order cancelled and reserved stock released.',
           at: now,
         });
         await payment.save({ session });

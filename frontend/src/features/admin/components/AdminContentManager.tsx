@@ -26,6 +26,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useApp } from '@/shared/context/AppContext';
+import { uploadImage } from '@/shared/api/media';
 import { MOCK_MEDIA } from '@/shared/data/mockMedia';
 import type { AchievementItem, EventItem, NewsItem } from '@/shared/types';
 import { pickText } from '@/shared/utils/format';
@@ -64,6 +65,20 @@ export const AdminContentManager: React.FC = () => {
   const [editingNews, setEditingNews] = useState<NewsItem | null>(null);
   const [editingAch, setEditingAch] = useState<AchievementItem | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [uploadingEventImage, setUploadingEventImage] = useState(false);
+
+  const handleEventImageUpload = async (file: File) => {
+    setOperationError('');
+    setUploadingEventImage(true);
+    try {
+      const { url } = await uploadImage(file, 'events');
+      setEditingEvent((current) => current ? { ...current, imageUrl: url } : current);
+    } catch (error) {
+      setOperationError(error instanceof Error ? error.message : 'Could not upload image.');
+    } finally {
+      setUploadingEventImage(false);
+    }
+  };
 
   const handleSaveSiteContent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -910,24 +925,13 @@ export const AdminContentManager: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-contrast)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-[var(--text-contrast)] transition hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]">
                   <Upload className="h-3.5 w-3.5" />
-                  <span>{lang === 'vi' ? 'Tải ảnh từ máy' : 'Upload image'}</span>
+                  <span>{uploadingEventImage ? (lang === 'vi' ? 'Đang tải…' : 'Uploading…') : (lang === 'vi' ? 'Tải ảnh từ máy' : 'Upload image')}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/avif,image/jpeg,image/png,image/webp"
                     className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        if (typeof reader.result === 'string') {
-                          setEditingEvent((prev) =>
-                            prev ? { ...prev, imageUrl: reader.result as string } : prev
-                          );
-                        }
-                      };
-                      reader.readAsDataURL(file);
-                    }}
+                    disabled={uploadingEventImage}
+                    onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleEventImageUpload(file); e.target.value = ''; }}
                   />
                 </label>
 
@@ -973,7 +977,7 @@ export const AdminContentManager: React.FC = () => {
               <Button type="button" variant="outline" onClick={() => setEditingEvent(null)}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit">{t('common.save')}</Button>
+              <Button type="submit" disabled={uploadingEventImage}>{t('common.save')}</Button>
             </div>
           </form>
         )}

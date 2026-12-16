@@ -97,7 +97,7 @@ export const AccountPage: React.FC = () => {
               className="w-full"
             >
               <User className="h-4 w-4" strokeWidth={1.7} />
-              <span>{t('account.googleBtn').replace(/\s*\(Mock\)/i, '')}</span>
+              <span>{t('account.googleBtn')}</span>
             </Button>
 
             <div className="my-6 flex items-center gap-3 text-[11px] tracking-[0.18em] uppercase text-[var(--text-muted)]">
