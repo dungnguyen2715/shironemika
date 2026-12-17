@@ -47,6 +47,10 @@
         "COOKIE_SAME_SITE": "lax",
         "SWAGGER_ENABLED": "false",
         "REDIS_REQUIRED": "true",
-        "CLOUDFLARE_IMAGES_ACCOUNT_ID": "5a23a08d22a531374fca0ace81e84c0d"
+        "CLOUDFLARE_IMAGES_ACCOUNT_ID": "5a23a08d22a531374fca0ace81e84c0d",
+        "GOOGLE_CLIENT_ID": "660586071258-dhub884fb0sjdo0m9j3es96p6vq2s3d7.apps.googleusercontent.com",
+        "GOOGLE_CALLBACK_URL": "https://shironemika-api.bvmldung53.workers.dev/api/v1/auth/google/callback",
+        "GOOGLE_SUCCESS_REDIRECT": "https://shironemika-frontend.bvmldung53.workers.dev/account",
+        "GOOGLE_FAILURE_REDIRECT": "https://shironemika-frontend.bvmldung53.workers.dev/account?authError=google"
     }
 }
