@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
@@ -17,7 +17,6 @@ type PaymentWithId = Payment & { _id: Types.ObjectId };
 type CustomerRow = { _id: Types.ObjectId; name: string; email: string; phone?: string; createdAt?: Date; lastOrderAt?: Date; role?: string };
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const UNPAID_ORDER_WINDOW_MS = 15 * 60 * 1000;
-const EXPIRATION_SWEEP_INTERVAL_MS = 5 * 1000;
 const equalHash = (left: string, right: string) => {
   const a = Buffer.from(left); const b = Buffer.from(right);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -47,9 +46,8 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
 }
 
 @Injectable()
-export class OrdersService implements OnModuleInit, OnModuleDestroy {
+export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
-  private expirationTimer?: NodeJS.Timeout;
   private expirationSweepRunning = false;
 
   constructor(
@@ -64,16 +62,6 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
     private readonly notificationService: NotificationsService,
     private readonly config: ConfigService,
   ) {}
-
-  onModuleInit(): void {
-    this.expirationTimer = setInterval(() => { void this.expireUnpaidOrders(); }, EXPIRATION_SWEEP_INTERVAL_MS);
-    this.expirationTimer.unref();
-    void this.expireUnpaidOrders();
-  }
-
-  onModuleDestroy(): void {
-    if (this.expirationTimer) clearInterval(this.expirationTimer);
-  }
 
   async checkout(input: CheckoutDto, idempotencyKey: string | undefined, guestKey: string | undefined, actor: RequestActor | undefined, response: import('express').Response) {
     if (!idempotencyKey || !/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('IDEMPOTENCY_KEY_REQUIRED');
@@ -192,19 +180,72 @@ export class OrdersService implements OnModuleInit, OnModuleDestroy {
     return { data: orderDto(order, payment, actor?.role === 'admin') };
   }
 
-  private async expireUnpaidOrders(): Promise<void> {
+  async expireUnpaidOrders(): Promise<void> {
     if (this.expirationSweepRunning) return;
     this.expirationSweepRunning = true;
     try {
       const now = new Date();
-      const candidates = await this.orders.find({ fulfillmentStatus: 'pending', expiresAt: { $lte: now } })
-        .select('_id').sort({ expiresAt: 1 }).limit(100).lean();
-      for (const candidate of candidates) await this.expireUnpaidOrder(candidate._id as Types.ObjectId, now);
+      let candidates: Array<{ _id: Types.ObjectId }>;
+      do {
+        candidates = await this.orders.aggregate<{ _id: Types.ObjectId }>([
+          { $match: { fulfillmentStatus: 'pending', expiresAt: { $lte: now } } },
+          {
+            $lookup: {
+              from: this.payments.collection.name,
+              localField: '_id',
+              foreignField: 'orderId',
+              as: 'payment',
+            },
+          },
+          { $unwind: '$payment' },
+          {
+            $match: {
+              'payment.expiredAt': { $exists: false },
+              $or: [
+                { 'payment.status': 'unpaid' },
+                { 'payment.method': { $in: ['payos', 'payos_qr'] }, 'payment.status': 'pending_verification' },
+              ],
+            },
+          },
+          { $sort: { expiresAt: 1 } },
+          { $limit: 100 },
+          { $project: { _id: 1 } },
+        ]).exec();
+        for (const candidate of candidates) await this.expireUnpaidOrder(candidate._id, now);
+      } while (candidates.length === 100);
     } catch (error) {
       this.logger.error('Could not expire unpaid orders', error instanceof Error ? error.stack : undefined);
     } finally {
       this.expirationSweepRunning = false;
     }
+  }
+
+  async getNextPendingOrderExpiry(): Promise<Date | null> {
+    const [next] = await this.orders.aggregate<{ expiresAt: Date }>([
+      { $match: { fulfillmentStatus: 'pending', expiresAt: { $type: 'date' } } },
+      {
+        $lookup: {
+          from: this.payments.collection.name,
+          localField: '_id',
+          foreignField: 'orderId',
+          as: 'payment',
+        },
+      },
+      { $unwind: '$payment' },
+      {
+        $match: {
+          'payment.expiredAt': { $exists: false },
+          $or: [
+            { 'payment.status': 'unpaid' },
+            { 'payment.method': { $in: ['payos', 'payos_qr'] }, 'payment.status': 'pending_verification' },
+          ],
+        },
+      },
+      { $sort: { expiresAt: 1 } },
+      { $limit: 1 },
+      { $project: { _id: 0, expiresAt: 1 } },
+    ]).exec();
+    return next?.expiresAt ?? null;
   }
 
   private async expireUnpaidOrder(orderId: Types.ObjectId, now: Date): Promise<boolean> {

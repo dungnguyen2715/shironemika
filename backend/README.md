@@ -24,6 +24,18 @@ npm run openapi:export
 
 Checkout tiếp tục bị tắt cho đến khi cấu hình tên ngân hàng, BIN, số và tên tài khoản cùng mẫu URL QR HTTPS thật. Không sao chép thông tin người thụ hưởng giả lập từ prototype.
 
+## Deploy trên Cloudflare Workers
+
+Backend chạy bằng Workers Runtime với NestJS/Express; không build hoặc đẩy Docker image. Wrangler tự chạy `npm run build` trước khi đóng gói Worker. Ứng dụng được đặt trong một Durable Object SQLite để giữ kết nối MongoDB/Redis giữa các request; alarm của Durable Object xử lý đơn hết hạn, còn Cron Trigger mỗi phút chạy hàng đợi email và các tác vụ đồng bộ YouTube. Cấu hình này cần Workers Paid vì Durable Objects không nằm trong gói Workers Free; Workers Free cũng giới hạn CPU ở 10 ms cho mỗi lần chạy.
+
+Từ thư mục `backend`, deploy bằng:
+
+```sh
+npx wrangler deploy
+```
+
+Thêm secrets cho đúng Cloudflare account bằng Dashboard hoặc `npx wrangler secret put <TEN_SECRET>`. Không commit giá trị secret vào `wrangler.jsonc` hoặc `.dev.vars`. Các biến không nhạy cảm như `FRONTEND_ORIGINS` được khai báo trong `wrangler.jsonc`; cập nhật origin frontend HTTPS trước khi mở API cho website production. MongoDB phải cho phép kết nối TCP/TLS từ Workers; cấu hình `REDIS_URL` nếu dùng Redis và đặt SMTP qua cổng 587 hoặc 465 (Workers không cho kết nối SMTP cổng 25).
+
 ## Xác minh
 
 ```sh

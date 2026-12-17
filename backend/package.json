@@ -7,6 +7,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
     "start:dev": "tsx watch src/main.ts",
+    "worker:types": "wrangler types --include-runtime=false",
+    "worker:typecheck": "npm run build && npm run worker:types && tsc --noEmit -p cloudflare/tsconfig.json",
     "openapi:export": "npm run build && node scripts/export-openapi.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "test": "npm run build && node --test dist/test/unit/*.spec.js",
@@ -35,11 +37,13 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261208.1",
     "@types/cookie-parser": "^1.4.9",
     "@types/express": "^5.0.3",
     "@types/node": "^24.10.1",
     "@types/nodemailer": "^7.0.9",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.173.1"
   }
 }

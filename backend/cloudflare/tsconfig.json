@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["@cloudflare/workers-types", "../worker-configuration.d.ts"],
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": ["worker.ts", "../worker-configuration.d.ts"],
+  "exclude": ["../node_modules", "../dist"]
+}

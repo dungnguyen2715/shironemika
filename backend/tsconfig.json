@@ -20,5 +20,6 @@
     "esModuleInterop": true,
     "strict": true,
     "types": ["node"]
-  }
+  },
+  "exclude": ["node_modules", "dist", "cloudflare", "worker-configuration.d.ts"]
 }

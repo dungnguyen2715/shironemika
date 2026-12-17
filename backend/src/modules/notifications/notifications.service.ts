@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import nodemailer from 'nodemailer';
@@ -9,9 +9,8 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&'
 const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value) + ' ₫';
 
 @Injectable()
-export class NotificationsService implements OnModuleInit, OnModuleDestroy {
+export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
-  private timer?: NodeJS.Timeout;
 
   constructor(
     @InjectModel(NotificationLog.name) private readonly logs: Model<NotificationLog>,
@@ -19,16 +18,6 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     @InjectModel(Payment.name) private readonly payments: Model<Payment>,
     private readonly config: ConfigService,
   ) {}
-
-  onModuleInit(): void {
-    this.timer = setInterval(() => { void this.flushPending(); }, 15_000);
-    this.timer.unref();
-    void this.flushPending();
-  }
-
-  onModuleDestroy(): void {
-    if (this.timer) clearInterval(this.timer);
-  }
 
   async enqueueOrderEmail(orderId: Types.ObjectId, session: ClientSession): Promise<void> {
     const to = this.config.get<string>('MIKA_NOTIFICATION_EMAIL')?.trim().toLowerCase();

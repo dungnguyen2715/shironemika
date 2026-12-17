@@ -1,0 +1,51 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "shironemika-api",
+    "main": "cloudflare/worker.ts",
+    "compatibility_date": "2026-12-16",
+    "compatibility_flags": [
+        "nodejs_compat"
+    ],
+    "build": {
+        "command": "npm run build && node cloudflare/patch-mongoose-worker-interop.mjs"
+    },
+    "alias": {
+        "@nestjs/websockets/socket-module": "./cloudflare/optional-module.ts",
+        "@nestjs/microservices/microservices-module": "./cloudflare/optional-module.ts",
+        "@nestjs/microservices": "./cloudflare/optional-module.ts",
+        "class-transformer/storage": "./node_modules/class-transformer/cjs/storage.js",
+        "class-transformer/cjs/storage": "./node_modules/class-transformer/cjs/storage.js"
+    },
+    "durable_objects": {
+        "bindings": [
+            {
+                "name": "API_APPLICATION",
+                "class_name": "ApiApplication"
+            }
+        ]
+    },
+    "exports": {
+        "ApiApplication": {
+            "type": "durable-object",
+            "storage": "sqlite"
+        }
+    },
+    "triggers": {
+        "crons": [
+            "* * * * *"
+        ]
+    },
+    "observability": {
+        "logs": {
+            "enabled": true
+        }
+    },
+    "vars": {
+        "NODE_ENV": "production",
+        "FRONTEND_ORIGINS": "https://shironemika-frontend.bvmldung53.workers.dev",
+        "COOKIE_SECURE": "true",
+        "COOKIE_SAME_SITE": "lax",
+        "SWAGGER_ENABLED": "false",
+        "REDIS_REQUIRED": "true"
+    }
+}

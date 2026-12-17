@@ -25,3 +25,7 @@ frontend/.env
 frontend/.env.*
 !frontend/.env.example
 frontend/dist/
+
+backend/.dev.vars*
+backend/.wrangler/
+backend/worker-configuration.d.ts
