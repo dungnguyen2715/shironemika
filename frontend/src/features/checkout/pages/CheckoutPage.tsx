@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCircle2, Copy, ExternalLink, QrCode, Truck } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, ExternalLink, QrCode, Truck } from 'lucide-react';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { SiteHeader } from '@/shared/components/SiteHeader';
@@ -10,7 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useApp } from '@/shared/context/AppContext';
 import { ApiError } from '@/shared/api/client';
@@ -65,8 +64,167 @@ function formatCountdown(totalSeconds: number): string {
   return `${minutes}:${seconds}`;
 }
 
+const CHECKOUT_ATTEMPT_STORAGE_KEY = 'mika_checkout_attempt_v1';
+
+interface CheckoutAttempt {
+  idempotencyKey: string;
+  guestOrderKey?: string;
+}
+
+function makeCheckoutAttempt(): CheckoutAttempt {
+  return {
+    idempotencyKey: crypto.randomUUID(),
+    guestOrderKey: Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join(''),
+  };
+}
+
+function readCheckoutAttempt(): CheckoutAttempt | null {
+  try {
+    const value = sessionStorage.getItem(CHECKOUT_ATTEMPT_STORAGE_KEY);
+    if (!value) return null;
+    const parsed = JSON.parse(value) as Partial<CheckoutAttempt>;
+    if (typeof parsed.idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(parsed.idempotencyKey)) return null;
+    return { idempotencyKey: parsed.idempotencyKey };
+  } catch {
+    return null;
+  }
+}
+
+function saveCheckoutAttempt(attempt: CheckoutAttempt): void {
+  try { sessionStorage.setItem(CHECKOUT_ATTEMPT_STORAGE_KEY, JSON.stringify({ idempotencyKey: attempt.idempotencyKey })); } catch { /* Keep the attempt in memory when storage is unavailable. */ }
+}
+
+function clearCheckoutAttempt(attempt?: CheckoutAttempt | null): void {
+  try {
+    const stored = readCheckoutAttempt();
+    if (!attempt || stored?.idempotencyKey === attempt.idempotencyKey) sessionStorage.removeItem(CHECKOUT_ATTEMPT_STORAGE_KEY);
+  } catch { /* The checkout can continue when storage is unavailable. */ }
+}
+
+function checkoutServerErrorMessage(error: ApiError, translate: (key: string) => string): string {
+  const message = error.code === 'PAYOS_NOT_CONFIGURED'
+    ? translate('checkout.payosNotConfigured')
+    : error.code?.startsWith('PAYOS_')
+      ? translate('checkout.payosUnavailable')
+      : translate('checkout.serverUnavailable');
+  return `${message}${error.requestId ? ` (${error.requestId})` : ''}`;
+}
+
+interface SearchableAddressSelectProps {
+  id: string;
+  value: string;
+  selectedLabel: string;
+  options: Array<{ code: string; name: string }>;
+  placeholder: string;
+  disabled?: boolean;
+  onValueChange: (value: string) => void;
+  noResultsLabel: string;
+}
+
+function foldAddressText(value: string): string {
+  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('vi');
+}
+
+const SearchableAddressSelect: React.FC<SearchableAddressSelectProps> = ({
+  id, value, selectedLabel, options, placeholder, disabled = false, onValueChange, noResultsLabel,
+}) => {
+  const [query, setQuery] = useState(selectedLabel);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listId = `${id}-options`;
+  const normalizedQuery = foldAddressText(query.trim());
+  const filteredOptions = normalizedQuery
+    ? options.filter((option) => foldAddressText(option.name).includes(normalizedQuery))
+    : options;
+
+  useEffect(() => {
+    if (!open) setQuery(selectedLabel);
+  }, [open, selectedLabel]);
+
+  const choose = (option: { code: string; name: string }) => {
+    onValueChange(option.code);
+    setQuery(option.name);
+    setOpen(false);
+    setActiveIndex(0);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setOpen(true);
+      if (filteredOptions.length) setActiveIndex((current) => Math.min(current < 0 ? 0 : current + 1, filteredOptions.length - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setOpen(true);
+      if (filteredOptions.length) setActiveIndex((current) => current < 0 ? filteredOptions.length - 1 : Math.max(current - 1, 0));
+    } else if (event.key === 'Enter' && open && filteredOptions[activeIndex]) {
+      event.preventDefault();
+      choose(filteredOptions[activeIndex]);
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      setOpen(false);
+      setQuery(selectedLabel);
+    }
+  };
+
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open && filteredOptions[activeIndex] ? `${listId}-${filteredOptions[activeIndex].code}` : undefined}
+        aria-required="true"
+        autoComplete="off"
+        value={query}
+        disabled={disabled}
+        placeholder={placeholder}
+        className="pr-10"
+        onFocus={() => { setOpen(true); setQuery(''); setActiveIndex(-1); }}
+        onBlur={() => { setOpen(false); setQuery(selectedLabel); }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setQuery(next);
+          setOpen(true);
+          setActiveIndex(0);
+          if (value && foldAddressText(next) !== foldAddressText(selectedLabel)) onValueChange('');
+        }}
+        onKeyDown={handleKeyDown}
+      />
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+      {open && !disabled && (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1 shadow-lg"
+        >
+          {filteredOptions.length ? filteredOptions.map((option, index) => (
+            <li
+              id={`${listId}-${option.code}`}
+              key={option.code}
+              role="option"
+              aria-selected={value === option.code}
+              className={`cursor-pointer px-3 py-2 text-sm ${index === activeIndex ? 'bg-[var(--accent-surface)]' : ''}`}
+              onPointerDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => choose(option)}
+            >
+              {option.name}
+            </li>
+          )) : (
+            <li className="px-3 py-2 text-sm text-[var(--text-muted)]">{noResultsLabel}</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 export const CheckoutPage: React.FC = () => {
-  const { cart, products, cartSubtotal, currentUser, recordOrder, clearCart, lang, t } = useApp();
+  const { cart, products, cartSubtotal, currentUser, authStatus, recordOrder, clearCart, lang, t } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const returnOrderId = searchParams.get('orderId');
   const returnPaymentResult = searchParams.get('payment');
@@ -99,8 +257,9 @@ export const CheckoutPage: React.FC = () => {
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<CheckoutOrder | null>(null);
   const [clockNow, setClockNow] = useState(Date.now());
-  const idempotencyKey = useRef(crypto.randomUUID());
-  const guestOrderKey = useRef(Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join(''));
+  const checkoutAttempt = useRef<CheckoutAttempt | null>(null);
+  const recoveryAttemptKey = useRef<string | null>(null);
+  const [isRetryingPaymentLink, setIsRetryingPaymentLink] = useState(false);
   const expirySyncOrderId = useRef<string | null>(null);
   const restoredOrderId = useRef<string | null>(null);
   const payosController = useRef<PayOSCheckoutController | null>(null);
@@ -172,6 +331,44 @@ export const CheckoutPage: React.FC = () => {
     }).finally(() => { if (active) setIsRestoringOrder(false); });
     return () => { active = false; };
   }, [returnOrderId, returnPaymentResult]);
+
+  useEffect(() => {
+    if (returnOrderId || authStatus === 'loading') return;
+    const attempt = readCheckoutAttempt();
+    if (!attempt || recoveryAttemptKey.current === attempt.idempotencyKey) return;
+    checkoutAttempt.current = attempt;
+    recoveryAttemptKey.current = attempt.idempotencyKey;
+    let active = true;
+    setIsRestoringOrder(true);
+    void ordersApi.recoverCheckout(attempt.idempotencyKey).then((raw) => {
+      if (!active || !raw.payment) return;
+      const order = toOrder(raw);
+      clearCheckoutAttempt(attempt);
+      checkoutAttempt.current = null;
+      setPaymentOrder(raw);
+      setConfirmedOrder(order);
+      setPaymentNotice('');
+      setClockNow(Date.now());
+      recordOrder(order);
+      clearCart();
+      setFormError('');
+      restoredOrderId.current = raw.id;
+      setSearchParams({ orderId: raw.id, payment: 'return' }, { replace: true });
+      setStep('payment');
+    }).catch((error) => {
+      if (!active) return;
+      if (error instanceof ApiError && error.code === 'ORDER_EXPIRED') {
+        clearCheckoutAttempt(attempt);
+        checkoutAttempt.current = null;
+        recoveryAttemptKey.current = null;
+        setFormError(t('payment.expiredMessage'));
+      } else if (error instanceof ApiError && error.status >= 500) {
+        setFormError(checkoutServerErrorMessage(error, t));
+      }
+      // A 404 means the earlier request never committed. Keep its idempotency key for a safe retry.
+    }).finally(() => { if (active) setIsRestoringOrder(false); });
+    return () => { active = false; };
+  }, [returnOrderId, authStatus]);
 
   useEffect(() => {
     if (!returnOrderId || step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || confirmedOrder.orderStatus !== 'pending') return;
@@ -276,12 +473,19 @@ export const CheckoutPage: React.FC = () => {
     }
 
     setIsSubmitting(true);
+    const attempt = checkoutAttempt.current ?? readCheckoutAttempt() ?? makeCheckoutAttempt();
+    attempt.guestOrderKey ??= Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    checkoutAttempt.current = attempt;
+    saveCheckoutAttempt(attempt);
     try {
       const result = await ordersApi.checkout({
         items: cart,
         customer: { name: fullName.trim(), email: email.trim(), phone: phone.trim() },
         shippingAddress: { province, ward, addressDetail: addressDetail.trim(), deliveryMethod },
-      }, idempotencyKey.current, currentUser ? undefined : guestOrderKey.current);
+      }, attempt.idempotencyKey, currentUser ? undefined : attempt.guestOrderKey);
+      clearCheckoutAttempt(attempt);
+      checkoutAttempt.current = null;
+      recoveryAttemptKey.current = null;
       setPaymentOrder(result.raw);
       setConfirmedOrder(result.order);
       restoredOrderId.current = result.raw.id;
@@ -292,8 +496,64 @@ export const CheckoutPage: React.FC = () => {
       clearCart();
       setStep('payment');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (error) { setFormError(error instanceof Error ? error.message : 'Could not create order.'); }
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
+        clearCheckoutAttempt(attempt);
+        checkoutAttempt.current = null;
+        recoveryAttemptKey.current = null;
+        setFormError(t('checkout.previousAttemptDifferent'));
+      } else if (error instanceof ApiError && error.code === 'ORDER_EXPIRED') {
+        clearCheckoutAttempt(attempt);
+        checkoutAttempt.current = null;
+        recoveryAttemptKey.current = null;
+        setFormError(t('payment.expiredMessage'));
+      } else if (error instanceof ApiError && error.status >= 500) {
+        try {
+          const raw = await ordersApi.recoverCheckout(attempt.idempotencyKey);
+          if (raw.payment) {
+            clearCheckoutAttempt(attempt);
+            checkoutAttempt.current = null;
+            recoveryAttemptKey.current = null;
+            const order = toOrder(raw);
+            setPaymentOrder(raw);
+            setConfirmedOrder(order);
+            restoredOrderId.current = raw.id;
+            setSearchParams({ orderId: raw.id, payment: 'return' }, { replace: true });
+            setClockNow(Date.now());
+            recordOrder(order);
+            clearCart();
+            setStep('payment');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+        } catch { /* Show the request ID below if recovery cannot reach the server. */ }
+        setFormError(checkoutServerErrorMessage(error, t));
+      } else {
+        setFormError(error instanceof Error ? error.message : 'Could not create order.');
+      }
+    }
     finally { setIsSubmitting(false); }
+  };
+
+  const handleRetryPaymentLink = async () => {
+    if (!confirmedOrder) return;
+    setIsRetryingPaymentLink(true);
+    setFormError('');
+    try {
+      const raw = await ordersApi.retryPaymentLink(confirmedOrder.id);
+      setPaymentOrder(raw);
+      setConfirmedOrder(toOrder(raw));
+      if (!raw.payment?.checkoutUrl) setFormError(t('payment.retryLinkError'));
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'ORDER_EXPIRED') {
+        setClockNow(Number.isFinite(expiresAtMs) ? expiresAtMs : Date.now());
+      } else {
+        const requestId = error instanceof ApiError ? error.requestId : undefined;
+        setFormError(`${t('payment.retryLinkError')}${requestId ? ` (${requestId})` : ''}`);
+      }
+    } finally {
+      setIsRetryingPaymentLink(false);
+    }
   };
 
   const handleRefreshPaymentStatus = async () => {
@@ -471,28 +731,32 @@ export const CheckoutPage: React.FC = () => {
                   <Label htmlFor="chk-province" className="mb-1.5">
                     {t('checkout.province')} *
                   </Label>
-                  <Select value={provinceCode} onValueChange={(value) => { setProvinceCode(value); setWardCode(''); setWards([]); }}>
-                    <SelectTrigger id="chk-province" aria-label={t('checkout.province')} disabled={provinces.length === 0}>
-                      <SelectValue placeholder={provinceLoading ? t('checkout.loadingAddresses') : t('checkout.selectProvince')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {provinces.map((item) => <SelectItem key={item.code} value={item.code}>{item.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <SearchableAddressSelect
+                    id="chk-province"
+                    value={provinceCode}
+                    selectedLabel={province}
+                    options={provinces}
+                    placeholder={provinceLoading ? t('checkout.loadingAddresses') : t('checkout.selectProvince')}
+                    disabled={provinces.length === 0}
+                    noResultsLabel={t('checkout.addressNoResults')}
+                    onValueChange={(value) => { setProvinceCode(value); setWardCode(''); setWards([]); }}
+                  />
                 </div>
 
                 <div>
                   <Label htmlFor="chk-ward" className="mb-1.5">
                     {t('checkout.ward')} *
                   </Label>
-                  <Select value={wardCode} onValueChange={setWardCode} disabled={!selectedProvince || wards.length === 0}>
-                    <SelectTrigger id="chk-ward" aria-label={t('checkout.ward')}>
-                      <SelectValue placeholder={wardLoading ? t('checkout.loadingAddresses') : t('checkout.selectWard')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {wards.map((item) => <SelectItem key={item.code} value={item.code}>{item.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <SearchableAddressSelect
+                    id="chk-ward"
+                    value={wardCode}
+                    selectedLabel={ward}
+                    options={wards}
+                    placeholder={wardLoading ? t('checkout.loadingAddresses') : t('checkout.selectWard')}
+                    disabled={!selectedProvince || wards.length === 0}
+                    noResultsLabel={t('checkout.addressNoResults')}
+                    onValueChange={setWardCode}
+                  />
                 </div>
               </div>
               {(provinceError || wardError) && (
@@ -698,7 +962,12 @@ export const CheckoutPage: React.FC = () => {
                     <p className="text-xs text-[var(--text-contrast-muted)]">{t('payment.amount')}: {formatVND(paymentOrder.payment.expectedAmount)}</p>
                   </div>
                 ) : (
-                  <p role="alert" className="mt-6 border border-[var(--accent)] px-3 py-2 text-sm">{t('payment.linkUnavailable')}</p>
+                  <div role="alert" className="mt-6 border border-[var(--accent)] px-3 py-3 text-sm">
+                    <p>{t('payment.linkUnavailable')}</p>
+                    <Button type="button" variant="contrastOutline" className="mt-3" onClick={() => void handleRetryPaymentLink()} disabled={isRetryingPaymentLink || orderExpired}>
+                      {isRetryingPaymentLink ? t('payment.retryLinking') : t('payment.retryLink')}
+                    </Button>
+                  </div>
                 )}
 
                 <p className="mt-3 text-center text-xs text-[var(--text-contrast-muted)]">{t('payment.returnHint')}</p>

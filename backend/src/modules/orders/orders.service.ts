@@ -63,10 +63,14 @@ export class OrdersService {
     private readonly config: ConfigService,
   ) {}
 
-  async checkout(input: CheckoutDto, idempotencyKey: string | undefined, guestKey: string | undefined, actor: RequestActor | undefined, response: import('express').Response) {
+  async checkout(input: CheckoutDto, idempotencyKey: string | undefined, guestKey: string | undefined, actor: RequestActor | undefined, request: AuthenticatedRequest, response: import('express').Response) {
     if (!idempotencyKey || !/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('IDEMPOTENCY_KEY_REQUIRED');
     if (input.items.length !== new Set(input.items.map((line) => line.productId)).size) throw new BadRequestException('DUPLICATE_PRODUCT_LINE');
-    if (!actor && (!guestKey || guestKey.length < 32 || guestKey.length > 128)) throw new BadRequestException('GUEST_ORDER_KEY_REQUIRED');
+    if (!actor && guestKey && (guestKey.length < 32 || guestKey.length > 128)) throw new BadRequestException('GUEST_ORDER_KEY_INVALID');
+    const recoveryCookieName = this.checkoutRecoveryCookieName(idempotencyKey);
+    const recoveryKey = request.cookies?.[recoveryCookieName];
+    const checkoutGuestKey = actor ? undefined : (recoveryKey && recoveryKey.length >= 32 && recoveryKey.length <= 128 ? recoveryKey : undefined) ?? guestKey ?? randomBytes(32).toString('hex');
+    if (checkoutGuestKey) this.grantCheckoutRecoveryAccess(idempotencyKey, checkoutGuestKey, response);
     const requestHash = hash(JSON.stringify({
       items: input.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
       customer: { name: input.customer.name.trim(), email: input.customer.email.trim().toLowerCase(), phone: input.customer.phone.trim() },
@@ -75,20 +79,21 @@ export class OrdersService {
 
     const existing = await this.orders.findOne({ idempotencyKey }).select('+requestHash +guestAccessHash').lean() as unknown as OrderWithId | null;
     if (existing) {
-      if (existing.requestHash !== requestHash || (actor && existing.userId?.toString() !== actor.id) || (!actor && (!guestKey || !existing.guestAccessHash || !equalHash(hash(guestKey), existing.guestAccessHash)))) {
+      if (existing.requestHash !== requestHash || (actor && existing.userId?.toString() !== actor.id) || (!actor && (!checkoutGuestKey || !existing.guestAccessHash || !equalHash(hash(checkoutGuestKey), existing.guestAccessHash)))) {
         throw new ConflictException('IDEMPOTENCY_CONFLICT');
       }
       const payment = await this.payments.findOne({ orderId: existing._id }).lean() as unknown as PaymentWithId | null;
       if (!payment) throw new ServiceUnavailableException('ORDER_PAYMENT_UNAVAILABLE');
-      if (!actor) this.grantGuestAccess(existing._id.toString(), guestKey!, response);
-      const linkedPayment = await this.paymentService.ensurePayosLink(existing._id) as PaymentWithId;
+      if (!actor) this.grantGuestAccess(existing._id.toString(), checkoutGuestKey!, response);
+      this.clearCheckoutRecoveryAccess(idempotencyKey, response);
+      const linkedPayment = await this.ensurePayosLinkOrKeepPayment(existing, payment);
       return { data: orderDto(existing, linkedPayment) };
     }
 
     const orderId = new Types.ObjectId();
     const orderNumber = `MK-${new Date().getUTCFullYear()}-${Date.now().toString().slice(-7)}${randomBytes(2).readUInt16BE(0).toString().padStart(5, '0')}`;
     const { orderCode: payosOrderCode, transferMemo } = await this.paymentService.allocatePayosOrderCode();
-    const guestAccessHash = actor ? undefined : hash(guestKey!);
+    const guestAccessHash = actor ? undefined : hash(checkoutGuestKey!);
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
@@ -148,11 +153,12 @@ export class OrdersService {
     } catch (error) {
       if (this.isDuplicateKey(error)) {
         const duplicate = await this.orders.findOne({ idempotencyKey }).select('+requestHash +guestAccessHash').lean() as unknown as OrderWithId | null;
-        if (duplicate?.requestHash === requestHash && (actor ? duplicate.userId?.toString() === actor.id : Boolean(guestKey && duplicate.guestAccessHash && equalHash(hash(guestKey), duplicate.guestAccessHash)))) {
+        if (duplicate?.requestHash === requestHash && (actor ? duplicate.userId?.toString() === actor.id : Boolean(checkoutGuestKey && duplicate.guestAccessHash && equalHash(hash(checkoutGuestKey), duplicate.guestAccessHash)))) {
           const payment = await this.payments.findOne({ orderId: duplicate._id }).lean() as unknown as PaymentWithId | null;
           if (payment) {
-            if (!actor) this.grantGuestAccess(duplicate._id.toString(), guestKey!, response);
-            const linkedPayment = await this.paymentService.ensurePayosLink(duplicate._id) as PaymentWithId;
+            if (!actor) this.grantGuestAccess(duplicate._id.toString(), checkoutGuestKey!, response);
+            this.clearCheckoutRecoveryAccess(idempotencyKey, response);
+            const linkedPayment = await this.ensurePayosLinkOrKeepPayment(duplicate, payment);
             return { data: orderDto(duplicate, linkedPayment) };
           }
         }
@@ -165,9 +171,47 @@ export class OrdersService {
     const savedOrder = await this.orders.findById(orderId).lean() as unknown as OrderWithId | null;
     const payment = await this.payments.findOne({ orderId }).lean() as unknown as PaymentWithId | null;
     if (!savedOrder || !payment) throw new ServiceUnavailableException('ORDER_CREATE_INCOMPLETE');
-    if (!actor) this.grantGuestAccess(orderId.toString(), guestKey!, response);
-    const linkedPayment = await this.paymentService.ensurePayosLink(orderId) as PaymentWithId;
+    if (!actor) this.grantGuestAccess(orderId.toString(), checkoutGuestKey!, response);
+    this.clearCheckoutRecoveryAccess(idempotencyKey, response);
+    const linkedPayment = await this.ensurePayosLinkOrKeepPayment(savedOrder, payment);
     return { data: orderDto(savedOrder, linkedPayment) };
+  }
+
+  async recoverCheckout(idempotencyKey: string | undefined, guestKey: string | undefined, actor: RequestActor | undefined, request: AuthenticatedRequest, response: import('express').Response) {
+    if (!idempotencyKey || !/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('IDEMPOTENCY_KEY_REQUIRED');
+    let order = await this.orders.findOne({ idempotencyKey }).select('+guestAccessHash').lean() as unknown as OrderWithId | null;
+    if (!order) throw new NotFoundException('NOT_FOUND');
+    const isOwner = actor?.role === 'admin' || (actor && order.userId?.toString() === actor.id);
+    if (!isOwner) {
+      const checkoutGuestKey = guestKey ?? request.cookies?.[this.checkoutRecoveryCookieName(idempotencyKey)];
+      if (!checkoutGuestKey || !order.guestAccessHash || !equalHash(hash(checkoutGuestKey), order.guestAccessHash)) throw new NotFoundException('NOT_FOUND');
+      this.grantGuestAccess(order._id.toString(), checkoutGuestKey, response);
+    }
+    this.clearCheckoutRecoveryAccess(idempotencyKey, response);
+    if (order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt <= new Date()) {
+      await this.expireUnpaidOrder(order._id, new Date());
+      order = await this.orders.findById(order._id).select('+guestAccessHash').lean() as unknown as OrderWithId | null ?? order;
+    }
+    const payment = await this.payments.findOne({ orderId: order._id }).lean() as unknown as PaymentWithId | null;
+    if (!payment) throw new ServiceUnavailableException('ORDER_PAYMENT_UNAVAILABLE');
+    const linkedPayment = order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt > new Date()
+      ? await this.ensurePayosLinkOrKeepPayment(order, payment)
+      : payment;
+    return { data: orderDto(order, linkedPayment) };
+  }
+
+  async retryPaymentLink(id: string, actor: RequestActor | undefined, request: AuthenticatedRequest) {
+    let order = await this.findScopedOrder(id, actor, request);
+    if (order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt <= new Date()) {
+      await this.expireUnpaidOrder(order._id, new Date());
+      order = await this.orders.findById(order._id).select('+guestAccessHash').lean() as unknown as OrderWithId | null ?? order;
+    }
+    const payment = await this.payments.findOne({ orderId: order._id }).lean() as unknown as PaymentWithId | null;
+    if (!payment) throw new ServiceUnavailableException('ORDER_PAYMENT_UNAVAILABLE');
+    const linkedPayment = order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt > new Date()
+      ? await this.ensurePayosLinkOrKeepPayment(order, payment)
+      : payment;
+    return { data: orderDto(order, linkedPayment) };
   }
 
   async getForActor(id: string, actor: RequestActor | undefined, request: AuthenticatedRequest) {
@@ -479,6 +523,32 @@ export class OrdersService {
     response.cookie(`guest_order_${orderId}`, key, {
       httpOnly: true, ...cookiePolicy(this.config), path: `/api/v1/orders/${orderId}`, maxAge: 90 * 86_400_000,
     });
+  }
+
+  private checkoutRecoveryCookieName(idempotencyKey: string): string {
+    return `guest_checkout_recovery_${idempotencyKey}`;
+  }
+
+  private grantCheckoutRecoveryAccess(idempotencyKey: string, key: string, response: import('express').Response): void {
+    response.cookie(this.checkoutRecoveryCookieName(idempotencyKey), key, {
+      httpOnly: true, ...cookiePolicy(this.config), path: '/api/v1/orders/checkout', maxAge: 30 * 60_000,
+    });
+  }
+
+  private clearCheckoutRecoveryAccess(idempotencyKey: string, response: import('express').Response): void {
+    response.clearCookie(this.checkoutRecoveryCookieName(idempotencyKey), {
+      ...cookiePolicy(this.config), path: '/api/v1/orders/checkout',
+    });
+  }
+
+  private async ensurePayosLinkOrKeepPayment(order: OrderWithId, payment: PaymentWithId): Promise<PaymentWithId> {
+    try {
+      return await this.paymentService.ensurePayosLink(order._id) as PaymentWithId;
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      this.logger.warn(`PayOS link unavailable for saved order ${order.orderNumber}; the customer can retry without creating another order`);
+      return payment;
+    }
   }
 
   private isDuplicateKey(error: unknown): boolean {

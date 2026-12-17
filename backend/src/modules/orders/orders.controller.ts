@@ -14,14 +14,32 @@ export class OrdersController {
   @UseGuards(OptionalAccessTokenGuard)
   @ApiOperation({ summary: 'Create checkout order with server-calculated prices and stock reservation' })
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Stable key reused when retrying the same checkout request.', schema: { type: 'string', minLength: 16, maxLength: 128 } })
-  @ApiHeader({ name: 'X-Guest-Order-Key', required: false, description: 'Required for guest checkout; use a random value with at least 32 characters.', schema: { type: 'string', minLength: 32, maxLength: 128 } })
-  @ApiBadRequestResponse({ description: 'The checkout payload or required idempotency/guest key is invalid.' })
+  @ApiHeader({ name: 'X-Guest-Order-Key', required: false, description: 'Optional legacy guest key. The server issues an HttpOnly recovery key when omitted.', schema: { type: 'string', minLength: 32, maxLength: 128 } })
+  @ApiBadRequestResponse({ description: 'The checkout payload or idempotency key is invalid.' })
   @ApiConflictResponse({ description: 'A product is unavailable, stock is insufficient, or the idempotency key was reused with another request.' })
-  @ApiServiceUnavailableResponse({ description: 'The order was created, but its PayOS link is unavailable. Retry checkout with the same idempotency key to recover or create the link.' })
+  @ApiServiceUnavailableResponse({ description: 'Checkout creation is temporarily unavailable; retry using the same idempotency key to safely recover it.' })
   checkout(@Body() input: CheckoutDto, @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Headers('x-guest-order-key') guestKey: string | undefined, @CurrentUser() actor: RequestActor | undefined,
-    @Res({ passthrough: true }) response: import('express').Response) {
-    return this.orders.checkout(input, idempotencyKey, guestKey, actor, response);
+    @Req() request: AuthenticatedRequest, @Res({ passthrough: true }) response: import('express').Response) {
+    return this.orders.checkout(input, idempotencyKey, guestKey, actor, request, response);
+  }
+
+  @Post('orders/checkout/recover')
+  @UseGuards(OptionalAccessTokenGuard)
+  @ApiOperation({ summary: 'Recover a checkout created before the browser received its response' })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'The stable key used for the original checkout.' })
+  @ApiHeader({ name: 'X-Guest-Order-Key', required: false, description: 'Required to recover a guest checkout.' })
+  recoverCheckout(@Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Headers('x-guest-order-key') guestKey: string | undefined, @CurrentUser() actor: RequestActor | undefined,
+    @Req() request: AuthenticatedRequest, @Res({ passthrough: true }) response: import('express').Response) {
+    return this.orders.recoverCheckout(idempotencyKey, guestKey, actor, request, response);
+  }
+
+  @Post('orders/:id/payment-link')
+  @UseGuards(OptionalAccessTokenGuard)
+  @ApiOperation({ summary: 'Retry creating the PayOS link for an owned pending order' })
+  retryPaymentLink(@Param('id') id: string, @CurrentUser() actor: RequestActor | undefined, @Req() request: AuthenticatedRequest) {
+    return this.orders.retryPaymentLink(id, actor, request);
   }
 
   @Get('orders/:id')

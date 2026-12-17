@@ -20,6 +20,14 @@ export const ordersApi = {
     },
     authenticated: true,
   }).then((r) => ({ raw: r.data, order: toOrder(r.data as ApiOrder) })),
+  recoverCheckout: (idempotencyKey: string) => apiRequest<ApiEnvelope<CheckoutOrder>>('/orders/checkout/recover', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    authenticated: true,
+  }).then((r) => r.data),
+  retryPaymentLink: (id: string) => apiRequest<ApiEnvelope<CheckoutOrder>>(`/orders/${encodeURIComponent(id)}/payment-link`, {
+    method: 'POST', authenticated: true,
+  }).then((r) => r.data),
   getCheckout: (id: string) => apiRequest<ApiEnvelope<CheckoutOrder>>(`/orders/${encodeURIComponent(id)}`, { authenticated: true }).then((r) => r.data),
   get: (id: string) => apiRequest<ApiEnvelope<ApiOrder>>(`/orders/${encodeURIComponent(id)}`, { authenticated: true }).then((r) => toOrder(r.data)),
   reportTransfer: async (id: string) => {
