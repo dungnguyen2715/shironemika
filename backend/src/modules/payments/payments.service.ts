@@ -174,6 +174,41 @@ export class PaymentsService {
     }
   }
 
+  async cancelPayosLink(orderCode: number, reason: string): Promise<void> {
+    const payos = this.getPayosClient();
+    let link: PaymentLink | CreatePaymentLinkResponse | null;
+    try {
+      link = await this.findPayosLink(payos, orderCode);
+    } catch {
+      throw new ServiceUnavailableException('PAYOS_LINK_STATUS_UNAVAILABLE');
+    }
+
+    if (!link || link.status === 'CANCELLED' || link.status === 'EXPIRED' || link.status === 'FAILED') return;
+    if (link.status === 'PAID') throw new ConflictException('PAYMENT_ALREADY_PAID');
+    if (link.status !== 'PENDING') throw new ConflictException('PAYMENT_REQUIRES_MANUAL_RESOLUTION');
+
+    try {
+      const result = await payos.paymentRequests.cancel(orderCode, reason.trim().slice(0, 255), { maxRetries: 0 });
+      if (result.status === 'CANCELLED' || result.status === 'EXPIRED') return;
+      if (result.status === 'PAID') throw new ConflictException('PAYMENT_ALREADY_PAID');
+      throw new ServiceUnavailableException('PAYOS_LINK_CANCELLATION_UNCONFIRMED');
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof ServiceUnavailableException) throw error;
+
+      // The cancellation request may have reached PayOS even if its response was lost.
+      // Re-read the link before deciding whether the local order can safely be cancelled.
+      let latest: PaymentLink | CreatePaymentLinkResponse | null;
+      try {
+        latest = await this.findPayosLink(payos, orderCode);
+      } catch {
+        throw new ServiceUnavailableException('PAYOS_LINK_CANCELLATION_UNCONFIRMED');
+      }
+      if (!latest || latest.status === 'CANCELLED' || latest.status === 'EXPIRED' || latest.status === 'FAILED') return;
+      if (latest.status === 'PAID') throw new ConflictException('PAYMENT_ALREADY_PAID');
+      throw new ServiceUnavailableException('PAYOS_LINK_CANCELLATION_UNCONFIRMED');
+    }
+  }
+
   async handlePayosWebhook(payload: Webhook): Promise<{ code: string; desc: string }> {
     const payos = this.getPayosClient();
     let data: Awaited<ReturnType<PayOS['webhooks']['verify']>>;

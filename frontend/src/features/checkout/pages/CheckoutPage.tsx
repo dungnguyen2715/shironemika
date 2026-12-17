@@ -69,6 +69,7 @@ export const CheckoutPage: React.FC = () => {
   const { cart, products, cartSubtotal, currentUser, recordOrder, clearCart, lang, t } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const returnOrderId = searchParams.get('orderId');
+  const returnPaymentResult = searchParams.get('payment');
 
   const [step, setStep] = useState<CheckoutStep>('form');
   const [isRestoringOrder, setIsRestoringOrder] = useState(Boolean(returnOrderId));
@@ -160,6 +161,7 @@ export const CheckoutPage: React.FC = () => {
       const order = toOrder(raw);
       setPaymentOrder(raw);
       setConfirmedOrder(order);
+      setPaymentNotice(returnPaymentResult === 'cancel' && order.paymentStatus === 'unpaid' && order.orderStatus === 'pending' ? 'cancelled' : '');
       setClockNow(Date.now());
       recordOrder(order);
       clearCart();
@@ -169,7 +171,7 @@ export const CheckoutPage: React.FC = () => {
       if (active) setFormError(lang === 'vi' ? 'Không thể tải lại đơn hàng. Hãy mở liên kết thanh toán từ email hoặc trang tài khoản.' : 'Could not restore this order. Open its payment link from your email or account page.');
     }).finally(() => { if (active) setIsRestoringOrder(false); });
     return () => { active = false; };
-  }, [returnOrderId]);
+  }, [returnOrderId, returnPaymentResult]);
 
   useEffect(() => {
     if (!returnOrderId || step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || confirmedOrder.orderStatus !== 'pending') return;
@@ -208,7 +210,7 @@ export const CheckoutPage: React.FC = () => {
     const returnUrl = paymentOrder?.payment?.payosReturnUrl ?? (orderId
       ? `${window.location.origin}/checkout?orderId=${encodeURIComponent(orderId)}&payment=return`
       : '');
-    if (step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || !checkoutUrl || !orderId || !returnUrl) return;
+    if (step !== 'payment' || confirmedOrder?.paymentStatus !== 'unpaid' || confirmedOrder.orderStatus !== 'pending' || !checkoutUrl || !orderId || !returnUrl) return;
 
     let active = true;
     setPayosWidgetReady(false);
@@ -240,7 +242,7 @@ export const CheckoutPage: React.FC = () => {
       try { payosController.current?.exit(); } catch { /* The iframe may already have closed. */ }
       payosController.current = null;
     };
-  }, [step, confirmedOrder?.id, confirmedOrder?.paymentStatus, paymentOrder?.payment?.checkoutUrl, paymentOrder?.payment?.payosReturnUrl]);
+  }, [step, confirmedOrder?.id, confirmedOrder?.paymentStatus, confirmedOrder?.orderStatus, paymentOrder?.payment?.checkoutUrl, paymentOrder?.payment?.payosReturnUrl]);
 
   useEffect(() => {
     if (!orderExpired || !confirmedOrder || expirySyncOrderId.current === confirmedOrder.id) return;
@@ -626,6 +628,13 @@ export const CheckoutPage: React.FC = () => {
             ) : confirmedOrder?.paymentStatus === 'pending_verification' ? (
               <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="status">
                 <p className="text-sm leading-relaxed">{t('payment.reviewMessage')}</p>
+              </div>
+            ) : confirmedOrder?.orderStatus === 'cancelled' ? (
+              <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="alert">
+                <p className="text-sm leading-relaxed">{t('payment.orderCancelledMessage')}</p>
+                <Button asChild variant="accent" className="mt-4">
+                  <Link to="/shop">{t('confirm.backToShop')}</Link>
+                </Button>
               </div>
             ) : orderExpired ? (
               <div className="mt-6 border border-[var(--accent)] bg-[var(--bg-contrast-soft)] p-5" role="alert">

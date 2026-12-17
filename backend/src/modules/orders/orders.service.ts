@@ -347,6 +347,25 @@ export class OrdersService {
 
   async updateStatus(id: string, input: UpdateOrderStatusDto, actor: RequestActor, requestId?: string) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('NOT_FOUND');
+
+    if (input.status === 'cancelled') {
+      const order = await this.orders.findById(id).lean() as unknown as OrderWithId | null;
+      if (!order) throw new NotFoundException('NOT_FOUND');
+      const payment = await this.payments.findOne({ orderId: order._id }).lean() as unknown as PaymentWithId | null;
+      if (!payment) throw new NotFoundException('NOT_FOUND');
+
+      // Cancel the remote PayOS link before releasing reserved inventory. If PayOS
+      // says the link is paid or its status cannot be confirmed, leave the order intact.
+      if (
+        order.fulfillmentStatus === 'pending'
+        && payment.status === 'unpaid'
+        && (payment.method === 'payos' || payment.method === 'payos_qr')
+        && payment.payosOrderCode
+      ) {
+        await this.paymentService.cancelPayosLink(payment.payosOrderCode, input.reason);
+      }
+    }
+
     const session = await this.connection.startSession();
     const result: { orderId?: Types.ObjectId } = {};
     try {
