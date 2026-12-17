@@ -1,47 +1,76 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { CreateImageUploadSignatureDto } from './media.dto';
+import { CreateImageUploadUrlDto } from './media.dto';
 
-const ALLOWED_FORMATS = 'avif,jpg,jpeg,png,webp';
+interface CloudflareDirectUploadResult {
+  id?: string;
+  uploadURL?: string;
+}
+
+interface CloudflareApiResponse<T> {
+  success?: boolean;
+  result?: T;
+}
 
 @Injectable()
 export class MediaService {
   constructor(private readonly config: ConfigService) {}
 
-  createImageUploadSignature(input: CreateImageUploadSignatureDto) {
-    const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME')?.trim();
-    const apiKey = this.config.get<string>('CLOUDINARY_API_KEY')?.trim();
-    const apiSecret = this.config.get<string>('CLOUDINARY_API_SECRET')?.trim();
-    if (!cloudName || !apiKey || !apiSecret) {
+  async createImageUploadUrl(input: CreateImageUploadUrlDto) {
+    const accountId = this.config.get<string>('CLOUDFLARE_IMAGES_ACCOUNT_ID')?.trim();
+    const apiToken = this.config.get<string>('CLOUDFLARE_IMAGES_API_TOKEN')?.trim();
+    if (!accountId || !apiToken) {
       throw new ServiceUnavailableException('IMAGE_STORAGE_NOT_CONFIGURED');
     }
 
-    const timestamp = Math.floor(Date.now() / 1000);
-    const folder = `shirone-mika/${input.target}`;
-    const publicId = randomUUID();
-    const params = {
-      allowed_formats: ALLOWED_FORMATS,
-      folder,
-      overwrite: 'false',
-      public_id: publicId,
-      timestamp: String(timestamp),
-    };
-    const stringToSign = Object.entries(params)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, value]) => `${key}=${value}`)
-      .join('&');
-    const signature = createHash('sha1').update(`${stringToSign}${apiSecret}`).digest('hex');
+    const body = new FormData();
+    body.set('requireSignedURLs', 'false');
+    body.set('metadata', JSON.stringify({ application: 'shironemika', target: input.target }));
+
+    let response: Response;
+    try {
+      response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/images/v2/direct_upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiToken}` },
+        body,
+      });
+    } catch {
+      throw new ServiceUnavailableException('IMAGE_STORAGE_UNAVAILABLE');
+    }
+
+    let payload: CloudflareApiResponse<CloudflareDirectUploadResult>;
+    try {
+      payload = await response.json() as CloudflareApiResponse<CloudflareDirectUploadResult>;
+    } catch {
+      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
+    }
+
+    const result = payload.result;
+    if (!response.ok || payload.success !== true || !result?.id || !result.uploadURL) {
+      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
+    }
+
+    let uploadUrl: URL;
+    try {
+      uploadUrl = new URL(result.uploadURL);
+    } catch {
+      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
+    }
+
+    const [accountHash, imageId] = uploadUrl.pathname.split('/').filter(Boolean);
+    if (
+      uploadUrl.protocol !== 'https:'
+      || uploadUrl.hostname !== 'upload.imagedelivery.net'
+      || !accountHash
+      || imageId !== result.id
+    ) {
+      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
+    }
 
     return {
-      cloudName,
-      apiKey,
-      timestamp,
-      folder,
-      publicId,
-      allowedFormats: ALLOWED_FORMATS,
-      overwrite: false,
-      signature,
+      imageId: result.id,
+      uploadUrl: uploadUrl.toString(),
+      url: `https://imagedelivery.net/${encodeURIComponent(accountHash)}/${encodeURIComponent(result.id)}/public`,
     };
   }
 }

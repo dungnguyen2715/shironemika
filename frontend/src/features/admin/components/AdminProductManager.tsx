@@ -37,6 +37,8 @@ import { uploadImage } from '@/shared/api/media';
 import type { Product, ProductCategory } from '@/shared/types';
 import { formatVND, pickText } from '@/shared/utils/format';
 
+const MAX_PRODUCT_IMAGES = 12;
+
 export const AdminProductManager: React.FC = () => {
   const { products, saveProduct, deleteProduct, adjustInventory, resourceStatus, lang, t } = useApp();
   const [editing, setEditing] = useState<Product | null>(null);
@@ -44,12 +46,24 @@ export const AdminProductManager: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  const handleImageUpload = async (file: File) => {
+  const handleImageUpload = async (files: File[]) => {
+    if (!editing || files.length === 0) return;
+    const existingCount = editing.images.filter((image) => image.trim()).length;
+    if (existingCount + files.length > MAX_PRODUCT_IMAGES) {
+      setActionError(lang === 'vi' ? 'Mỗi sản phẩm có thể có tối đa 12 ảnh.' : 'A product can have up to 12 images.');
+      return;
+    }
+
     setActionError('');
     setUploadingImage(true);
     try {
-      const { url } = await uploadImage(file, 'products');
-      setEditing((current) => current ? { ...current, images: [url, ...current.images.slice(1)] } : current);
+      for (const file of files) {
+        const { url } = await uploadImage(file, 'products');
+        setEditing((current) => current ? {
+          ...current,
+          images: [...current.images.filter((image) => image.trim()), url],
+        } : current);
+      }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Could not upload image.');
     } finally {
@@ -312,16 +326,51 @@ export const AdminProductManager: React.FC = () => {
             </div>
 
             <div>
-              <Label className="mb-1">{lang === 'vi' ? 'Ảnh sản phẩm' : 'Product image'}</Label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input required type="text" pattern="^(?:/mock/[A-Za-z0-9._/-]+|https://\S+)$" value={editing.images[0] ?? ''} placeholder="https://… or /mock/..." onChange={(e) => setEditing({ ...editing, images: [e.target.value, ...editing.images.slice(1)] })} />
-                <label className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold ${uploadingImage ? 'opacity-60' : 'hover:bg-[var(--bg-subtle)]'}`}>
+              <Label className="mb-1">{lang === 'vi' ? 'Ảnh sản phẩm' : 'Product images'}</Label>
+              <div className="space-y-2">
+                {editing.images.map((image, index) => (
+                  <div key={`${index}-${image}`} className="flex items-center gap-2">
+                    {image && <img src={image} alt={`${lang === 'vi' ? 'Ảnh sản phẩm' : 'Product image'} ${index + 1}`} className="h-12 w-12 shrink-0 border border-[var(--border-strong)] object-cover" />}
+                    <Input
+                      required
+                      type="text"
+                      pattern="^(?:/mock/[A-Za-z0-9._/-]+|https://\S+)$"
+                      value={image}
+                      placeholder="https://… or /mock/..."
+                      onChange={(e) => setEditing({
+                        ...editing,
+                        images: editing.images.map((currentImage, currentIndex) => currentIndex === index ? e.target.value : currentImage),
+                      })}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={editing.images.length <= 1 || uploadingImage}
+                      onClick={() => setEditing({ ...editing, images: editing.images.filter((_, currentIndex) => currentIndex !== index) })}
+                      aria-label={lang === 'vi' ? `Xóa ảnh ${index + 1}` : `Remove image ${index + 1}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+                <label className={`inline-flex cursor-pointer items-center justify-center gap-2 border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold ${uploadingImage || editing.images.filter((image) => image.trim()).length >= MAX_PRODUCT_IMAGES ? 'opacity-60' : 'hover:bg-[var(--bg-subtle)]'}`}>
                   <Upload className="h-3.5 w-3.5" />
-                  <span>{uploadingImage ? (lang === 'vi' ? 'Đang tải…' : 'Uploading…') : (lang === 'vi' ? 'Tải ảnh lên' : 'Upload image')}</span>
-                  <input type="file" accept="image/avif,image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingImage} onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleImageUpload(file); e.target.value = ''; }} />
+                  <span>{uploadingImage ? (lang === 'vi' ? 'Đang tải ảnh…' : 'Uploading images…') : (lang === 'vi' ? 'Tải thêm ảnh' : 'Upload more images')}</span>
+                  <input
+                    type="file"
+                    accept="image/avif,image/jpeg,image/png,image/webp"
+                    multiple
+                    className="sr-only"
+                    disabled={uploadingImage || editing.images.filter((image) => image.trim()).length >= MAX_PRODUCT_IMAGES}
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      if (files.length) void handleImageUpload(files);
+                      e.target.value = '';
+                    }}
+                  />
                 </label>
               </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">{lang === 'vi' ? 'AVIF, JPEG, PNG hoặc WebP; tối đa 10 MB.' : 'AVIF, JPEG, PNG, or WebP; up to 10 MB.'}</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{lang === 'vi' ? 'Tối đa 12 ảnh; ảnh đầu tiên làm ảnh chính. Chấp nhận AVIF, JPEG, PNG hoặc WebP, tối đa 10 MB mỗi ảnh.' : 'Up to 12 images; the first is the main image. AVIF, JPEG, PNG, or WebP, up to 10 MB each.'}</p>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

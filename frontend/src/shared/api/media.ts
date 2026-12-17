@@ -2,20 +2,15 @@ import { apiRequest, type ApiEnvelope } from './client';
 
 type ImageUploadTarget = 'products' | 'events';
 
-interface CloudinaryUploadSignature {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  folder: string;
-  publicId: string;
-  allowedFormats: string;
-  overwrite: boolean;
-  signature: string;
+interface CloudflareImageUploadTicket {
+  imageId: string;
+  uploadUrl: string;
+  url: string;
 }
 
-interface CloudinaryUploadResponse {
-  secure_url?: string;
-  error?: { message?: string };
+interface CloudflareUploadResponse {
+  success?: boolean;
+  errors?: Array<{ message?: string }>;
 }
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -29,25 +24,31 @@ export async function uploadImage(file: File, target: ImageUploadTarget): Promis
     throw new Error('Image must be 10 MB or smaller.');
   }
 
-  const { data: ticket } = await apiRequest<ApiEnvelope<CloudinaryUploadSignature>>(
-    '/admin/media/upload-signature',
+  const { data: ticket } = await apiRequest<ApiEnvelope<CloudflareImageUploadTicket>>(
+    '/admin/media/upload-url',
     { method: 'POST', body: { target }, authenticated: true },
   );
+
+  const uploadUrl = new URL(ticket.uploadUrl);
+  const deliveryUrl = new URL(ticket.url);
+  if (
+    uploadUrl.protocol !== 'https:'
+    || uploadUrl.hostname !== 'upload.imagedelivery.net'
+    || deliveryUrl.protocol !== 'https:'
+    || deliveryUrl.hostname !== 'imagedelivery.net'
+    || !deliveryUrl.pathname.includes(`/${ticket.imageId}/`)
+  ) {
+    throw new Error('Cloudflare returned an invalid image upload URL.');
+  }
+
   const form = new FormData();
-  form.set('file', file);
-  form.set('api_key', ticket.apiKey);
-  form.set('timestamp', String(ticket.timestamp));
-  form.set('folder', ticket.folder);
-  form.set('public_id', ticket.publicId);
-  form.set('allowed_formats', ticket.allowedFormats);
-  form.set('overwrite', String(ticket.overwrite));
-  form.set('signature', ticket.signature);
+  form.set('file', file, file.name);
 
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 60_000);
   let response: Response;
   try {
-    response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(ticket.cloudName)}/image/upload`, {
+    response = await fetch(uploadUrl.toString(), {
       method: 'POST',
       body: form,
       signal: controller.signal,
@@ -56,24 +57,21 @@ export async function uploadImage(file: File, target: ImageUploadTarget): Promis
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new Error('Image upload timed out. Please try again.');
     }
-    throw new Error('Could not connect to Cloudinary. Please try again.');
+    throw new Error('Could not connect to Cloudflare Images. Please try again.');
   } finally {
     window.clearTimeout(timeout);
   }
 
-  let result: CloudinaryUploadResponse;
+  let result: CloudflareUploadResponse;
   try {
-    result = await response.json() as CloudinaryUploadResponse;
+    result = await response.json() as CloudflareUploadResponse;
   } catch {
-    throw new Error('Cloudinary returned an unreadable response.');
+    throw new Error('Cloudflare Images returned an unreadable response.');
   }
-  if (!response.ok || !result.secure_url) {
-    throw new Error(result.error?.message || 'Cloudinary could not upload this image.');
+  if (!response.ok || result.success === false) {
+    const message = result.errors?.map((error) => error.message).filter(Boolean).join(' ');
+    throw new Error(message || 'Cloudflare Images could not upload this image.');
   }
 
-  const uploadedUrl = new URL(result.secure_url);
-  if (uploadedUrl.protocol !== 'https:' || uploadedUrl.hostname !== 'res.cloudinary.com') {
-    throw new Error('Cloudinary returned an invalid image URL.');
-  }
-  return { url: uploadedUrl.toString() };
+  return { url: deliveryUrl.toString() };
 }

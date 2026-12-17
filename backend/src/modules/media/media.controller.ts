@@ -1,7 +1,7 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AccessTokenGuard, Roles, RolesGuard } from '../../common/auth';
-import { CreateImageUploadSignatureDto } from './media.dto';
+import { CreateImageUploadUrlDto } from './media.dto';
 import { MediaService } from './media.service';
 
 @ApiTags('admin media')
@@ -12,9 +12,9 @@ import { MediaService } from './media.service';
 export class AdminMediaController {
   constructor(private readonly media: MediaService) {}
 
-  @Post('upload-signature')
-  @ApiOperation({ summary: 'Create a short-lived Cloudinary image upload signature' })
-  createUploadSignature(@Body() input: CreateImageUploadSignatureDto) {
-    return { data: this.media.createImageUploadSignature(input) };
+  @Post('upload-url')
+  @ApiOperation({ summary: 'Create a short-lived Cloudflare Images direct upload URL' })
+  async createUploadUrl(@Body() input: CreateImageUploadUrlDto) {
+    return { data: await this.media.createImageUploadUrl(input) };
   }
 }
