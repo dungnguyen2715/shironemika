@@ -42,7 +42,10 @@ const MAX_PRODUCT_IMAGES = 12;
 export const AdminProductManager: React.FC = () => {
   const { products, saveProduct, deleteProduct, adjustInventory, resourceStatus, lang, t } = useApp();
   const [editing, setEditing] = useState<Product | null>(null);
+  const [priceInput, setPriceInput] = useState('');
   const [actionError, setActionError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [uploadError, setUploadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -50,11 +53,11 @@ export const AdminProductManager: React.FC = () => {
     if (!editing || files.length === 0) return;
     const existingCount = editing.images.filter((image) => image.trim()).length;
     if (existingCount + files.length > MAX_PRODUCT_IMAGES) {
-      setActionError(lang === 'vi' ? 'Mỗi sản phẩm có thể có tối đa 12 ảnh.' : 'A product can have up to 12 images.');
+      setUploadError(lang === 'vi' ? 'Mỗi sản phẩm có thể có tối đa 12 ảnh.' : 'A product can have up to 12 images.');
       return;
     }
 
-    setActionError('');
+    setUploadError('');
     setUploadingImage(true);
     try {
       for (const file of files) {
@@ -65,13 +68,17 @@ export const AdminProductManager: React.FC = () => {
         } : current);
       }
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Could not upload image.');
+      setUploadError(error instanceof Error ? error.message : 'Could not upload image.');
     } finally {
       setUploadingImage(false);
     }
   };
 
   const openNewProduct = () => {
+    setPriceInput('');
+    setActionError('');
+    setFormError('');
+    setUploadError('');
     setEditing({
       id: '',
       category: 'standee',
@@ -83,6 +90,20 @@ export const AdminProductManager: React.FC = () => {
       images: [''],
       dimensions: '',
     });
+  };
+
+  const openEditProduct = (product: Product) => {
+    setPriceInput(String(product.price));
+    setActionError('');
+    setFormError('');
+    setUploadError('');
+    setEditing(product);
+  };
+
+  const closeProductDialog = () => {
+    setEditing(null);
+    setFormError('');
+    setUploadError('');
   };
 
   return (
@@ -166,7 +187,7 @@ export const AdminProductManager: React.FC = () => {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="inline-flex gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setEditing(prod)}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => openEditProduct(prod)}>
                       <Pencil className="h-3 w-3" />
                       <span>{t('common.edit')}</span>
                     </Button>
@@ -203,19 +224,26 @@ export const AdminProductManager: React.FC = () => {
       {/* Add / Edit Product Modal */}
       <ModalDialog
         open={editing !== null}
-        onClose={() => setEditing(null)}
+        onClose={closeProductDialog}
         title={editing?.name.vi ? t('common.edit') : t('common.add')}
       >
         {editing && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              const price = Number(priceInput);
+              if (!/^\d+$/.test(priceInput) || !Number.isSafeInteger(price) || price < 1) {
+                setFormError(lang === 'vi' ? 'Vui lòng nhập giá là số nguyên lớn hơn 0.' : 'Enter a whole-number price greater than 0.');
+                return;
+              }
+
               setSaving(true);
-              setActionError('');
-              void saveProduct(editing).then(() => setEditing(null)).catch((error) => setActionError(error instanceof Error ? error.message : 'Request failed')).finally(() => setSaving(false));
+              setFormError('');
+              void saveProduct({ ...editing, price }).then(() => setEditing(null)).catch((error) => setFormError(error instanceof Error ? error.message : 'Request failed')).finally(() => setSaving(false));
             }}
             className="space-y-4"
           >
+            {formError && <p role="alert" className="border border-[var(--border-strong)] bg-[var(--accent-surface)] px-4 py-2 text-sm">{formError}</p>}
             <div>
               <Label className="mb-1">SKU (optional)</Label>
               <Input value={editing.sku ?? ''} onChange={(e) => setEditing({ ...editing, sku: e.target.value })} />
@@ -266,12 +294,15 @@ export const AdminProductManager: React.FC = () => {
               <div>
                 <Label className="mb-1">Price (VND)</Label>
                 <Input
-                  type="number"
-                  min={1}
-                  step={1000}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]+"
                   required
-                  value={editing.price}
-                  onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })}
+                  value={priceInput}
+                  onChange={(e) => {
+                    setPriceInput(e.target.value);
+                    setFormError('');
+                  }}
                 />
               </div>
               <div>
@@ -327,6 +358,7 @@ export const AdminProductManager: React.FC = () => {
 
             <div>
               <Label className="mb-1">{lang === 'vi' ? 'Ảnh sản phẩm' : 'Product images'}</Label>
+              {uploadError && <p role="alert" className="mb-2 border border-[var(--border-strong)] bg-[var(--accent-surface)] px-3 py-2 text-sm">{uploadError}</p>}
               <div className="space-y-2">
                 {editing.images.map((image, index) => (
                   <div key={`${index}-${image}`} className="flex items-center gap-2">
