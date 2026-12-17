@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { LogOut, Package, User } from 'lucide-react';
+import { LayoutDashboard, LogOut, Package, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { ModalDialog } from '@/shared/components/ModalDialog';
 import { SiteFooter } from '@/shared/components/SiteFooter';
@@ -214,10 +215,20 @@ export const AccountPage: React.FC = () => {
                   {currentUser.email} · {currentUser.phone}
                 </p>
               </div>
-              <Button type="button" variant="contrastOutline" size="sm" onClick={logoutCustomer}>
-                <LogOut className="h-3.5 w-3.5" />
-                <span>{t('account.logout')}</span>
-              </Button>
+              <div className="flex items-center gap-2">
+                {currentUserRole === 'admin' && (
+                  <Button asChild variant="accent" size="sm">
+                    <Link to="/mika-studio-admin">
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                      <span>{t('account.openAdmin')}</span>
+                    </Link>
+                  </Button>
+                )}
+                <Button type="button" variant="contrastOutline" size="sm" onClick={logoutCustomer}>
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{t('account.logout')}</span>
+                </Button>
+              </div>
             </Card>
 
             <div>
