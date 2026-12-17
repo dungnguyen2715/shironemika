@@ -20,9 +20,12 @@ export const ordersApi = {
     },
     authenticated: true,
   }).then((r) => ({ raw: r.data, order: toOrder(r.data as ApiOrder) })),
-  recoverCheckout: (idempotencyKey: string) => apiRequest<ApiEnvelope<CheckoutOrder>>('/orders/checkout/recover', {
+  recoverCheckout: (idempotencyKey: string, guestOrderKey?: string) => apiRequest<ApiEnvelope<CheckoutOrder>>('/orders/checkout/recover', {
     method: 'POST',
-    headers: { 'Idempotency-Key': idempotencyKey },
+    headers: {
+      'Idempotency-Key': idempotencyKey,
+      ...(guestOrderKey ? { 'X-Guest-Order-Key': guestOrderKey } : {}),
+    },
     authenticated: true,
   }).then((r) => r.data),
   retryPaymentLink: (id: string) => apiRequest<ApiEnvelope<CheckoutOrder>>(`/orders/${encodeURIComponent(id)}/payment-link`, {

@@ -340,7 +340,7 @@ export const CheckoutPage: React.FC = () => {
     recoveryAttemptKey.current = attempt.idempotencyKey;
     let active = true;
     setIsRestoringOrder(true);
-    void ordersApi.recoverCheckout(attempt.idempotencyKey).then((raw) => {
+    void ordersApi.recoverCheckout(attempt.idempotencyKey, attempt.guestOrderKey).then((raw) => {
       if (!active || !raw.payment) return;
       const order = toOrder(raw);
       clearCheckoutAttempt(attempt);
@@ -509,7 +509,7 @@ export const CheckoutPage: React.FC = () => {
         setFormError(t('payment.expiredMessage'));
       } else if (error instanceof ApiError && error.status >= 500) {
         try {
-          const raw = await ordersApi.recoverCheckout(attempt.idempotencyKey);
+          const raw = await ordersApi.recoverCheckout(attempt.idempotencyKey, attempt.guestOrderKey);
           if (raw.payment) {
             clearCheckoutAttempt(attempt);
             checkoutAttempt.current = null;
