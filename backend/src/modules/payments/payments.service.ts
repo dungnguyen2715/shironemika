@@ -150,7 +150,14 @@ export class PaymentsService {
       const saved = await this.payments.updateOne(
         { _id: payment._id, payosLinkOwner: owner, checkoutUrl: { $exists: false } },
         {
-          $set: { paymentLinkId: link.paymentLinkId, checkoutUrl: link.checkoutUrl },
+          $set: {
+            paymentLinkId: link.paymentLinkId,
+            checkoutUrl: link.checkoutUrl,
+            ...(link.qrCode ? { payosQrCode: link.qrCode } : {}),
+            ...(link.bankBin ? { payosBankBin: link.bankBin } : {}),
+            ...(link.accountNumber ? { payosAccountNumber: link.accountNumber } : {}),
+            ...(link.accountName ? { payosAccountName: link.accountName } : {}),
+          },
           $unset: { payosLinkOwner: '', payosLinkLockUntil: '' },
         },
       );
@@ -331,7 +338,14 @@ export class PaymentsService {
     return `type=${error.name} status=${error.status ?? 'unknown'} code=${error.code ?? 'unknown'}${description ? ` desc="${description}"` : ''}`;
   }
 
-  private normalizePayosLink(link: PaymentLink | CreatePaymentLinkResponse): { paymentLinkId: string; checkoutUrl: string } {
+  private normalizePayosLink(link: PaymentLink | CreatePaymentLinkResponse): {
+    paymentLinkId: string;
+    checkoutUrl: string;
+    qrCode?: string;
+    bankBin?: string;
+    accountNumber?: string;
+    accountName?: string;
+  } {
     const value = link as PaymentLink & Partial<CreatePaymentLinkResponse>;
     const paymentLinkId = value.paymentLinkId ?? value.id;
     const checkoutUrl = value.checkoutUrl ?? (paymentLinkId ? `https://pay.payos.vn/web/${encodeURIComponent(paymentLinkId)}` : undefined);
@@ -339,7 +353,15 @@ export class PaymentsService {
     let url: URL;
     try { url = new URL(checkoutUrl); } catch { throw new ServiceUnavailableException('PAYOS_LINK_RESPONSE_INVALID'); }
     if (url.protocol !== 'https:') throw new ServiceUnavailableException('PAYOS_LINK_RESPONSE_INVALID');
-    return { paymentLinkId, checkoutUrl: url.toString() };
+    const qrCode = typeof value.qrCode === 'string' && value.qrCode.length <= 4096 ? value.qrCode.trim() : undefined;
+    return {
+      paymentLinkId,
+      checkoutUrl: url.toString(),
+      ...(qrCode ? { qrCode } : {}),
+      ...(typeof value.bin === 'string' ? { bankBin: value.bin } : {}),
+      ...(typeof value.accountNumber === 'string' ? { accountNumber: value.accountNumber } : {}),
+      ...(typeof value.accountName === 'string' ? { accountName: value.accountName } : {}),
+    };
   }
 
   private buildCheckoutReturnUrl(orderId: string, result: 'return' | 'cancel'): string {

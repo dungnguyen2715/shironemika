@@ -34,6 +34,14 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
     expectedAmount: payment.expectedAmount, amountPaid: payment.amountPaid,
     transferMemo: payment.transferMemo, bank: payment.bankInstructionSnapshot,
     paymentLinkId: payment.paymentLinkId, checkoutUrl: payment.checkoutUrl,
+    ...(payment.payosQrCode || payment.payosBankBin || payment.payosAccountNumber || payment.payosAccountName ? {
+      payos: {
+        qrCode: payment.payosQrCode,
+        bankBin: payment.payosBankBin,
+        accountNumber: payment.payosAccountNumber,
+        accountName: payment.payosAccountName,
+      },
+    } : {}),
     payosReturnUrl: payment.payosReturnUrl,
     buyerReportedAt: payment.buyerReportedAt, verifiedAt: payment.verifiedAt, expiredAt: payment.expiredAt,
     ...(includeAdminNotes ? {

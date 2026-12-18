@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, ExternalLink, QrCode, Truck } from 'lucide-react';
+import { toDataURL as createQrDataUrl } from 'qrcode';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { SiteFooter } from '@/shared/components/SiteFooter';
 import { SiteHeader } from '@/shared/components/SiteHeader';
@@ -217,6 +218,8 @@ export const CheckoutPage: React.FC = () => {
   const [isRefreshingPayment, setIsRefreshingPayment] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [paymentOrder, setPaymentOrder] = useState<CheckoutOrder | null>(null);
+  const [payosQrImage, setPayosQrImage] = useState('');
+  const [payosQrError, setPayosQrError] = useState(false);
   const [clockNow, setClockNow] = useState(Date.now());
   const checkoutAttempt = useRef<CheckoutAttempt | null>(null);
   const recoveryAttemptKey = useRef<string | null>(null);
@@ -230,6 +233,31 @@ export const CheckoutPage: React.FC = () => {
   const expiresAtMs = paymentOrder?.expiresAt ? Date.parse(paymentOrder.expiresAt) : Number.NaN;
   const remainingSeconds = Number.isFinite(expiresAtMs) ? Math.max(0, Math.ceil((expiresAtMs - clockNow) / 1000)) : null;
   const orderExpired = step === 'payment' && confirmedOrder?.paymentStatus === 'unpaid' && remainingSeconds === 0;
+
+  useEffect(() => {
+    const qrPayload = paymentOrder?.payment?.payos?.qrCode;
+    if (!qrPayload) {
+      setPayosQrImage('');
+      setPayosQrError(false);
+      return;
+    }
+
+    let active = true;
+    setPayosQrImage('');
+    setPayosQrError(false);
+    void createQrDataUrl(qrPayload, {
+      width: 640,
+      margin: 3,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#172033', light: '#ffffff' },
+    }).then((dataUrl) => {
+      if (active) setPayosQrImage(dataUrl);
+    }).catch(() => {
+      if (active) setPayosQrError(true);
+    });
+
+    return () => { active = false; };
+  }, [paymentOrder?.payment?.payos?.qrCode]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -851,6 +879,55 @@ export const CheckoutPage: React.FC = () => {
 
                 {paymentOrder?.payment?.checkoutUrl ? (
                   <div className="mt-6">
+                    {paymentOrder.payment.payos?.qrCode ? (
+                      <div className="grid gap-5 border border-[var(--border-contrast)] p-4 sm:p-6 md:grid-cols-[minmax(280px,420px)_minmax(0,1fr)] md:items-center">
+                        <div className="flex flex-col items-center gap-3">
+                          <div className="flex aspect-square w-full max-w-[420px] items-center justify-center bg-white p-4 sm:p-6">
+                            {payosQrImage ? (
+                              <img src={payosQrImage} alt={lang === 'vi' ? 'Mã QR thanh toán PayOS' : 'PayOS payment QR code'} className="h-full w-full object-contain" />
+                            ) : payosQrError ? (
+                              <p role="alert" className="text-center text-sm text-slate-800">{t('payment.qrRenderError')}</p>
+                            ) : (
+                              <p role="status" className="text-center text-sm text-slate-600">{t('payment.qrLoading')}</p>
+                            )}
+                          </div>
+                          <p className="text-center text-sm text-[var(--text-contrast-muted)]">{t('payment.qrCaption')}</p>
+                        </div>
+                        <div>
+                          <h3 className="font-display text-xl text-[var(--text-contrast-accent)]">{t('payment.detailsTitle')}</h3>
+                          <dl className="mt-4 space-y-3 text-sm">
+                            {paymentOrder.payment.payos.bankBin && (
+                              <div>
+                                <dt className="text-[var(--text-contrast-muted)]">{t('payment.bankBin')}</dt>
+                                <dd className="mt-0.5 font-semibold">{paymentOrder.payment.payos.bankBin}</dd>
+                              </div>
+                            )}
+                            {paymentOrder.payment.payos.accountName && (
+                              <div>
+                                <dt className="text-[var(--text-contrast-muted)]">{t('payment.accountHolder')}</dt>
+                                <dd className="mt-0.5 font-semibold">{paymentOrder.payment.payos.accountName}</dd>
+                              </div>
+                            )}
+                            {paymentOrder.payment.payos.accountNumber && (
+                              <div>
+                                <dt className="text-[var(--text-contrast-muted)]">{t('payment.accountNumber')}</dt>
+                                <dd className="mt-0.5 font-semibold">{paymentOrder.payment.payos.accountNumber}</dd>
+                              </div>
+                            )}
+                            <div>
+                              <dt className="text-[var(--text-contrast-muted)]">{t('payment.amount')}</dt>
+                              <dd className="mt-0.5 font-semibold">{formatVND(paymentOrder.payment.expectedAmount)}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-[var(--text-contrast-muted)]">{t('payment.memo')}</dt>
+                              <dd className="mt-0.5 font-semibold">{paymentOrder.payment.transferMemo}</dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="border border-[var(--border-contrast)] p-4 text-sm text-[var(--text-contrast-muted)]">{t('payment.qrUnavailable')}</p>
+                    )}
                     <Button asChild variant="accent" size="lg" className="w-full">
                       <a href={paymentOrder.payment.checkoutUrl} target="_blank" rel="noopener noreferrer">
                         <QrCode className="h-4 w-4" />
