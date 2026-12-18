@@ -164,7 +164,7 @@ export class PaymentsService {
     } catch (error) {
       if (error instanceof ConflictException || error instanceof NotFoundException || error instanceof ServiceUnavailableException) throw error;
       const providerDiagnostic = error instanceof APIError
-        ? `status=${error.status ?? 'unknown'} code=${error.code ?? 'unknown'}`
+        ? `type=${error.name} status=${error.status ?? 'unknown'} code=${error.code ?? 'unknown'}`
         : `type=${error instanceof Error ? error.name : 'UnknownError'}`;
       this.logger.warn(`PayOS payment-link request failed for order ${orderId.toString()} (${providerDiagnostic})`);
       throw new ServiceUnavailableException('PAYOS_LINK_UNAVAILABLE');
@@ -276,8 +276,35 @@ export class PaymentsService {
     const apiKey = this.config.get<string>('PAYOS_API_KEY')?.trim();
     const checksumKey = this.config.get<string>('PAYOS_CHECKSUM_KEY')?.trim();
     if (!clientId || !apiKey || !checksumKey) throw new ServiceUnavailableException('PAYOS_NOT_CONFIGURED');
-    this.payosClient = new PayOS({ clientId, apiKey, checksumKey, maxRetries: 0, timeout: 20_000 });
+    this.payosClient = new PayOS({
+      clientId,
+      apiKey,
+      checksumKey,
+      maxRetries: 0,
+      timeout: 20_000,
+      fetch: (input, init) => this.fetchPayos(input, init),
+    });
     return this.payosClient;
+  }
+
+  private async fetchPayos(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+    try {
+      return await globalThis.fetch(input, init);
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : typeof error;
+      const cause = typeof error === 'object' && error !== null && 'cause' in error
+        ? (error as { cause?: unknown }).cause
+        : undefined;
+      const causeRecord = typeof cause === 'object' && cause !== null
+        ? cause as { name?: unknown; code?: unknown }
+        : undefined;
+      const causeName = typeof causeRecord?.name === 'string' ? causeRecord.name : 'unknown';
+      const causeCode = typeof causeRecord?.code === 'string'
+        ? causeRecord.code.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40) || 'unknown'
+        : 'unknown';
+      this.logger.warn(`PayOS fetch failed before HTTP response (type=${errorName}, cause=${causeName}, code=${causeCode})`);
+      throw error;
+    }
   }
 
   private async findPayosLink(payos: PayOS, orderCode: number): Promise<PaymentLink | CreatePaymentLinkResponse | null> {
