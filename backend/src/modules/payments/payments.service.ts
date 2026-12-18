@@ -310,6 +310,14 @@ export class PaymentsService {
     try { return await payos.paymentRequests.get(orderCode, { maxRetries: 0 }); }
     catch (error) {
       if (error instanceof NotFoundError) return null;
+      // PayOS can report a missing payment request as HTTP 200 with this API error envelope.
+      // Treat only this specific response as a cache miss so ensurePayosLink proceeds to create it.
+      if (error instanceof APIError
+        && error.status === 200
+        && error.code === '101'
+        && error.desc?.trim() === 'Mã thanh toán không tồn tại') {
+        return null;
+      }
       if (error instanceof APIError) {
         this.logger.warn(`PayOS payment-link lookup failed for orderCode ${orderCode} (${this.payosErrorDiagnostic(error)})`);
       }
