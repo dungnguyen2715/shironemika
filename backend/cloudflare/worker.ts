@@ -11,8 +11,12 @@ import { YouTubeSchedulerService } from '../dist/src/modules/stream/youtube-sche
 const API_OBJECT_NAME = 'api-production';
 const API_PORT = 3001;
 
+// Node HTTP servers registered with listen() can outlive a Durable Object
+// instance while its Worker isolate remains alive. Keep one Nest server per
+// isolate so a rehydrated object does not try to bind API_PORT a second time.
+let applicationPromise: Promise<INestApplication> | undefined;
+
 export class ApiApplication extends DurableObject<Env> {
-  private appPromise?: Promise<INestApplication>;
 
   async fetch(request: Request): Promise<Response> {
     const app = await this.getApplication();
@@ -43,13 +47,13 @@ export class ApiApplication extends DurableObject<Env> {
   }
 
   private getApplication(): Promise<INestApplication> {
-    if (!this.appPromise) {
-      this.appPromise = this.startApplication().catch((error) => {
-        this.appPromise = undefined;
+    if (!applicationPromise) {
+      applicationPromise = this.startApplication().catch((error) => {
+        applicationPromise = undefined;
         throw error;
       });
     }
-    return this.appPromise;
+    return applicationPromise;
   }
 
   private async startApplication(): Promise<INestApplication> {
