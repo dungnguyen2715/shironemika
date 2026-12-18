@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Eye } from 'lucide-react';
+import { Check, Eye } from 'lucide-react';
 import { ModalDialog } from '@/shared/components/ModalDialog';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -35,6 +35,7 @@ export const AdminOrderManager: React.FC = () => {
   const [transactionReference, setTransactionReference] = useState('');
   const [verificationNote, setVerificationNote] = useState('');
   const [actionError, setActionError] = useState('');
+  const [statusSaved, setStatusSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const filteredOrders = useMemo(() => {
@@ -53,12 +54,18 @@ export const AdminOrderManager: React.FC = () => {
     setTransactionReference('');
     setVerificationNote('');
     setActionError('');
+    setStatusSaved(false);
   };
 
   const submitStatus = async () => {
     if (!selectedOrder || statusReason.trim().length < 3) return;
-    setBusy(true); setActionError('');
-    try { await updateOrderStatus(selectedOrder.id, nextStatus, statusReason.trim()); setStatusReason(''); }
+    setBusy(true); setActionError(''); setStatusSaved(false);
+    try {
+      await updateOrderStatus(selectedOrder.id, nextStatus, statusReason.trim());
+      setStatusReason('');
+      setStatusSaved(true);
+      window.setTimeout(() => setStatusSaved(false), 3000);
+    }
     catch (error) { setActionError(error instanceof Error ? error.message : 'Could not update order status.'); }
     finally { setBusy(false); }
   };
@@ -207,9 +214,11 @@ export const AdminOrderManager: React.FC = () => {
               <div className="sm:col-span-2">
                 <Label className="mb-1.5">{lang === 'vi' ? 'Lý do cập nhật trạng thái' : 'Status change reason'}</Label>
                 <Textarea rows={2} value={statusReason} onChange={(e) => setStatusReason(e.target.value)} minLength={3} maxLength={500} />
+                <p className="mt-1 text-xs text-[var(--text-muted)]">{lang === 'vi' ? 'Lý do này sẽ hiển thị trong lịch sử đơn hàng của khách.' : 'Customers will see this reason in their order history.'}</p>
                 <Button type="button" className="mt-2" disabled={busy || !statusReason.trim() || nextStatus === selectedOrder.orderStatus} onClick={() => void submitStatus()}>
-                  {lang === 'vi' ? 'Lưu trạng thái' : 'Save status'}
+                  {busy ? (lang === 'vi' ? 'Đang lưu…' : 'Saving…') : (lang === 'vi' ? 'Lưu trạng thái' : 'Save status')}
                 </Button>
+                {statusSaved && <p role="status" aria-live="polite" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700"><Check className="h-4 w-4" />{lang === 'vi' ? 'Đã cập nhật trạng thái đơn hàng.' : 'Order status updated successfully.'}</p>}
               </div>
             </div>
 

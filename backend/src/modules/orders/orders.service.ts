@@ -27,7 +27,7 @@ function orderDto(order: OrderWithId, payment?: PaymentWithId | null, includeAdm
   const { _id, __v: _version, userId: _user, guestCustomerId: _guestCustomer, guestAccessHash: _guestHash, idempotencyKey: _idem, requestHash: _requestHash, ...fields } = order as unknown as OrderWithId & { __v?: number; guestCustomerId?: Types.ObjectId };
   const statusHistory = (fields.statusHistory ?? []).map(({ actorId: _actorId, reason, ...event }) => ({
     ...event,
-    ...(includeAdminNotes ? { reason } : {}),
+    ...(reason ? { reason } : {}),
   }));
   const paymentValue = payment ? {
     id: payment._id.toString(), status: payment.status, method: payment.method,

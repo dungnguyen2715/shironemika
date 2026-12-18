@@ -38,9 +38,9 @@ export const ordersApi = {
     const response = await apiRequest<ApiEnvelope<ApiOrder>>(`/orders/${encodeURIComponent(id)}`);
     return toOrder(response.data);
   },
-  updateStatus: (id: string, status: Order['orderStatus'], reason: string) => apiRequest<ApiEnvelope<unknown>>(
+  updateStatus: (id: string, status: Order['orderStatus'], reason: string) => apiRequest<ApiEnvelope<ApiOrder>>(
     `/admin/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status, reason }, authenticated: true },
-  ),
+  ).then((r) => toOrder(r.data)),
   verifyPayment: (id: string, input: { amountPaid: number; transactionReference: string; note: string }) => apiRequest<ApiEnvelope<unknown>>(
     `/admin/orders/${encodeURIComponent(id)}/payment-verification`, { method: 'POST', body: input, authenticated: true },
   ),

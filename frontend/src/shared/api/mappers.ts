@@ -74,7 +74,7 @@ export function toOrder(value: ApiOrder): Order {
         ...(event.amount === undefined ? {} : { amount: event.amount }),
         status: event.status,
       })),
-    ],
+    ].sort((left, right) => Date.parse(left.timestamp) - Date.parse(right.timestamp) || left.id.localeCompare(right.id)),
   };
 }
 

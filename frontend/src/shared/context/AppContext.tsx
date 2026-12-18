@@ -259,8 +259,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
   const reportOrderTransfer = async (id: string) => { const order = await ordersApi.reportTransfer(id); recordOrder(order); return order; };
   const updateOrderStatus = async (orderId: string, orderStatus: OrderStatus, reason: string) => {
-    await ordersApi.updateStatus(orderId, orderStatus, reason);
-    await refreshAdmin();
+    const updatedOrder = await ordersApi.updateStatus(orderId, orderStatus, reason);
+    setOrders((prev) => prev.map((order) => order.id === orderId ? updatedOrder : order));
+    void refreshAdmin();
   };
   const verifyOrderPayment = async (orderId: string, input: { amountPaid: number; transactionReference: string; note: string }) => {
     await ordersApi.verifyPayment(orderId, input);
