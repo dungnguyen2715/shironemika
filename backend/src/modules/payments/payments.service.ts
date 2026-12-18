@@ -134,6 +134,7 @@ export class PaymentsService {
             expiredAt: Math.floor(freshOrder.expiresAt.getTime() / 1000),
           }, { maxRetries: 0 });
         } catch (createError) {
+          this.logger.warn(`PayOS payment-link create failed for order ${orderId.toString()} (${this.payosErrorDiagnostic(createError)})`);
           // The provider may have created the link even if the response was lost. Query by our
           // stable orderCode before returning an error so the same checkout can be recovered.
           for (let attempt = 0; attempt < 3 && !response; attempt += 1) {
@@ -163,9 +164,7 @@ export class PaymentsService {
       return updated as unknown as Payment;
     } catch (error) {
       if (error instanceof ConflictException || error instanceof NotFoundException || error instanceof ServiceUnavailableException) throw error;
-      const providerDiagnostic = error instanceof APIError
-        ? `type=${error.name} status=${error.status ?? 'unknown'} code=${error.code ?? 'unknown'}`
-        : `type=${error instanceof Error ? error.name : 'UnknownError'}`;
+      const providerDiagnostic = this.payosErrorDiagnostic(error);
       this.logger.warn(`PayOS payment-link request failed for order ${orderId.toString()} (${providerDiagnostic})`);
       throw new ServiceUnavailableException('PAYOS_LINK_UNAVAILABLE');
     } finally {
@@ -311,8 +310,17 @@ export class PaymentsService {
     try { return await payos.paymentRequests.get(orderCode, { maxRetries: 0 }); }
     catch (error) {
       if (error instanceof NotFoundError) return null;
+      if (error instanceof APIError) {
+        this.logger.warn(`PayOS payment-link lookup failed for orderCode ${orderCode} (${this.payosErrorDiagnostic(error)})`);
+      }
       throw error;
     }
+  }
+
+  private payosErrorDiagnostic(error: unknown): string {
+    if (!(error instanceof APIError)) return `type=${error instanceof Error ? error.name : 'UnknownError'}`;
+    const description = error.desc?.replace(/[\r\n\t]+/g, ' ').replace(/"/g, "'").slice(0, 120);
+    return `type=${error.name} status=${error.status ?? 'unknown'} code=${error.code ?? 'unknown'}${description ? ` desc="${description}"` : ''}`;
   }
 
   private normalizePayosLink(link: PaymentLink | CreatePaymentLinkResponse): { paymentLinkId: string; checkoutUrl: string } {
