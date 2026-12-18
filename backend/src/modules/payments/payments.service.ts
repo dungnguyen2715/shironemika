@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, ClientSession, Model, Types } from 'mongoose';
-import { NotFoundError, PayOS, type CreatePaymentLinkResponse, type PaymentLink, type Webhook } from '@payos/node';
+import { APIError, NotFoundError, PayOS, type CreatePaymentLinkResponse, type PaymentLink, type Webhook } from '@payos/node';
 import { AuditLog, Order, Payment, PaymentSequence } from '../../database/schemas';
 import { AuthenticatedRequest, RequestActor } from '../../common/auth';
 import { VerifyPaymentDto } from './payments.dto';
@@ -163,8 +163,10 @@ export class PaymentsService {
       return updated as unknown as Payment;
     } catch (error) {
       if (error instanceof ConflictException || error instanceof NotFoundException || error instanceof ServiceUnavailableException) throw error;
-      const providerCode = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
-      this.logger.warn(`PayOS payment-link request failed for order ${orderId.toString()}${providerCode ? ` (${providerCode})` : ''}`);
+      const providerDiagnostic = error instanceof APIError
+        ? `status=${error.status ?? 'unknown'} code=${error.code ?? 'unknown'}`
+        : `type=${error instanceof Error ? error.name : 'UnknownError'}`;
+      this.logger.warn(`PayOS payment-link request failed for order ${orderId.toString()} (${providerDiagnostic})`);
       throw new ServiceUnavailableException('PAYOS_LINK_UNAVAILABLE');
     } finally {
       await this.payments.updateOne(
