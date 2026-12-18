@@ -204,13 +204,18 @@ export class OrdersService {
     let order = await this.findScopedOrder(id, actor, request);
     if (order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt <= new Date()) {
       await this.expireUnpaidOrder(order._id, new Date());
-      order = await this.orders.findById(order._id).select('+guestAccessHash').lean() as unknown as OrderWithId | null ?? order;
+      throw new ConflictException('ORDER_EXPIRED');
     }
     const payment = await this.payments.findOne({ orderId: order._id }).lean() as unknown as PaymentWithId | null;
     if (!payment) throw new ServiceUnavailableException('ORDER_PAYMENT_UNAVAILABLE');
-    const linkedPayment = order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt > new Date()
-      ? await this.ensurePayosLinkOrKeepPayment(order, payment)
-      : payment;
+
+    let linkedPayment = payment;
+    if (order.fulfillmentStatus === 'pending' && order.expiresAt && order.expiresAt > new Date()) {
+      linkedPayment = await this.paymentService.ensurePayosLink(order._id) as PaymentWithId;
+      if (linkedPayment.status === 'unpaid' && !linkedPayment.checkoutUrl) {
+        throw new ServiceUnavailableException('PAYOS_LINK_UNAVAILABLE');
+      }
+    }
     return { data: orderDto(order, linkedPayment) };
   }
 

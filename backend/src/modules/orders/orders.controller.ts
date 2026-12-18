@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiHeader, ApiOperation, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AccessTokenGuard, AuthenticatedRequest, CurrentUser, OptionalAccessTokenGuard, RequestActor } from '../../common/auth';
 import { PaginationQuery } from '../../common/pagination';
@@ -36,8 +36,11 @@ export class OrdersController {
   }
 
   @Post('orders/:id/payment-link')
+  @HttpCode(HttpStatus.OK)
   @UseGuards(OptionalAccessTokenGuard)
   @ApiOperation({ summary: 'Retry creating the PayOS link for an owned pending order' })
+  @ApiConflictResponse({ description: 'The payment window has expired.' })
+  @ApiServiceUnavailableResponse({ description: 'PayOS did not provide a usable payment link.' })
   retryPaymentLink(@Param('id') id: string, @CurrentUser() actor: RequestActor | undefined, @Req() request: AuthenticatedRequest) {
     return this.orders.retryPaymentLink(id, actor, request);
   }
