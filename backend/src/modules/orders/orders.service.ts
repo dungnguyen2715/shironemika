@@ -8,7 +8,6 @@ import { AuthenticatedRequest, RequestActor } from '../../common/auth';
 import { PaginationQuery, toMeta } from '../../common/pagination';
 import { PaymentsService } from '../payments/payments.service';
 import { CheckoutDto, AdminOrderQuery, UpdateOrderStatusDto } from './orders.dto';
-import { NotificationsService } from '../notifications/notifications.service';
 import { canTransitionFulfillment, effectiveUnitPrice } from './order-rules';
 import { cookiePolicy } from '../../common/cookies';
 
@@ -67,7 +66,6 @@ export class OrdersService {
     @InjectModel(AuditLog.name) private readonly audits: Model<AuditLog>,
     @InjectConnection() private readonly connection: Connection,
     private readonly paymentService: PaymentsService,
-    private readonly notificationService: NotificationsService,
     private readonly config: ConfigService,
   ) {}
 
@@ -156,7 +154,6 @@ export class OrdersService {
           statusHistory: [],
         }], { session });
         await this.paymentService.createPayment(order._id, subtotal, transferMemo, payosOrderCode, session);
-        await this.notificationService.enqueueOrderEmail(order._id, session);
       });
     } catch (error) {
       if (this.isDuplicateKey(error)) {

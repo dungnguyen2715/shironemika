@@ -302,7 +302,7 @@ export class NotificationLog {
   declare updatedAt: Date;
   @Prop({ required: true, unique: true }) eventKey!: string;
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: Order.name, required: true, index: true }) orderId!: Types.ObjectId;
-  @Prop({ enum: ['order_created'], required: true }) type!: 'order_created';
+  @Prop({ enum: ['order_created', 'order_paid'], required: true }) type!: 'order_created' | 'order_paid';
   @Prop({ lowercase: true }) to?: string;
   @Prop({ enum: ['pending', 'sending', 'sent', 'failed'], default: 'pending', index: true }) status!: string;
   @Prop({ default: 0, min: 0 }) attempts!: number;

@@ -7,6 +7,7 @@ import { APIError, NotFoundError, PayOS, type CreatePaymentLinkResponse, type Pa
 import { AuditLog, Order, Payment, PaymentSequence } from '../../database/schemas';
 import { AuthenticatedRequest, RequestActor } from '../../common/auth';
 import { VerifyPaymentDto } from './payments.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 export interface BankInstruction {
   bankName: string;
@@ -28,6 +29,7 @@ export class PaymentsService {
     @InjectModel(AuditLog.name) private readonly audits: Model<AuditLog>,
     @InjectConnection() private readonly connection: Connection,
     private readonly config: ConfigService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async allocatePayosOrderCode(): Promise<{ orderCode: number; transferMemo: string }> {
@@ -254,6 +256,7 @@ export class PaymentsService {
             status: 'paid', amount: data.amount, transactionReference: data.reference,
             note: 'PayOS webhook signature, order code, amount, currency, and order window verified.', at: now,
           });
+          await this.notifications.enqueueOrderPaidEmail(order._id, session);
         } else {
           payment.status = 'pending_verification';
           payment.buyerReportedAt ??= now;
@@ -520,6 +523,7 @@ export class PaymentsService {
         payment.verifiedAt = new Date();
         payment.history.push({ status: 'paid', actorId, amount: input.amountPaid, transactionReference: input.transactionReference, note: input.note, at: new Date() });
         await payment.save({ session });
+        await this.notifications.enqueueOrderPaidEmail(payment.orderId, session);
         await this.audits.create([{
           actorId, action: 'payment.verify', targetType: 'order', targetId: payment.orderId,
           reason: input.note, before: { status: 'pending_verification' }, after: { status: 'paid', amountPaid: input.amountPaid, transactionReference: input.transactionReference }, requestId,

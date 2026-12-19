@@ -19,12 +19,12 @@ export class NotificationsService {
     private readonly config: ConfigService,
   ) {}
 
-  async enqueueOrderEmail(orderId: Types.ObjectId, session: ClientSession): Promise<void> {
+  async enqueueOrderPaidEmail(orderId: Types.ObjectId, session: ClientSession): Promise<void> {
     const to = this.config.get<string>('MIKA_NOTIFICATION_EMAIL')?.trim().toLowerCase();
     await this.logs.create([{
-      eventKey: `order:${orderId.toString()}:created`,
+      eventKey: `order:${orderId.toString()}:paid`,
       orderId,
-      type: 'order_created',
+      type: 'order_paid',
       ...(to ? { to } : {}),
       status: 'pending',
       attempts: 0,
@@ -33,7 +33,7 @@ export class NotificationsService {
   }
 
   async list(page: number, limit: number) {
-    const filter = { status: { $in: ['pending', 'failed'] } };
+    const filter = { type: 'order_paid', status: { $in: ['pending', 'failed'] } };
     const [rows, total] = await Promise.all([
       this.logs.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       this.logs.countDocuments(filter),
@@ -52,7 +52,7 @@ export class NotificationsService {
   async retry(id: string) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('NOT_FOUND');
     const row = await this.logs.findOneAndUpdate(
-      { _id: id, status: { $in: ['failed', 'pending'] } },
+      { _id: id, type: 'order_paid', status: { $in: ['failed', 'pending'] } },
       { $set: { status: 'pending', nextAttemptAt: new Date(), lastErrorCode: undefined } },
       { returnDocument: 'after' },
     );
@@ -79,6 +79,7 @@ export class NotificationsService {
       const staleSendingBefore = new Date(now.getTime() - 5 * 60_000);
       const row = await this.logs.findOneAndUpdate(
         {
+          type: 'order_paid',
           $or: [
             { status: { $in: ['pending', 'failed'] }, nextAttemptAt: { $lte: now } },
             { status: 'sending', updatedAt: { $lte: staleSendingBefore } },
@@ -93,20 +94,24 @@ export class NotificationsService {
         const order = await this.orders.findById(row.orderId).lean();
         const payment = await this.payments.findOne({ orderId: row.orderId }).lean();
         if (!order || !payment) throw new Error('ORDER_NOTIFICATION_SOURCE_MISSING');
-        const subject = `Shirone Mika order ${order.orderNumber}`;
+        if (payment.status !== 'paid') throw new Error('PAYMENT_NOT_CONFIRMED');
+        const subject = `Shirone Mika — Đơn ${order.orderNumber} đã thanh toán`;
         const lines = order.items.map((item) => `${item.name.vi} × ${item.quantity} — ${money(item.lineTotal)}`).join('\n');
         const text = [
-          `Order: ${order.orderNumber}`,
-          `Created: ${order.createdAt?.toISOString() ?? 'unknown'}`,
-          `Customer: ${order.customer.name}`,
-          `Phone: ${order.customer.phone}`,
+          `Đơn hàng ${order.orderNumber} đã được thanh toán thành công.`,
+          'Vui lòng đóng gói và sắp xếp giao hàng.',
+          `Thời gian xác nhận: ${payment.verifiedAt?.toISOString() ?? 'unknown'}`,
+          `Số tiền đã nhận: ${money(payment.amountPaid ?? payment.expectedAmount)}`,
+          `Mã giao dịch: ${payment.transactionReference ?? 'Không có'}`,
+          `Nội dung chuyển khoản: ${payment.transferMemo}`,
+          `Khách hàng: ${order.customer.name}`,
+          `Điện thoại: ${order.customer.phone}`,
           `Email: ${order.customer.email}`,
-          `Address: ${order.shippingAddress.addressDetail}, ${order.shippingAddress.ward}, ${order.shippingAddress.province}`,
-          `Items:\n${lines}`,
-          `Merchandise subtotal (shipping excluded): ${money(order.subtotal)}`,
-          `Payment: ${payment.status} (${payment.transferMemo})`,
+          `Địa chỉ giao hàng: ${order.shippingAddress.addressDetail}, ${order.shippingAddress.ward}, ${order.shippingAddress.province}`,
+          `Sản phẩm:\n${lines}`,
+          `Tạm tính sản phẩm (chưa gồm phí giao hàng): ${money(order.subtotal)}`,
         ].join('\n');
-        const html = `<h1>Order ${escapeHtml(order.orderNumber)}</h1><p><strong>${escapeHtml(order.customer.name)}</strong><br>${escapeHtml(order.customer.phone)}<br>${escapeHtml(order.customer.email)}</p><p>${escapeHtml(order.shippingAddress.addressDetail)}, ${escapeHtml(order.shippingAddress.ward)}, ${escapeHtml(order.shippingAddress.province)}</p><ul>${order.items.map((item) => `<li>${escapeHtml(item.name.vi)} × ${item.quantity} — ${escapeHtml(money(item.lineTotal))}</li>`).join('')}</ul><p>Merchandise subtotal (shipping excluded): ${escapeHtml(money(order.subtotal))}</p><p>Payment status: ${escapeHtml(payment.status)} · Reference: ${escapeHtml(payment.transferMemo)}</p>`;
+        const html = `<h1>Đơn hàng ${escapeHtml(order.orderNumber)} đã thanh toán thành công</h1><p>Vui lòng đóng gói và sắp xếp giao hàng.</p><p><strong>Số tiền đã nhận:</strong> ${escapeHtml(money(payment.amountPaid ?? payment.expectedAmount))}<br><strong>Mã giao dịch:</strong> ${escapeHtml(payment.transactionReference ?? 'Không có')}<br><strong>Nội dung chuyển khoản:</strong> ${escapeHtml(payment.transferMemo)}<br><strong>Thời gian xác nhận:</strong> ${escapeHtml(payment.verifiedAt?.toISOString() ?? 'unknown')}</p><p><strong>${escapeHtml(order.customer.name)}</strong><br>${escapeHtml(order.customer.phone)}<br>${escapeHtml(order.customer.email)}</p><p>${escapeHtml(order.shippingAddress.addressDetail)}, ${escapeHtml(order.shippingAddress.ward)}, ${escapeHtml(order.shippingAddress.province)}</p><ul>${order.items.map((item) => `<li>${escapeHtml(item.name.vi)} × ${item.quantity} — ${escapeHtml(money(item.lineTotal))}</li>`).join('')}</ul><p>Tạm tính sản phẩm (chưa gồm phí giao hàng): ${escapeHtml(money(order.subtotal))}</p>`;
         const messageId = `<${row.eventKey.replace(/[^a-zA-Z0-9_.-]/g, '')}@shironemika.local>`;
         await transport.sendMail({ from, to: row.to, subject, text, html, messageId });
         await this.logs.updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'sent', sentAt: new Date() }, $unset: { lastErrorCode: 1 } });
