@@ -1,76 +1,49 @@
-import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { createHmac, randomUUID } from 'node:crypto';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CreateImageUploadUrlDto } from './media.dto';
 
-interface CloudflareDirectUploadResult {
-  id?: string;
-  uploadURL?: string;
+interface R2ImageUploadTicket {
+  key: string;
+  expiresAt: number;
 }
 
-interface CloudflareApiResponse<T> {
-  success?: boolean;
-  result?: T;
-}
+const UPLOAD_TICKET_TTL_MS = 5 * 60_000;
 
 @Injectable()
 export class MediaService {
   constructor(private readonly config: ConfigService) {}
 
-  async createImageUploadUrl(input: CreateImageUploadUrlDto) {
-    const accountId = this.config.get<string>('CLOUDFLARE_IMAGES_ACCOUNT_ID')?.trim();
-    const apiToken = this.config.get<string>('CLOUDFLARE_IMAGES_API_TOKEN')?.trim();
-    if (!accountId || !apiToken) {
+  createImageUploadUrl(input: CreateImageUploadUrlDto) {
+    const mediaBaseUrl = this.config.get<string>('R2_MEDIA_BASE_URL')?.trim().replace(/\/$/, '');
+    const signingSecret = this.config.get<string>('R2_UPLOAD_SIGNING_SECRET')?.trim();
+    if (!mediaBaseUrl || !signingSecret || signingSecret.length < 32) {
       throw new ServiceUnavailableException('IMAGE_STORAGE_NOT_CONFIGURED');
     }
 
-    const body = new FormData();
-    body.set('requireSignedURLs', 'false');
-    body.set('metadata', JSON.stringify({ application: 'shironemika', target: input.target }));
-
-    let response: Response;
+    let baseUrl: URL;
     try {
-      response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/images/v2/direct_upload`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiToken}` },
-        body,
-      });
+      baseUrl = new URL(mediaBaseUrl);
     } catch {
-      throw new ServiceUnavailableException('IMAGE_STORAGE_UNAVAILABLE');
+      throw new ServiceUnavailableException('IMAGE_STORAGE_NOT_CONFIGURED');
+    }
+    if (!['https:', 'http:'].includes(baseUrl.protocol)) {
+      throw new ServiceUnavailableException('IMAGE_STORAGE_NOT_CONFIGURED');
     }
 
-    let payload: CloudflareApiResponse<CloudflareDirectUploadResult>;
-    try {
-      payload = await response.json() as CloudflareApiResponse<CloudflareDirectUploadResult>;
-    } catch {
-      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
-    }
-
-    const result = payload.result;
-    if (!response.ok || payload.success !== true || !result?.id || !result.uploadURL) {
-      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
-    }
-
-    let uploadUrl: URL;
-    try {
-      uploadUrl = new URL(result.uploadURL);
-    } catch {
-      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
-    }
-
-    const [accountHash, imageId] = uploadUrl.pathname.split('/').filter(Boolean);
-    if (
-      uploadUrl.protocol !== 'https:'
-      || uploadUrl.hostname !== 'upload.imagedelivery.net'
-      || !accountHash
-      || imageId !== result.id
-    ) {
-      throw new BadGatewayException('IMAGE_UPLOAD_URL_CREATION_FAILED');
-    }
+    const ticket: R2ImageUploadTicket = {
+      key: `${input.target}/${randomUUID()}`,
+      expiresAt: Date.now() + UPLOAD_TICKET_TTL_MS,
+    };
+    const encodedTicket = Buffer.from(JSON.stringify(ticket)).toString('base64url');
+    const signature = createHmac('sha256', signingSecret).update(encodedTicket).digest('base64url');
+    const token = `${encodedTicket}.${signature}`;
 
     return {
-      imageId: result.id,
-      uploadUrl: uploadUrl.toString(),
-      url: `https://imagedelivery.net/${encodeURIComponent(accountHash)}/${encodeURIComponent(result.id)}/public`,
+      uploadUrl: `${mediaBaseUrl}/r2-upload`,
+      uploadToken: token,
+      url: `${mediaBaseUrl}/r2-images/${ticket.key}`,
+      expiresAt: new Date(ticket.expiresAt).toISOString(),
     };
   }
 }

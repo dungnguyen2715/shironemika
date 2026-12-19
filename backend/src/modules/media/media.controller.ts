@@ -1,5 +1,6 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AccessTokenGuard, Roles, RolesGuard } from '../../common/auth';
 import { CreateImageUploadUrlDto } from './media.dto';
 import { MediaService } from './media.service';
@@ -13,7 +14,8 @@ export class AdminMediaController {
   constructor(private readonly media: MediaService) {}
 
   @Post('upload-url')
-  @ApiOperation({ summary: 'Create a short-lived Cloudflare Images direct upload URL' })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Create a short-lived R2 image upload URL' })
   async createUploadUrl(@Body() input: CreateImageUploadUrlDto) {
     return { data: await this.media.createImageUploadUrl(input) };
   }
