@@ -1,4 +1,4 @@
-import type { Language, LocalizedText } from '../types';
+import type { Language, LocalizedText, OrderStatus, PaymentStatus } from '../types';
 
 export function formatVND(amount: number): string {
   return new Intl.NumberFormat('vi-VN').format(amount) + ' ₫';
@@ -6,6 +6,29 @@ export function formatVND(amount: number): string {
 
 export function pickText(text: LocalizedText, lang: Language): string {
   return text[lang] || text.vi || text.en;
+}
+
+const ORDER_STATUS_LABELS: Record<OrderStatus, LocalizedText> = {
+  pending: { vi: 'Chờ xử lý', en: 'Pending' },
+  confirmed: { vi: 'Đã xác nhận', en: 'Confirmed' },
+  packing: { vi: 'Đang đóng gói', en: 'Packing' },
+  shipped: { vi: 'Đã giao đơn vị vận chuyển', en: 'Shipped' },
+  completed: { vi: 'Hoàn tất', en: 'Completed' },
+  cancelled: { vi: 'Đã hủy', en: 'Cancelled' },
+};
+
+const PAYMENT_STATUS_LABELS: Record<PaymentStatus, LocalizedText> = {
+  unpaid: { vi: 'Chưa thanh toán', en: 'Unpaid' },
+  pending_verification: { vi: 'Chờ xác minh thanh toán', en: 'Pending verification' },
+  paid: { vi: 'Đã thanh toán', en: 'Paid' },
+};
+
+export function orderStatusLabel(status: OrderStatus, lang: Language): string {
+  return ORDER_STATUS_LABELS[status][lang];
+}
+
+export function paymentStatusLabel(status: PaymentStatus, lang: Language): string {
+  return PAYMENT_STATUS_LABELS[status][lang];
 }
 
 export function getEffectivePrice(price: number, discountPrice?: number): number {

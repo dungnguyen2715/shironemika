@@ -23,7 +23,7 @@ import {
 } from '@/shared/components/ui/table';
 import { useApp } from '@/shared/context/AppContext';
 import type { Order, OrderStatus } from '@/shared/types';
-import { formatVND, pickText } from '@/shared/utils/format';
+import { formatVND, orderStatusLabel, paymentStatusLabel, pickText } from '@/shared/utils/format';
 
 export const AdminOrderManager: React.FC = () => {
   const { orders, updateOrderStatus, verifyOrderPayment, resourceStatus, lang, t } = useApp();
@@ -101,7 +101,7 @@ export const AdminOrderManager: React.FC = () => {
             variant={statusFilter === st ? 'accent' : 'outline'}
             onClick={() => setStatusFilter(st)}
           >
-            {st}
+            {st === 'all' ? (lang === 'vi' ? 'Tất cả' : 'All') : orderStatusLabel(st, lang)}
           </Button>
         ))}
       </div>
@@ -135,10 +135,10 @@ export const AdminOrderManager: React.FC = () => {
               </TableCell>
               <TableCell className="font-semibold">{formatVND(ord.subtotal)}</TableCell>
               <TableCell>
-                <Badge variant="outline">{ord.paymentStatus}</Badge>
+                <Badge variant="outline">{paymentStatusLabel(ord.paymentStatus, lang)}</Badge>
               </TableCell>
               <TableCell>
-                <Badge variant="accent">{ord.orderStatus}</Badge>
+                <Badge variant="accent">{orderStatusLabel(ord.orderStatus, lang)}</Badge>
               </TableCell>
               <TableCell className="text-right">
                 <Button
@@ -188,7 +188,7 @@ export const AdminOrderManager: React.FC = () => {
                 <Label className="mb-1.5">
                   {lang === 'vi' ? 'Thanh toán' : 'Payment'}
                 </Label>
-                <Badge variant="outline">{selectedOrder.paymentStatus}</Badge>
+                <Badge variant="outline">{paymentStatusLabel(selectedOrder.paymentStatus, lang)}</Badge>
               </div>
 
               <div>
@@ -203,11 +203,12 @@ export const AdminOrderManager: React.FC = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="confirmed">confirmed</SelectItem>
-                    <SelectItem value="packing">packing</SelectItem>
-                    <SelectItem value="shipped">shipped</SelectItem>
-                    <SelectItem value="completed">completed</SelectItem>
-                    <SelectItem value="cancelled">cancelled</SelectItem>
+                    <SelectItem value="pending" disabled>{orderStatusLabel('pending', lang)}</SelectItem>
+                    <SelectItem value="confirmed">{orderStatusLabel('confirmed', lang)}</SelectItem>
+                    <SelectItem value="packing">{orderStatusLabel('packing', lang)}</SelectItem>
+                    <SelectItem value="shipped">{orderStatusLabel('shipped', lang)}</SelectItem>
+                    <SelectItem value="completed">{orderStatusLabel('completed', lang)}</SelectItem>
+                    <SelectItem value="cancelled">{orderStatusLabel('cancelled', lang)}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

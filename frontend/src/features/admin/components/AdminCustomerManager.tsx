@@ -14,7 +14,7 @@ import {
 import { useApp } from '@/shared/context/AppContext';
 import { adminApi, type AdminCustomerDetail } from '@/shared/api/admin';
 import type { Order } from '@/shared/types';
-import { formatVND } from '@/shared/utils/format';
+import { formatVND, orderStatusLabel, paymentStatusLabel } from '@/shared/utils/format';
 
 export const AdminCustomerManager: React.FC = () => {
   const { customers, resourceStatus, lang } = useApp();
@@ -124,7 +124,7 @@ export const AdminCustomerManager: React.FC = () => {
                       <div>
                         <p className="font-semibold">{ord.orderNumber}</p>
                         <p className="text-xs text-[var(--text-muted)]">
-                          {ord.createdAt} · {ord.orderStatus} · {ord.paymentStatus}
+                          {ord.createdAt} · {orderStatusLabel(ord.orderStatus, lang)} · {paymentStatusLabel(ord.paymentStatus, lang)}
                         </p>
                       </div>
                       <span className="font-semibold">{formatVND(ord.subtotal)}</span>

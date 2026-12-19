@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutDashboard, LogOut, Package, User } from 'lucide-react';
+import { CreditCard, LayoutDashboard, LogOut, Package, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { StarOrnament } from '@/shared/components/ArtPlaceholders';
 import { ModalDialog } from '@/shared/components/ModalDialog';
@@ -13,7 +13,7 @@ import { Label } from '@/shared/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { useApp } from '@/shared/context/AppContext';
 import type { Order } from '@/shared/types';
-import { formatVND, pickText } from '@/shared/utils/format';
+import { formatVND, orderStatusLabel, paymentStatusLabel, pickText } from '@/shared/utils/format';
 
 export const AccountPage: React.FC = () => {
   const {
@@ -42,6 +42,11 @@ export const AccountPage: React.FC = () => {
   const userOrders = useMemo(() => {
     return currentUser ? orders : orders.filter((order) => order.isGuest);
   }, [currentUser, orders]);
+
+  const canResumePayment = (order: Order) => order.orderStatus === 'pending'
+    && order.paymentStatus === 'unpaid'
+    && Boolean(order.expiresAt && Number.isFinite(Date.parse(order.expiresAt)) && Date.parse(order.expiresAt) > Date.now());
+  const paymentResumeUrl = (order: Order) => `/checkout?orderId=${encodeURIComponent(order.id)}&payment=return`;
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,8 +203,8 @@ export const AccountPage: React.FC = () => {
             <h2 className="font-display text-2xl font-semibold">{lang === 'vi' ? 'Đơn hàng khách' : 'Guest order'}</h2>
             <p className="mt-1 text-xs text-[var(--text-muted)]">{lang === 'vi' ? 'Đơn hàng này được khôi phục bằng cookie bảo mật trên thiết bị hiện tại.' : 'This order is restored from the secure cookie on this device.'}</p>
             {userOrders.map((order) => <div key={order.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-4">
-              <div><strong>{order.orderNumber}</strong><p className="text-xs text-[var(--text-muted)]">{order.orderStatus} · {order.paymentStatus}</p></div>
-              <div className="flex items-center gap-3"><strong>{formatVND(order.subtotal)}</strong><Button type="button" size="sm" onClick={() => setSelectedOrder(order)}>{t('account.viewDetail')}</Button></div>
+              <div><strong>{order.orderNumber}</strong><p className="text-xs text-[var(--text-muted)]">{orderStatusLabel(order.orderStatus, lang)} · {paymentStatusLabel(order.paymentStatus, lang)}</p></div>
+              <div className="flex flex-wrap items-center gap-3"><strong>{formatVND(order.subtotal)}</strong>{canResumePayment(order) && <Button asChild size="sm"><Link to={paymentResumeUrl(order)}><CreditCard className="h-3.5 w-3.5" />{lang === 'vi' ? 'Tiếp tục thanh toán' : 'Continue payment'}</Link></Button>}<Button type="button" size="sm" onClick={() => setSelectedOrder(order)}>{t('account.viewDetail')}</Button></div>
             </div>)}
           </section>}
           </>
@@ -249,15 +254,23 @@ export const AccountPage: React.FC = () => {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold">{ord.orderNumber}</span>
-                            <Badge variant="contrast">{ord.orderStatus}</Badge>
-                            <Badge variant="accent">{ord.paymentStatus}</Badge>
+                            <Badge variant="contrast">{orderStatusLabel(ord.orderStatus, lang)}</Badge>
+                            <Badge variant="accent">{paymentStatusLabel(ord.paymentStatus, lang)}</Badge>
                           </div>
                           <p className="mt-1 text-xs text-[var(--text-muted)]">{ord.createdAt}</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-wrap items-center gap-3">
                         <span className="font-bold">{formatVND(ord.subtotal)}</span>
+                        {canResumePayment(ord) && (
+                          <Button asChild size="sm">
+                            <Link to={paymentResumeUrl(ord)}>
+                              <CreditCard className="h-3.5 w-3.5" />
+                              {lang === 'vi' ? 'Tiếp tục thanh toán' : 'Continue payment'}
+                            </Link>
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           size="sm"
@@ -317,6 +330,15 @@ export const AccountPage: React.FC = () => {
               <span>{t('cart.subtotal')}</span>
               <span>{formatVND(selectedOrder.subtotal)}</span>
             </div>
+
+            {canResumePayment(selectedOrder) && (
+              <Button asChild className="w-full">
+                <Link to={paymentResumeUrl(selectedOrder)}>
+                  <CreditCard className="h-4 w-4" />
+                  {lang === 'vi' ? 'Tiếp tục thanh toán' : 'Continue payment'}
+                </Link>
+              </Button>
+            )}
 
             <div className="border-t border-[var(--border-hairline)] pt-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">

@@ -1,4 +1,5 @@
 import type { CustomerAccount, Order, Product } from '../types';
+import { orderStatusLabel, paymentStatusLabel } from '../utils/format';
 
 export interface ApiOrder {
   id: string;
@@ -64,13 +65,13 @@ export function toOrder(value: ApiOrder): Order {
       ...(value.statusHistory ?? []).map((event, index) => ({
         id: `status-${index}-${event.at}`,
         timestamp: event.at,
-        note: { vi: event.reason ?? `Trạng thái: ${event.to}`, en: event.reason ?? `Status: ${event.to}` },
+        note: { vi: event.reason ?? `Trạng thái: ${orderStatusLabel(event.to as Order['orderStatus'], 'vi')}`, en: event.reason ?? `Status: ${orderStatusLabel(event.to as Order['orderStatus'], 'en')}` },
         status: event.to,
       })),
       ...(value.payment?.history ?? []).map((event, index) => ({
         id: `payment-${index}-${event.at}`,
         timestamp: event.at,
-        note: { vi: event.note ?? `Thanh toán: ${event.status}`, en: event.note ?? `Payment: ${event.status}` },
+        note: { vi: event.note ?? `Thanh toán: ${paymentStatusLabel(event.status as Order['paymentStatus'], 'vi')}`, en: event.note ?? `Payment: ${paymentStatusLabel(event.status as Order['paymentStatus'], 'en')}` },
         ...(event.amount === undefined ? {} : { amount: event.amount }),
         status: event.status,
       })),

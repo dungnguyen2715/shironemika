@@ -4,7 +4,7 @@ import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Card } from '@/shared/components/ui/card';
 import { useApp } from '@/shared/context/AppContext';
-import { formatVND, pickText } from '@/shared/utils/format';
+import { formatVND, orderStatusLabel, pickText } from '@/shared/utils/format';
 
 export const AdminOverview: React.FC<{
   onNavigateTab: (tab: 'content' | 'products' | 'orders' | 'customers') => void;
@@ -83,7 +83,7 @@ export const AdminOverview: React.FC<{
                 </div>
                 <div className="text-right">
                   <p className="font-semibold">{formatVND(ord.subtotal)}</p>
-                  <Badge variant="accent">{ord.orderStatus}</Badge>
+                  <Badge variant="accent">{orderStatusLabel(ord.orderStatus, lang)}</Badge>
                 </div>
               </div>
             ))}
