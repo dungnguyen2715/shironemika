@@ -43,7 +43,10 @@ function redisUrlOptions(config: ConfigService): RedisOptions {
           ? new Redis(url, redisUrlOptions(config))
           : new Redis(redisOptions(config));
         const logger = new Logger('RedisClient');
-        client.on('error', () => logger.warn('Redis connection is unavailable; local cache fallback is active.'));
+        client.on('error', (error: Error & { code?: string }) => {
+          const code = error.code && /^[A-Z0-9_]+$/.test(error.code) ? error.code : 'UNKNOWN';
+          logger.warn(`Redis connection is unavailable; local cache fallback is active (${code}).`);
+        });
         return client;
       },
     },

@@ -8,12 +8,18 @@ interface LocalEntry {
   expiresAt: number;
 }
 
+interface LocalLock {
+  token: string;
+  expiresAt: number;
+}
+
 const RELEASE_LOCK_SCRIPT = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
 
 @Injectable()
 export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisCacheService.name);
   private readonly localCache = new Map<string, LocalEntry>();
+  private readonly localLocks = new Map<string, LocalLock>();
 
   constructor(@Inject(REDIS_CLIENT) private readonly client: Redis) {}
 
@@ -27,6 +33,7 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     this.localCache.clear();
+    this.localLocks.clear();
     if (this.client.status !== 'end') this.client.disconnect();
   }
 
@@ -63,17 +70,24 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
   }
 
   async acquireLock(key: string, ttlMilliseconds: number): Promise<string | null> {
-    if (this.client.status !== 'ready') return null;
+    if (this.client.status !== 'ready') return this.acquireLocalLock(key, ttlMilliseconds);
     const token = randomUUID();
     try {
       const result = await this.client.set(key, token, 'PX', Math.max(1, Math.floor(ttlMilliseconds)), 'NX');
+      // A null result means another instance owns the distributed lock. Only
+      // fall back locally when Redis itself is unavailable, never on contention.
       return result === 'OK' ? token : null;
     } catch {
-      return null;
+      this.logger.warn('Redis lock is unavailable; using an in-process lock until Redis reconnects.');
+      return this.acquireLocalLock(key, ttlMilliseconds);
     }
   }
 
   async releaseLock(key: string, token: string): Promise<void> {
+    if (this.localLocks.get(key)?.token === token) {
+      this.localLocks.delete(key);
+      return;
+    }
     if (this.client.status !== 'ready') return;
     try {
       await this.client.eval(RELEASE_LOCK_SCRIPT, 1, key, token);
@@ -99,6 +113,19 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
       if (oldest === undefined) break;
       this.localCache.delete(oldest);
     }
+  }
+
+  private acquireLocalLock(key: string, ttlMilliseconds: number): string | null {
+    const now = Date.now();
+    const existing = this.localLocks.get(key);
+    if (existing && existing.expiresAt > now) return null;
+
+    const token = randomUUID();
+    this.localLocks.set(key, {
+      token,
+      expiresAt: now + Math.max(1, Math.floor(ttlMilliseconds)),
+    });
+    return token;
   }
 
   private readLocal<T>(key: string): T | undefined {

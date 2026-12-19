@@ -33,7 +33,10 @@ export class NotificationsService {
   }
 
   async list(page: number, limit: number) {
-    const filter = { type: 'order_paid', status: { $in: ['pending', 'failed'] } };
+    const filter = {
+      type: 'order_paid' as const,
+      status: { $in: ['pending', 'failed'] as string[] },
+    };
     const [rows, total] = await Promise.all([
       this.logs.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       this.logs.countDocuments(filter),
