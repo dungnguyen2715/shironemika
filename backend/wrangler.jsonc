@@ -25,12 +25,13 @@
             }
         ]
     },
-    "r2_buckets": [
-        {
-            "binding": "PRODUCT_IMAGES",
-            "bucket_name": "shironemika-product-media"
-        }
-    ],
+    // Keep this binding ready for later. Uncomment after creating the bucket in R2.
+    // "r2_buckets": [
+    //     {
+    //         "binding": "PRODUCT_IMAGES",
+    //         "bucket_name": "shironemika-product-media"
+    //     }
+    // ],
     "exports": {
         "ApiApplication": {
             "type": "durable-object",
@@ -54,6 +55,8 @@
         "COOKIE_SAME_SITE": "lax",
         "SWAGGER_ENABLED": "false",
         "REDIS_REQUIRED": "true",
+        "MEDIA_STORAGE_PROVIDER": "cloudinary",
+        "CLOUDINARY_FOLDER": "shirone-mika",
         "R2_MEDIA_BASE_URL": "https://shironemika-api.bvmldung53.workers.dev/api/v1/media",
         "GOOGLE_CLIENT_ID": "660586071258-dhub884fb0sjdo0m9j3es96p6vq2s3d7.apps.googleusercontent.com",
         "GOOGLE_CALLBACK_URL": "https://shironemika-api.bvmldung53.workers.dev/api/v1/auth/google/callback",

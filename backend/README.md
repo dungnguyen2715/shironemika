@@ -36,6 +36,14 @@ npx wrangler deploy
 
 Thêm secrets cho đúng Cloudflare account bằng Dashboard hoặc `npx wrangler secret put <TEN_SECRET>`. Không commit giá trị secret vào `wrangler.jsonc` hoặc `.dev.vars`. Các biến không nhạy cảm như `FRONTEND_ORIGINS` được khai báo trong `wrangler.jsonc`; cập nhật origin frontend HTTPS trước khi mở API cho website production. MongoDB phải cho phép kết nối TCP/TLS từ Workers; cấu hình `REDIS_URL` nếu dùng Redis và đặt SMTP qua cổng 587 hoặc 465 (Workers không cho kết nối SMTP cổng 25).
 
+### Lưu ảnh admin bằng Cloudinary
+
+Ảnh sản phẩm và ảnh sự kiện hiện tải trực tiếp từ trình duyệt lên Cloudinary bằng chữ ký do API tạo. MongoDB chỉ lưu `secure_url`. Chọn `MEDIA_STORAGE_PROVIDER=cloudinary`; thêm `CLOUDINARY_CLOUD_NAME` và `CLOUDINARY_API_KEY` dưới Variables trên Worker, rồi thêm `CLOUDINARY_API_SECRET` dưới Secrets. Có thể đặt `CLOUDINARY_FOLDER` để chọn thư mục gốc (mặc định `shirone-mika`). Upload đã ký nên không cần tạo unsigned upload preset; tuyệt đối không đưa API Secret vào frontend hoặc commit vào Git.
+
+Lấy Cloud name ở Cloudinary Dashboard; lấy API Key và API Secret trong Console Settings → API Keys. Tài liệu Cloudinary mô tả signed client uploads và xác nhận API Secret phải nằm ở backend: https://cloudinary.com/documentation/client_side_uploading.
+
+R2 chưa được bật trong cấu hình deploy hiện tại. Phần xử lý R2 và binding mẫu vẫn được giữ trong `cloudflare/worker.ts` và `wrangler.jsonc`; sau khi tạo bucket `shironemika-product-media`, bật lại binding mẫu và đổi `MEDIA_STORAGE_PROVIDER` thành `r2` để chuyển lại.
+
 ## Xác minh
 
 ```sh

@@ -20,7 +20,10 @@ const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_MULTIPART_OVERHEAD = 64 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/avif', 'image/jpeg', 'image/png', 'image/webp']);
 
-type MediaEnv = Env & { R2_UPLOAD_SIGNING_SECRET: string };
+type MediaEnv = Omit<Env, 'PRODUCT_IMAGES'> & {
+  PRODUCT_IMAGES?: R2Bucket;
+  R2_UPLOAD_SIGNING_SECRET?: string;
+};
 
 interface R2ImageUploadTicket {
   key: string;
@@ -124,11 +127,13 @@ async function handleUploadRequest(request: Request, env: MediaEnv): Promise<Res
     corsHeaders.set('Allow', 'POST, OPTIONS');
     return jsonResponse({ success: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST to upload an image.' } }, 405, corsHeaders);
   }
-  if (!env.R2_UPLOAD_SIGNING_SECRET || !env.PRODUCT_IMAGES) {
+  const bucket = env.PRODUCT_IMAGES;
+  const signingSecret = env.R2_UPLOAD_SIGNING_SECRET;
+  if (!signingSecret || !bucket) {
     return jsonResponse({ success: false, error: { code: 'IMAGE_STORAGE_NOT_CONFIGURED', message: 'Image storage is not configured.' } }, 503, corsHeaders);
   }
 
-  const ticket = await verifyUploadTicket(request.headers.get('Authorization'), env.R2_UPLOAD_SIGNING_SECRET);
+  const ticket = await verifyUploadTicket(request.headers.get('Authorization'), signingSecret);
   if (!ticket || ticket.expiresAt <= Date.now() || ticket.expiresAt > Date.now() + 6 * 60_000 || !isValidImageKey(ticket.key)) {
     return jsonResponse({ success: false, error: { code: 'UPLOAD_TICKET_INVALID', message: 'This upload link expired. Please select the image again.' } }, 401, corsHeaders);
   }
@@ -158,7 +163,7 @@ async function handleUploadRequest(request: Request, env: MediaEnv): Promise<Res
   }
 
   try {
-    const saved = await env.PRODUCT_IMAGES.put(ticket.key, file.stream(), {
+    const saved = await bucket.put(ticket.key, file.stream(), {
       httpMetadata: {
         contentType: file.type.toLowerCase(),
         cacheControl: 'public, max-age=31536000, immutable',
@@ -180,10 +185,12 @@ async function handleImageRequest(request: Request, env: MediaEnv, key: string):
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
   }
   if (!isValidImageKey(key)) return new Response('Not found', { status: 404 });
+  const bucket = env.PRODUCT_IMAGES;
+  if (!bucket) return new Response('Image storage is not configured', { status: 503 });
 
   let image: R2ObjectBody | null;
   try {
-    image = await env.PRODUCT_IMAGES.get(key);
+    image = await bucket.get(key);
   } catch {
     return new Response('Image storage is unavailable', { status: 503 });
   }
@@ -232,11 +239,12 @@ async function verifyUploadTicket(authorization: string | null, secret: string):
   }
 }
 
-function decodeBase64Url(value: string): Uint8Array {
+function decodeBase64Url(value: string): ArrayBuffer {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
   const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
 function isValidImageKey(key: string): boolean {

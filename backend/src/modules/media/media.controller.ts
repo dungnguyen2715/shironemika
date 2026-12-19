@@ -15,7 +15,7 @@ export class AdminMediaController {
 
   @Post('upload-url')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Create a short-lived R2 image upload URL' })
+  @ApiOperation({ summary: 'Create signed image upload credentials for the configured storage provider' })
   async createUploadUrl(@Body() input: CreateImageUploadUrlDto) {
     return { data: await this.media.createImageUploadUrl(input) };
   }
